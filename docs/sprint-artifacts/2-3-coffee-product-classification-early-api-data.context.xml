@@ -1,0 +1,137 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>3</storyId>
+    <title>Coffee Product Classification - Early (API Data)</title>
+    <status>done</status>
+    <generatedAt>2025-01-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>products to be classified as coffee vs non-coffee using API data (name, description) BEFORE HTML fetching</iWant>
+    <soThat>non-coffee products are filtered before expensive HTML scraping and LLM extraction</soThat>
+    <tasks>
+      <task id="1">Create LLM extractor module structure (AC: #1)</task>
+      <task id="2">Implement classification method signature (AC: #1)</task>
+      <task id="3">Implement DeepSeek API client (AC: #2)</task>
+      <task id="4">Implement response parsing (AC: #2, #3)</task>
+      <task id="5">Implement retry logic with exponential backoff (AC: #4)</task>
+      <task id="6">Implement invalid JSON handling (AC: #5)</task>
+      <task id="7">Implement structured logging (AC: #6)</task>
+      <task id="8">Implement cost and accuracy tracking (AC: #7)</task>
+      <task id="9">Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7)</task>
+      <task id="10">Verify integration with existing code (AC: #4, #6)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given product data is discovered from platform API (Epic 1), when I classify a product, then `src/extractors/llm_extractor.py` contains: Method: `async classify_coffee_product(product_name: str, product_description: str) -> Dict`, Critical: Classification happens immediately after product discovery (Epic 1), BEFORE HTML fetching, Uses product name and description from API response (no HTML needed), Function uses async/await pattern, Function has proper type hints using `typing` module, Docstrings for method explaining purpose and return types</criterion>
+    <criterion id="AC2">Given the classification method is implemented, when I call DeepSeek LLM API, then: Calls DeepSeek LLM API with classification prompt, Uses API endpoint: `https://api.deepseek.com/v1/chat/completions`, Uses model: `"deepseek-chat"`, Authentication: `DEEPSEEK_API_KEY` from environment variable, Request format: JSON with `messages` array (system + user prompts), Prompt includes: Product name, Product description (first 500 chars from API), Instructions: "Classify this product as coffee or non-coffee. Non-coffee includes: merchandise, gift hampers, accessories, equipment, mugs, t-shirts, etc.", Response format: JSON with `choices[0].message.content` containing JSON string, Parse JSON response: `json.loads(response["choices"][0]["message"]["content"])`, LLM returns JSON: `{"is_coffee": true/false, "confidence": 0.0-1.0, "reason": "explanation"}`</criterion>
+    <criterion id="AC3">Given the LLM API call succeeds, when I process the response, then: Returns dictionary with keys: `is_coffee`: boolean, `confidence`: float (0.0-1.0), `reason`: string (LLM explanation), Stores classification result in memory/context for later use, Confidence scores are validated (0.0-1.0 range), Classification happens BEFORE HTML fetching (no HTML content needed)</criterion>
+    <criterion id="AC4">Given API errors occur during classification, when I classify a product, then: API errors are retried up to 3 times with exponential backoff (1s, 2s, 4s), Uses `retry_with_backoff()` from `src.utils.error_handler` for retry logic, Handles rate limits: waits and retries if rate limited, Errors are caught and returned in response dict (don't raise exceptions), Failed requests are logged with error details</criterion>
+    <criterion id="AC5">Given invalid JSON responses from LLM API, when I classify a product, then: Function handles invalid JSON responses gracefully, Returns error dict with `{"success": false, "error": "Invalid JSON response", ...}` instead of raising exception, Invalid JSON errors are logged with context, Function has proper error handling (returns error dict, doesn't raise)</criterion>
+    <criterion id="AC6">Given logging requirements, when I classify a product, then: Logs classification results: `{"product_name": name, "is_coffee": is_coffee, "confidence": confidence}`, Uses structured logging with `get_logger(__name__)` from `src.utils.logging`, Includes context fields when available (roaster_id, product_id, run_id), Logs error details for failed requests</criterion>
+    <criterion id="AC7">Given cost and accuracy requirements, when I classify products, then: Cost target: &lt;$0.01 per classification (with caching in next story), Classification accuracy target: 98%+ (coffee products correctly identified), Classification uses API data to filter non-coffee products early, reducing HTML scraping costs, Note: Classification uses API data only (name + description), not HTML content</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md" title="Story 2.3: Coffee Product Classification - Early (API Data)" section="Story, Acceptance Criteria, Tasks, Dev Notes">
+        Complete story definition with acceptance criteria, tasks, and development notes. Includes learnings from Story 2.1 (crawl4ai-integration) and references to architecture patterns for async/await, error handling, and logging.
+      </doc>
+      <doc path="docs/epics.md" title="Epic 2: HTML Verification &amp; Coffee Classification" section="Story 2.3: Coffee Product Classification - Early (API Data)">
+        Epic-level story definition with acceptance criteria summary. Defines early classification as critical first step in Epic 2, happening BEFORE HTML fetching using API data only.
+      </doc>
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2: Architectural Briefing - HTML Verification &amp; Coffee Classification" section="Early Classification Strategy, Story 2.3, DeepSeek LLM Integration">
+        Architectural briefing defining early classification strategy as CRITICAL architectural pattern. Classification happens BEFORE HTML fetching using API data (name, description) to reduce costs by 30-50%. Defines DeepSeek API integration details, async/await patterns, error handling, and logging requirements.
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="DeepSeek LLM Integration, Async/Await Pattern, Error Handling, Logging Strategy">
+        Architecture documentation defining DeepSeek API integration, async/await patterns for Epic 2, error handling utilities, and structured JSON logging with context fields (roaster_id, product_id, run_id).
+      </doc>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="User Story 2.3, FR5: Coffee Product Classification">
+        PRD requirements for coffee product classification. Defines classification as filtering mechanism for non-coffee products (merchandise, gift hampers, accessories, equipment). Classification accuracy target: 98%+.
+      </doc>
+      <doc path="docs/sprint-artifacts/2-1-crawl4ai-integration.md" title="Story 2.1: Crawl4ai Integration" section="Dev Notes, Learnings">
+        Previous story pattern reference: Async/Await Pattern, Error Dictionary Pattern (return error dictionaries instead of raising exceptions), Structured Logging (module-level logger pattern), Type Hints (Dict, Optional, Callable, Any from typing), Docstring Format (comprehensive docstrings), Testing Approach (comprehensive test suites with 30+ tests), Async Testing (pytest-asyncio).
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/utils/error_handler.py" kind="utility" symbol="retry_with_backoff, handle_api_error" lines="28-370" reason="Error handling utilities that classification method must use. Provides retry_with_backoff() for exponential backoff retry logic (3 attempts, 1s, 2s, 4s delays) and handle_api_error() for API error handling. Note: Current implementation is synchronous (uses time.sleep), but Story 2.3 requires async - may need async wrapper or async version." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger, JSONFormatter, ContextAdapter" lines="1-212" reason="Structured logging infrastructure that classification method must use. Provides get_logger(__name__) for module-level loggers with context fields (roaster_id, product_id, run_id). Supports structured JSON logging format." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError, AdapterError, DatabaseError" lines="1-92" reason="Existing exception hierarchy. Classification method should return error dictionaries instead of raising exceptions (per error handling pattern), but should be aware of exception types for proper error categorization." />
+      <artifact path="src/extractors/__init__.py" kind="package" symbol="" lines="1-10" reason="Package initialization file. Must exist for proper package structure. May need to export classify_coffee_product function if used by other modules." />
+      <artifact path="src/adapters/shopify.py" kind="adapter" symbol="discover_products" lines="1-200" reason="Epic 1 adapter that discovers products from Shopify API. Classification happens immediately after product discovery (Epic 1), so this is the integration point. Products discovered here are passed to classification before HTML fetching." />
+      <artifact path="src/adapters/woocommerce.py" kind="adapter" symbol="discover_products" lines="1-200" reason="Epic 1 adapter that discovers products from WooCommerce API. Classification happens immediately after product discovery (Epic 1), so this is the integration point. Products discovered here are passed to classification before HTML fetching." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="httpx" version=">=0.24.0" reason="Async HTTP client for DeepSeek API calls. Alternative to aiohttp. Supports async/await pattern required for Epic 2." />
+        <package name="aiohttp" version=">=3.8.0" reason="Alternative async HTTP client for DeepSeek API calls. Can use instead of httpx. Supports async/await pattern required for Epic 2." />
+        <package name="pytest" version=">=7.0.0" reason="Test framework for comprehensive test suite." />
+        <package name="pytest-asyncio" version=">=0.21.0" reason="Required for testing async methods (classify_coffee_product is async). Provides async test support." />
+        <package name="pytest-mock" version=">=3.10.0" reason="For mocking DeepSeek API responses and testing error handling scenarios." />
+      </ecosystem>
+      <external name="deepseek">
+        <service name="DeepSeek API" endpoint="https://api.deepseek.com/v1/chat/completions" reason="LLM API for coffee product classification. Uses model 'deepseek-chat'. Authentication via DEEPSEEK_API_KEY environment variable." />
+      </external>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>CRITICAL: Classification happens BEFORE HTML fetching using API data only (name + description) - no HTML content needed</constraint>
+    <constraint>Async/Await Pattern: Use `async def` for I/O operations (LLM API calls), use `asyncio.gather()` for concurrent operations</constraint>
+    <constraint>Error Dictionary Pattern: Return error dictionaries instead of raising exceptions - allows callers to decide handling strategy</constraint>
+    <constraint>Structured Logging: Module-level logger pattern: `_logger = get_logger(__name__)` - use same pattern for structured JSON logging</constraint>
+    <constraint>Type Hints: Use `Dict`, `Optional`, `Callable`, `Any` from `typing` module - use proper type hints throughout</constraint>
+    <constraint>Docstring Format: Comprehensive docstrings with purpose, parameters, return type, exceptions, and examples - follow same format as Story 2.1</constraint>
+    <constraint>Retry Logic: Use `retry_with_backoff()` from `src.utils.error_handler` for retry logic with exponential backoff (1s, 2s, 4s) - NOTE: Current implementation is synchronous, may need async wrapper</constraint>
+    <constraint>HTTP Client: Use async HTTP client (aiohttp or httpx) for async API calls - NOT requests library (synchronous)</constraint>
+    <constraint>Cost Target: &lt;$0.01 per classification (with caching in Story 2.5 to reduce costs further)</constraint>
+    <constraint>Accuracy Target: 98%+ (coffee products correctly identified)</constraint>
+    <constraint>Early Filtering Benefit: Classification uses API data to filter non-coffee products early, reducing HTML scraping costs by 30-50%</constraint>
+    <constraint>Classification Result Storage: Store in memory/context for later use (will be stored in database in Story 2.6)</constraint>
+    <constraint>Use absolute imports: `from src.utils.error_handler import retry_with_backoff`</constraint>
+    <constraint>Follow existing naming conventions: `llm_extractor.py` matches architecture document</constraint>
+    <constraint>No HTML content needed - classification uses API data only (product name and description from Epic 1 adapters)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="classify_coffee_product" kind="function" signature="async def classify_coffee_product(product_name: str, product_description: str) -> Dict" path="src/extractors/llm_extractor.py">
+      Classifies a product as coffee vs non-coffee using DeepSeek LLM API. Uses product name and description from API response (no HTML needed). Returns dictionary with keys: `is_coffee` (boolean), `confidence` (float 0.0-1.0), `reason` (string). Handles errors gracefully by returning error dictionaries instead of raising exceptions.
+    </interface>
+    <interface name="retry_with_backoff" kind="function" signature="def retry_with_backoff(func: Callable, max_attempts: int = 3, initial_delay: float = 1.0) -> Any" path="src/utils/error_handler.py">
+      Existing retry utility with exponential backoff. NOTE: Current implementation is synchronous (uses time.sleep). Story 2.3 requires async - may need async wrapper or async version for async HTTP calls.
+    </interface>
+    <interface name="handle_api_error" kind="function" signature="def handle_api_error(error: Exception, context: Dict) -> Dict" path="src/utils/error_handler.py">
+      Existing API error handler. Returns error dictionary with type, message, retryable flag, status_code, and context. Used for handling DeepSeek API errors.
+    </interface>
+    <interface name="get_logger" kind="function" signature="def get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> logging.Logger" path="src/utils/logging.py">
+      Existing logging interface that classification method must use for structured JSON logging with context fields (roaster_id, product_id, run_id).
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Test framework: pytest (already in use). Test coverage: Comprehensive coverage of all acceptance criteria. Test structure: Test successful classification (coffee product), Test successful classification (non-coffee product), Test API errors (retry logic), Test rate limit errors (wait and retry), Test invalid JSON responses (graceful error handling), Test confidence score validation (0.0-1.0 range), Test logging (verify structured logs), Test error handling (all errors returned in response dict), Test async/await pattern, Test response dictionary structure and keys. Test location: `tests/unit/test_llm_extractor.py`. Test naming: Descriptive test names following pytest conventions. Mocking: Use `unittest.mock` or `pytest-mock` to mock DeepSeek API and avoid actual API calls. Async Testing: Use `pytest-asyncio` for testing async methods.
+    </standards>
+    <locations>
+      <location>tests/unit/test_llm_extractor.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <idea criterion="AC1">Test classify_coffee_product() method signature: Verify async def, Verify type hints (product_name: str, product_description: str, return -> Dict), Verify docstring exists and is comprehensive, Verify method exists in src/extractors/llm_extractor.py</idea>
+      <idea criterion="AC2">Test DeepSeek API integration: Mock httpx/aiohttp client, Test API endpoint URL (https://api.deepseek.com/v1/chat/completions), Test model name ("deepseek-chat"), Test API key authentication (DEEPSEEK_API_KEY from env), Test request format (JSON with messages array), Test prompt includes product name, Test prompt includes product description (first 500 chars), Test prompt includes classification instructions, Test response parsing (choices[0].message.content), Test JSON parsing (json.loads)</idea>
+      <idea criterion="AC3">Test response processing: Test successful response with is_coffee: true, Test successful response with is_coffee: false, Test confidence score extraction (float), Test reason extraction (string), Test confidence validation (0.0-1.0 range), Test return dictionary structure (is_coffee, confidence, reason keys), Test classification result stored in memory/context</idea>
+      <idea criterion="AC4">Test API error handling: Test retry logic (3 attempts with exponential backoff), Test rate limit errors (HTTP 429) - wait and retry, Test network errors (ConnectionError, TimeoutError), Test errors returned in response dict (not raised), Test error logging with details, Test retry_with_backoff() integration (may need async wrapper)</idea>
+      <idea criterion="AC5">Test invalid JSON handling: Test invalid JSON response from LLM, Test graceful error handling (returns error dict), Test error dict structure: {"success": false, "error": "Invalid JSON response", ...}, Test JSONDecodeError exception handling, Test error logging with context (product name, response snippet)</idea>
+      <idea criterion="AC6">Test structured logging: Test get_logger(__name__) usage, Test classification attempt logging: {"product_name": name, "status": "classifying"}, Test classification result logging: {"product_name": name, "is_coffee": is_coffee, "confidence": confidence}, Test context fields (roaster_id, product_id, run_id) when available, Test error logging for failed requests, Test JSON logging format</idea>
+      <idea criterion="AC7">Test cost and accuracy tracking: Test cost estimation (token usage tracking), Test accuracy target documentation (98%+), Test early filtering benefit documentation (reduces HTML scraping costs), Test API data only requirement (no HTML content)</idea>
+      <idea criterion="AC1,AC2,AC3">Test async/await pattern: Test method is async, Test await keyword usage, Test asyncio.gather() for concurrent operations (if applicable), Test pytest-asyncio integration</idea>
+      <idea criterion="AC1,AC4,AC5">Test error handling pattern: Test all errors returned in response dict (never raise exceptions), Test error dict structure validation, Test caller can decide handling strategy based on error dict</idea>
+    </ideas>
+  </tests>
+</story-context>
+

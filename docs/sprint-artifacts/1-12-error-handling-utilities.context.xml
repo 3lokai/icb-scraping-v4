@@ -1,0 +1,134 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>12</storyId>
+    <title>Error Handling Utilities</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-12-error-handling-utilities.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>standard error handling utilities with retry logic and backoff strategies</iWant>
+    <soThat>all components handle errors consistently</soThat>
+    <tasks>
+      <task id="1">Create error handler module structure (AC: #5, #9)</task>
+      <task id="2">Implement `retry_with_backoff()` function (AC: #1, #7, #8)</task>
+      <task id="3">Implement `handle_network_error()` function (AC: #2, #5, #6, #8)</task>
+      <task id="4">Implement `handle_database_error()` function (AC: #3, #5, #6, #8)</task>
+      <task id="5">Implement `handle_api_error()` function (AC: #4, #5, #6, #8)</task>
+      <task id="6">Create comprehensive test suite (AC: #1, #2, #3, #4, #7)</task>
+      <task id="7">Verify integration with existing code (AC: #9)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given the project structure is set up, when I create error handling utilities, then `src/utils/error_handler.py` contains: Function `retry_with_backoff(func: Callable, max_attempts: int = 3, initial_delay: float = 1.0) -> Any` that retries function call up to `max_attempts` times (default: 3), exponential backoff delays: 1s, 2s, 4s (doubles each attempt), handles exceptions: Retries on transient errors, raises on permanent errors, returns function result on success, raises exception after all retries exhausted, logs retry attempts: `{"attempt": attempt_num, "delay": delay, "error": error_message}`</criterion>
+    <criterion id="AC2">Function `handle_network_error(error: Exception, context: Dict) -> Dict`: Handles network-related errors (ConnectionError, TimeoutError, etc.), returns error dictionary: `{"type": "network_error", "message": str, "retryable": bool, "context": context}`, determines if error is retryable (transient vs permanent), logs error with context: `{"error_type": "network_error", "context": context, "retryable": retryable}`</criterion>
+    <criterion id="AC3">Function `handle_database_error(error: Exception, context: Dict) -> Dict`: Handles database-related errors (DatabaseError, connection failures, etc.), returns error dictionary: `{"type": "database_error", "message": str, "retryable": bool, "context": context}`, determines if error is retryable, logs error with context</criterion>
+    <criterion id="AC4">Function `handle_api_error(error: Exception, context: Dict) -> Dict`: Handles API-related errors (HTTP errors, rate limits, etc.), returns error dictionary: `{"type": "api_error", "message": str, "retryable": bool, "status_code": int, "context": context}`, handles rate limit errors specially (longer backoff), logs error with context</criterion>
+    <criterion id="AC5">All error handlers use structured logging with context: Use `get_logger(__name__)` from `src.utils.logging`, include context fields (roaster_id, product_id, run_id) when available, log error details with structured JSON format</criterion>
+    <criterion id="AC6">Error handlers return error dicts (don't raise exceptions): All handler functions return dictionaries, not exceptions, callers can decide whether to raise or handle based on error dict, error dicts include `retryable` flag for decision-making</criterion>
+    <criterion id="AC7">Retry logic uses exponential backoff (1s, 2s, 4s delays): Default delays: 1.0s, 2.0s, 4.0s (configurable via `initial_delay`), uses `time.sleep()` for synchronous delays (not `asyncio.sleep()`), calculates delay as `initial_delay * (2 ** (attempt - 1))`</criterion>
+    <criterion id="AC8">Error handlers document error handling patterns in code comments: Comprehensive docstrings for all functions, examples of usage in docstrings, documentation of retryable vs non-retryable error patterns</criterion>
+    <criterion id="AC9">Error handlers are reusable across all components: Functions can be imported: `from src.utils.error_handler import retry_with_backoff, handle_network_error, handle_database_error, handle_api_error`, no component-specific dependencies, works with existing exception hierarchy (`src.utils.errors`)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/1-12-error-handling-utilities.md" title="Story 1.12: Error Handling Utilities" section="Story, Acceptance Criteria, Tasks, Dev Notes">
+        Complete story definition with acceptance criteria, tasks, and development notes. Includes learnings from previous stories (1-11) and references to existing error handling patterns in adapters.
+      </doc>
+      <doc path="docs/epics.md" title="Epic 1: Foundation - Project Setup & Platform Adapters" section="Story 1.12: Error Handling Utilities">
+        Epic-level story definition with acceptance criteria summary. Defines error handling utilities as part of Epic 1 foundation infrastructure.
+      </doc>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification: Foundation" section="Services and Modules, Error Handler">
+        Technical specification listing error handler module as part of Epic 1. Defines module responsibilities: retry logic, error handling utilities, function inputs/outputs.
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="Error Handling, Logging Strategy">
+        Architecture documentation defining exception hierarchy (ScrapingError, AdapterError, DatabaseError), error handling patterns, and structured JSON logging with context fields (roaster_id, product_id, run_id).
+      </doc>
+      <doc path="docs/sprint-artifacts/1-11-data-normalizers-price-conversion.md" title="Story 1.11: Data Normalizers - Price Conversion" section="Dev Notes">
+        Previous story pattern reference: Error handling uses TypeError for invalid types and ValueError for invalid values, comprehensive docstrings with examples, module-level logger pattern, type hints using Union/Optional/Callable/Dict/Any.
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError, AdapterError, DatabaseError" lines="1-92" reason="Existing exception hierarchy that error handlers must work with. Defines base ScrapingError and derived AdapterError and DatabaseError classes." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger, JSONFormatter, ContextAdapter" lines="1-212" reason="Structured logging infrastructure that error handlers must use. Provides get_logger() function for module-level loggers with context fields (roaster_id, product_id, run_id)." />
+      <artifact path="src/adapters/shopify.py" kind="adapter" symbol="_fetch_page_with_retry" lines="122-220" reason="Existing retry logic implementation with exponential backoff (RETRY_DELAYS = [1, 2, 4]). Shows pattern of retrying on HTTP errors and network timeouts, not retrying on client errors (4xx) except 429. This story centralizes this logic." />
+      <artifact path="src/adapters/woocommerce.py" kind="adapter" symbol="_fetch_page_with_retry" lines="353-453" reason="Existing retry logic implementation with exponential backoff (RETRY_DELAYS = [1, 2, 4]). Shows pattern of handling HTTP errors, rate limits, and network errors. This story centralizes this logic." />
+      <artifact path="tests/unit/test_normalizers_price.py" kind="test" symbol="TestNormalizePriceImports, TestNormalizePriceShopify" lines="1-50" reason="Test pattern reference: Uses pytest, test classes with descriptive names, comprehensive test coverage, imports testing pattern." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="requests" version="*" reason="Used in adapters for HTTP requests. Error handlers need to handle requests.exceptions.RequestException, HTTPError, TimeoutError, ConnectionError." />
+        <package name="pytest" version=">=7.0.0" reason="Test framework for comprehensive test suite." />
+        <package name="pytest-mock" version=">=3.10.0" reason="For mocking time.sleep() and testing retry logic delays." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Error handling uses TypeError for invalid types and ValueError for invalid values (from Story 1-11 pattern)</constraint>
+    <constraint>Module-level logger pattern: `_logger = get_logger(__name__)` (from Story 1-11 pattern)</constraint>
+    <constraint>Comprehensive docstrings with purpose, parameters, return type, exceptions, and examples (from Story 1-11 pattern)</constraint>
+    <constraint>Type hints using Union, Optional, Callable, Dict, Any from typing module (from Story 1-11 pattern)</constraint>
+    <constraint>Error handlers return dictionaries instead of raising exceptions - allows callers to decide handling strategy</constraint>
+    <constraint>Synchronous implementation - use `time.sleep()` not `asyncio.sleep()` for delays (current implementation uses requests library, not async)</constraint>
+    <constraint>Error handlers must work with existing exception hierarchy: ScrapingError, AdapterError, DatabaseError from src.utils.errors</constraint>
+    <constraint>Structured JSON logging with context fields (roaster_id, product_id, run_id) when available</constraint>
+    <constraint>Use absolute imports: `from src.utils.errors import DatabaseError`</constraint>
+    <constraint>Follow existing naming conventions: `error_handler.py` matches `errors.py`, `logging.py` in src/utils/</constraint>
+    <constraint>No component-specific dependencies - functions must be reusable across all components</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="retry_with_backoff" kind="function" signature="def retry_with_backoff(func: Callable, max_attempts: int = 3, initial_delay: float = 1.0) -> Any" path="src/utils/error_handler.py">
+      Retries function call with exponential backoff. Returns function result on success, raises exception after all retries exhausted.
+    </interface>
+    <interface name="handle_network_error" kind="function" signature="def handle_network_error(error: Exception, context: Dict) -> Dict" path="src/utils/error_handler.py">
+      Handles network-related errors. Returns error dictionary with type, message, retryable flag, and context.
+    </interface>
+    <interface name="handle_database_error" kind="function" signature="def handle_database_error(error: Exception, context: Dict) -> Dict" path="src/utils/error_handler.py">
+      Handles database-related errors. Returns error dictionary with type, message, retryable flag, and context.
+    </interface>
+    <interface name="handle_api_error" kind="function" signature="def handle_api_error(error: Exception, context: Dict) -> Dict" path="src/utils/error_handler.py">
+      Handles API-related errors. Returns error dictionary with type, message, retryable flag, status_code, and context.
+    </interface>
+    <interface name="get_logger" kind="function" signature="def get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> logging.Logger" path="src/utils/logging.py">
+      Existing logging interface that error handlers must use for structured JSON logging with context fields.
+    </interface>
+    <interface name="ScrapingError" kind="exception" signature="class ScrapingError(Exception)" path="src/utils/errors.py">
+      Base exception class that error handlers should work with. All custom exceptions inherit from this.
+    </interface>
+    <interface name="AdapterError" kind="exception" signature="class AdapterError(ScrapingError)" path="src/utils/errors.py">
+      Platform-specific adapter errors. Error handlers should recognize and handle these appropriately.
+    </interface>
+    <interface name="DatabaseError" kind="exception" signature="class DatabaseError(ScrapingError)" path="src/utils/errors.py">
+      Database-related errors. Error handlers should recognize and handle these appropriately.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Test framework: pytest (already in use). Test coverage: Comprehensive coverage of all acceptance criteria. Test structure: Test successful cases, retry scenarios, error handling, edge cases (zero attempts, negative delays, etc.), integration with existing exceptions. Test location: `tests/unit/test_error_handler.py`. Test naming: Descriptive test names following pytest conventions (TestRetryWithBackoff, TestHandleNetworkError, etc.). Mocking: Use unittest.mock or pytest-mock for testing retry logic and delays (mock time.sleep() to verify exponential backoff timing).
+    </standards>
+    <locations>
+      <location>tests/unit/test_error_handler.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <idea criterion="AC1">Test retry_with_backoff(): successful function call (no retries needed), retry on transient error (ConnectionError), failure after max attempts, exponential backoff timing (verify delays using mocked time.sleep()), non-retryable error (ValueError) - should not retry, custom max_attempts and initial_delay</idea>
+      <idea criterion="AC2">Test handle_network_error(): with ConnectionError (retryable), with TimeoutError (retryable), error dictionary structure validation, logging verification (check logger calls)</idea>
+      <idea criterion="AC3">Test handle_database_error(): with DatabaseError (connection failure - retryable), with DatabaseError (query error - may not be retryable), error dictionary structure validation, logging verification</idea>
+      <idea criterion="AC4">Test handle_api_error(): with HTTPError 429 (rate limit - retryable), with HTTPError 500 (server error - retryable), with HTTPError 404 (client error - not retryable), status code extraction, error dictionary structure validation, logging verification</idea>
+      <idea criterion="AC5">Test structured logging: verify get_logger(__name__) usage, verify context fields (roaster_id, product_id, run_id) in logs, verify JSON format in log output</idea>
+      <idea criterion="AC6">Test error dictionary return pattern: verify all handlers return dicts (not raise), verify retryable flag presence, verify caller can decide handling based on error dict</idea>
+      <idea criterion="AC7">Test exponential backoff calculation: verify delay = initial_delay * (2 ** (attempt - 1)), verify time.sleep() usage (not asyncio.sleep()), verify default delays (1.0s, 2.0s, 4.0s)</idea>
+      <idea criterion="AC9">Test integration: verify imports work: `from src.utils.error_handler import retry_with_backoff, handle_network_error, handle_database_error, handle_api_error`, verify compatibility with existing exceptions (ScrapingError, AdapterError, DatabaseError), verify no component-specific dependencies</idea>
+    </ideas>
+  </tests>
+</story-context>
+

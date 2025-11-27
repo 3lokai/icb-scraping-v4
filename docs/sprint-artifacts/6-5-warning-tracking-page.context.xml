@@ -1,0 +1,294 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>5</storyId>
+    <title>Warning Tracking Page</title>
+    <status>done</status>
+    <generatedAt>2025-11-25</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <lastVerified>2025-11-25</lastVerified>
+    <sourceStoryPath>docs/sprint-artifacts/6-5-warning-tracking-page.md</sourceStoryPath>
+    <implementationPath>dashboard/pages/warnings.py</implementationPath>
+    <codeReviewStatus>approved-production-ready</codeReviewStatus>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>to view warning logs</iWant>
+    <soThat>I can identify data quality issues</soThat>
+    <tasks>
+      - Task 1: Implement warning data fetching (AC: #3, #10)
+      - Task 2: Implement data quality summary (AC: #1)
+      - Task 3: Implement FilterBar component integration (AC: #2, #7)
+      - Task 4: Implement warning log table display (AC: #3, #11)
+      - Task 5: Implement expandable warning details (AC: #4)
+      - Task 6: Implement action button functionality (AC: #12)
+      - Task 7: Implement pagination (AC: #5)
+      - Task 8: Implement export functionality (AC: #6)
+      - Task 9: Implement loading states (AC: #8)
+      - Task 10: Implement empty states (AC: #9)
+      - Task 11: Implement responsive design (AC: #11)
+      - Task 12: Implement warning parsing and formatting (AC: #3, #4, #13)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Warnings page displays data quality summary (collapsible section, hidden by default, UX Spec section 4.5) with key metrics cards (Low Confidence count, Missing Fields count, Extraction Issues count, Validation Warnings count), expandable via "Show Summary" button, uses MetricCard components with color coding, summary metrics aggregated from validation_warnings JSON field, collapsible section with smooth animation.
+
+    AC2: Warnings page displays filter bar (using FilterBar component, UX Spec section 5.4) with Warning Type (multi-select: Low Confidence, Missing Field, Validation, Extraction Issue, etc. with color-coded badges), Date Range (date picker, default: Last 7 days, st.date_input with range selection), Roaster (searchable dropdown, filters as you type, debounced 300ms, UX Spec section 9.1), Confidence Threshold (slider 0.0 - 1.0 to filter by minimum confidence, default 0.0), Apply/Reset buttons on right, active filters show count badge, horizontal layout, wraps on mobile (UX Spec section 7.2).
+
+    AC3: Warnings page displays warning log table with columns (Time relative "2h ago", Roaster link to roaster page, Warning Type badge with color, Product link to product detail, Confidence Score with color coding), warning type badges (Low Confidence amber #FB8C00, Missing Field orange, Validation amber, Extraction Issue amber, etc.), confidence color coding (Red < 0.7, Amber 0.7-0.9, Green > 0.9, UX Spec section 4.5), table styling (header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal), sortable columns (click header to sort), data fetched from scrape_artifacts table where validation_status = 'warning' OR validation_warnings IS NOT NULL, parse validation_warnings JSON field to display structured warning data, sorting by time (newest first) by default.
+
+    AC4: Warnings page supports expandable warning details (using ExpandableTableRow component, UX Spec section 5.3) with chevron icon (▶ collapsed, ▼ expanded), smooth animation, expanded section (light gray background #F5F5F5, 24px padding, indented content), details include (warning type and description human-readable from validation_warnings.message, affected product link to product detail page, confidence score displayed with color-coded badge red/amber/green, field(s) affected list of fields from validation_warnings.field, extracted value what was extracted from validation_warnings.extracted_value, source data reference link to artifact from scrape_artifacts.id, run ID link to runs page from scrape_artifacts.run_id, actions "View Product" button "Accept" button mark as accepted "Correct" button opens edit form modal from Story 6.6 "Flag for Review" button marks for review), warning message formatting convert technical warnings to human-readable messages.
+
+    AC5: Warnings page implements pagination with 50 items per page (UX Spec section 9.1), uses st.pagination or manual with session state, stores page number in st.session_state.
+
+    AC6: Warnings page provides export functionality with "Export CSV" button (top right) for filtered results, exports all filtered warnings with all columns, CSV includes warning details (Time, Roaster, Warning Type, Product, Confidence Score, Field(s), Extracted Value, Run ID, Product ID).
+
+    AC7: Warnings page filters persist in session state and URL with filters stored in st.session_state (UX Spec section 10.1), filters persisted in URL query parameters (shareable URLs), filters restore on page reload.
+
+    AC8: Warnings page handles loading states with skeleton table during data fetch (UX Spec section 6.1), loading spinner during filter application.
+
+    AC9: Warnings page handles empty states with "No warnings found" message with filters hint (UX Spec section 6.3), "Clear Filters" button in empty state, graceful handling when no warnings exist.
+
+    AC10: Warnings page meets performance requirements with page loads quickly (<3 seconds, UX Spec section 11.2), handles large warning logs efficiently (pagination, lazy loading), caching (cache filter options, stale-while-revalidate for warning data with @st.cache_data(ttl=300), UX Spec section 9.2).
+
+    AC11: Warnings page is responsive with horizontal scroll on mobile, card layout alternative (UX Spec section 7.2), table adapts to screen size, filter bar wraps on mobile.
+
+    AC12: Warnings page action buttons work correctly with "Accept" button updates warning status in database (marks as accepted, updates scrape_artifacts.validation_status or adds accepted flag), "Correct" button opens edit form modal (Story 6.6) with pre-populated product data, "Flag for Review" button marks warning for review (updates scrape_artifacts.validation_status or adds flagged flag), shows loading spinner on action button during execution, displays success/error toast notification after action, accepted/flagged warnings can be filtered out (optional filter: "Show Accepted", "Show Flagged").
+
+    AC13: Warnings page warnings are displayed clearly with distinct from errors (amber color scheme vs red for errors), warning details include data quality context (field, extracted value, confidence), page distinguishes warnings from errors (different color scheme, different actions), confidence scores are color-coded for quick scanning (red/amber/green based on threshold).
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification</title>
+        <section>Warnings Page Design, Component Library Design, Database Integration, Performance Considerations, Error Handling</section>
+        <snippet>Epic 6 builds a Streamlit-based monitoring and operations dashboard. The Warnings Page displays warning log table with filters (type, date, roaster, confidence), data quality summary, expandable warning details, action buttons (Accept, Correct, Flag). Data is fetched from scrape_artifacts table where validation_status = 'warning' OR validation_warnings IS NOT NULL. Parse validation_warnings JSON field (array of warning objects) to extract structured warning data: warning_type, message, confidence, field, extracted_value, product_id, run_id. Warning parsing: Parse validation_warnings JSON array from scrape_artifacts table, extract warning fields, convert technical warnings to human-readable messages, format warning types (Low Confidence, Missing Field, Validation, Extraction Issue), format confidence scores with color coding (red < 0.7, amber 0.7-0.9, green > 0.9). Summary metrics: Aggregate warnings by type, calculate counts (Low Confidence, Missing Fields, Extraction Issues, Validation Warnings). Actions: "Accept" updates warning status (mark as accepted in database), "Correct" opens edit form modal (Story 6.6) with pre-populated product data, "Flag" marks for review (update status in database). Confidence display: Use color-coded badge component (red/amber/green based on threshold). Color scheme: Amber color scheme for warnings (distinct from red for errors).</snippet>
+      </doc>
+      <doc>
+        <path>docs/ux-design-specification.md</path>
+        <title>UX Design Specification</title>
+        <section>4.5 Warnings Page, 5.1 Metric Card, 5.3 Expandable Row, 5.4 Filter Bar, 6.1 Loading States, 6.3 Empty States, 7.2 Responsive Design, 9.1 Performance, 9.2 Caching, 10.1 Streamlit Considerations, 11.2 Performance</section>
+        <snippet>Warnings page provides detailed view of all data quality warnings with filters and summary metrics. FilterBar component provides consistent filtering interface with horizontal layout, multiple filter types (select, multiselect, date, search, slider), Apply/Reset buttons, active filter count badge. ExpandableTableRow component shows details inline without navigation with chevron icon (▶ collapsed, ▼ expanded), smooth animation, expanded section (light gray background #F5F5F5, 24px padding, indented content). Warning display: Human-readable messages (not raw technical warnings), data quality context (field, extracted value, confidence), confidence scores with color coding (red < 0.7, amber 0.7-0.9, green > 0.9). Warning type badges: Low Confidence (amber #FB8C00), Missing Field (orange), Validation (amber), Extraction Issue (amber). Table styling: Header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal. Data quality summary: Collapsible section (hidden by default, expandable via "Show Summary" button) with key metrics cards (Low Confidence count, Missing Fields count, Extraction Issues count, Validation Warnings count), uses MetricCard components with color coding, summary metrics aggregated from validation_warnings JSON field. Responsive design: Mobile <768px shows horizontal scroll or card layout, tablet/desktop shows full table. Performance: Page load target <3 seconds, caching with @st.cache_data(ttl=300) for warning data (5-minute TTL), pagination 50 items per page.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 6: Monitoring & Operations Dashboard, Story 6.5: Warning Tracking Page</section>
+        <snippet>Epic 6 provides operational visibility and control over the scraping system. Story 6.5 implements the warning tracking page with warning log table, data quality summary, expandable warning details, action buttons (Accept, Correct, Flag). The page displays warnings from scrape_artifacts table where validation_status = 'warning' OR validation_warnings IS NOT NULL. Parse validation_warnings JSON field to extract: warning_type, message, confidence, field, extracted_value, product_id, run_id. Filters include warning type (Low Confidence, Missing Field, Validation, Extraction Issue), date range (default: Last 7 days), roaster (searchable), confidence threshold (slider 0.0 - 1.0, default 0.0). Summary metrics: Aggregate warnings by type, calculate counts (Low Confidence, Missing Fields, Extraction Issues, Validation Warnings). Actions: "Accept" updates warning status (mark as accepted in database), "Correct" opens edit form modal (Story 6.6) with pre-populated product data, "Flag" marks for review (update status in database). Confidence display: Use color-coded badge component (red < 0.7, amber 0.7-0.9, green > 0.9). Color scheme: Amber color scheme for warnings (distinct from red for errors).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-4-error-tracking-page.md</path>
+        <title>Story 6.4: Error Tracking Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.4 established patterns for querying scrape_artifacts table with validation_status = 'invalid' OR validation_errors IS NOT NULL. FilterBar component enhanced with date range selection (tuple of dates), multi-select support, searchable dropdown with debouncing - reuse same patterns for warnings page. ExpandableTableRow component enhanced with styling (light gray background #F5F5F5, 24px padding, chevron animation) - reuse for warning details. Supabase query patterns: Established patterns for querying scrape_artifacts table with joins to product_sources and roasters - use same pattern for warnings (validation_status = 'warning' OR validation_warnings IS NOT NULL). JSON parsing: Established parse_validation_errors() function pattern - create similar parse_validation_warnings() function for warnings. Session state patterns: Use st.session_state for filters and pagination - same pattern applies to warnings page. Caching patterns: Use @st.cache_data(ttl=60) for error data (60s TTL for real-time error tracking) - use @st.cache_data(ttl=300) for warning data (5-minute TTL, warnings less time-sensitive than errors). Loading states: Skeleton table component available in tables.py - reuse for warnings page. Empty states: Pattern established for empty states with clear filters button - reuse for warnings page. Responsive design: CSS already includes responsive breakpoints - same breakpoints apply to warnings page. Filter persistence: Filters stored in st.session_state and URL query parameters - same pattern for warnings page. Pagination: Pagination implemented with 50 items per page, stored in session state - same pattern for warnings page. CSV export: CSV export functionality implemented with st.download_button - reuse for warnings page. Database schema notes: scrape_artifacts table uses validation_warnings JSON field (array of warning objects), validation_status enum: 'valid', 'invalid', 'warning', join scrape_artifacts → product_sources → roasters for roaster names, join scrape_artifacts → coffees for product names. Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets, use st.expander for collapsible sections.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-3-run-history-page.md</path>
+        <title>Story 6.3: Run History Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.3 established patterns for querying scrape_runs table with joins to product_sources and roasters tables. FilterBar component enhanced with date range selection (tuple of dates), multi-select support, searchable dropdown with debouncing - reuse same patterns for warnings page. ExpandableTableRow component enhanced with styling (light gray background #F5F5F5, 24px padding, chevron animation) - reuse for warning details. Supabase query patterns: Established patterns for querying scrape_runs table with joins - use same pattern for scrape_artifacts table. Session state patterns: Use st.session_state for filters and pagination - same pattern applies to warnings page. Caching patterns: Use @st.cache_data(ttl=300) for runs data (5-minute TTL) - use same TTL for warning data. Loading states: Skeleton table component available in tables.py - reuse for warnings page. Empty states: Pattern established for empty states with clear filters button - reuse for warnings page. Responsive design: CSS already includes responsive breakpoints - same breakpoints apply to warnings page. Filter persistence: Filters stored in st.session_state and URL query parameters - same pattern for warnings page. Pagination: Pagination implemented with 50 items per page, stored in session state - same pattern for warnings page. CSV export: CSV export functionality implemented with st.download_button - reuse for warnings page.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-6-manual-data-correction.md</path>
+        <title>Story 6.6: Manual Data Correction</title>
+        <section>Implementation Notes, Edit Form Modal Integration</section>
+        <snippet>Story 6.6 implements manual data correction functionality with edit form modal. The "Correct" button in warnings page opens edit form modal (Story 6.6) with pre-populated product data. EditFormModal component available in dashboard/components/forms.py with form fields for coffee and variant data, validation, preview changes, save/cancel buttons. RPC functions: rpc_upsert_coffee, rpc_upsert_variant, rpc_insert_price for updating database. Audit trail tracked in coffees.notes_raw JSON field. Integration point: Warnings page "Correct" button should open edit form modal with product data pre-populated from warning context.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-2-dashboard-overview-page.md</path>
+        <title>Story 6.2: Dashboard Overview Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.2 established patterns for querying scrape_artifacts table (errors today count). Supabase query patterns: Established patterns for querying scrape_artifacts table - use same pattern for warning log queries. StatusBadge component: StatusBadge component available with color coding - use for warning type display. MetricCard component: MetricCard component available for summary metrics - use for data quality summary cards.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-1-streamlit-app-structure.md</path>
+        <title>Story 6.1: Streamlit App Structure</title>
+        <section>Implementation Notes, Component Library, Design System</section>
+        <snippet>Dashboard app structure already created with dashboard/pages/warnings.py as placeholder. FilterBar component exists in dashboard/components/filter_bar.py with full implementation. ExpandableTableRow and StatusBadge components exist. MetricCard component exists in dashboard/components/metrics.py. Design system CSS already loaded in main app with color palette, typography, spacing, responsive breakpoints. Streamlit patterns: st.session_state for state, @st.cache_data for caching, query parameters for filters (UX Spec section 10.1). Error handling pattern: Error boundary wrapper function available in main app - wrap page functions in try/except blocks.</snippet>
+      </doc>
+      <doc>
+        <path>docs/db/tables.md</path>
+        <title>Database Schema Documentation</title>
+        <section>scrape_artifacts table schema, validation_warnings field structure</section>
+        <snippet>scrape_artifacts table stores scraping artifacts and validation results. Key fields: id (UUID primary key), scrape_run_id (UUID foreign key to scrape_runs.id), url (string), http_status (number), body_len (number), saved_html_path (string), artifact_data (JSON raw artifact JSON data), validation_status (string enum: valid, invalid, pending_review, warning), validation_errors (JSON array with detailed validation error information blocking issues), validation_warnings (JSON array with validation warnings data quality issues non-blocking), created_at (string NOT NULL used for 1-month retention cleanup), processed_at (string). validation_warnings JSON structure: Array of warning objects with fields: warning_type (Low Confidence, Missing Field, Validation, Extraction Issue), message (string human-readable warning message), confidence (number 0.0-1.0 confidence score), field (string field name affected), extracted_value (string what was extracted), timestamp (ISO format), run_id (UUID), product_id (UUID). Indexes: idx_scrape_artifacts_created_at (index on created_at for retention cleanup queries), idx_scrape_artifacts_status (partial index on validation_status WHERE status IN ('invalid', 'warning')), idx_scrape_artifacts_run_id (partial index on scrape_run_id WHERE scrape_run_id IS NOT NULL).</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Epic 6: Monitoring & Operations, User Story 6.3: Error Tracking & Alerts</section>
+        <snippet>PRD defines error tracking and alerts requirements. Errors logged in scrape_artifacts.validation_errors (JSON field for blocking issues). Warnings logged in scrape_artifacts.validation_warnings (JSON field for non-blocking data quality issues). Validation status tracked in scrape_artifacts.validation_status (valid, invalid, pending_review, warning). Dashboard shows error log with filters. Error details include context and traceback. Similar pattern applies to warnings page with warning-specific details and actions.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/pages/errors.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_errors, parse_validation_errors, format_error_message, render_error_details, render_error_row</symbol>
+        <lines>123-163, 253-580</lines>
+        <reason>Reference implementation for filter bar, pagination, expandable rows, CSV export, filter persistence patterns. Shows how to query Supabase with joins, use @st.cache_data for caching, implement filter persistence with session state and URL parameters, format timestamps, implement expandable row details with styling. Parse validation_errors JSON field pattern - create similar parse_validation_warnings() function for warnings. Error parsing handles string JSON, single error object, list of errors - same pattern applies to warnings.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/filter_bar.py</path>
+        <kind>component</kind>
+        <symbol>FilterBar</symbol>
+        <lines>1-222</lines>
+        <reason>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider), Apply/Reset buttons, active filter count badge. Enhanced in Story 6.3 with date range selection (tuple of dates). Reuse for warnings page with warning-specific filters (warning type, confidence threshold slider).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow, render_skeleton_table</symbol>
+        <lines>1-85</lines>
+        <reason>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced in Story 6.3 with styling (light gray background #F5F5F5, 24px padding). render_skeleton_table utility for loading states. Reuse for warning details with warning-specific content (warning type, description, affected product, confidence score, affected fields, extracted value, source data reference, action buttons).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-70</lines>
+        <reason>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for warning type display with color coding (Low Confidence amber, Missing Field orange, Validation amber, Extraction Issue amber).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/metrics.py</path>
+        <kind>component</kind>
+        <symbol>MetricCard</symbol>
+        <lines>1-100</lines>
+        <reason>MetricCard component for displaying key metrics with visual emphasis. Use for data quality summary cards (Low Confidence count, Missing Fields count, Extraction Issues count, Validation Warnings count). Supports trend indicators, color coding, icons.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/runs.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_runs, format_duration, format_datetime, render_run_details</symbol>
+        <lines>1-764</lines>
+        <reason>Reference implementation for filter bar, pagination, expandable rows, CSV export, filter persistence patterns. Shows how to query Supabase with joins, use @st.cache_data for caching, implement filter persistence with session state and URL parameters, format timestamps and durations, implement expandable row details with styling.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/overview.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_errors_today_count</symbol>
+        <lines>100-117</lines>
+        <reason>fetch_errors_today_count shows pattern for querying scrape_artifacts table with validation_status = 'invalid' filter. Use similar pattern for warnings (validation_status = 'warning' OR validation_warnings IS NOT NULL).</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>service</kind>
+        <symbol>get_client</symbol>
+        <lines>1-50</lines>
+        <reason>Supabase client singleton get_client() function. Use for all database queries to scrape_artifacts table. Import pattern: from src.database.supabase_client import get_client. Client provides table() method for querying: client.table("scrape_artifacts").select(...).eq(...).execute().</reason>
+      </artifact>
+      <artifact>
+        <path>src/utils/logging.py</path>
+        <kind>utility</kind>
+        <symbol>get_logger</symbol>
+        <lines>1-50</lines>
+        <reason>Structured logging utility get_logger() function. Use for page-level error logging. Import pattern: from src.utils.logging import get_logger. Logger provides error(), info(), warning() methods with structured JSON logging format: timestamp, level, module, message, context.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/styles/main.css</path>
+        <kind>stylesheet</kind>
+        <symbol>expandable-details-container, status-badge, skeleton, metric-card</symbol>
+        <lines>1-458</lines>
+        <reason>Design system CSS with color palette, typography, spacing, responsive breakpoints, accessibility features. Includes expandable-details-container styling (light gray background #F5F5F5, 24px padding), status-badge styling with color variants (success, warning, error, info, neutral), skeleton loading state styling, metric-card styling. Responsive breakpoints: Mobile <768px, Tablet 768-1024px, Desktop >1024px.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/warnings.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_warnings, parse_validation_warnings, format_warning_message, format_warning_type, get_warning_type_color, get_confidence_color, get_confidence_badge_type, normalize_date_to_datetime, aggregate_warning_metrics, render_warning_details, handle_accept_warning, handle_flag_warning, update_url_params, render_pagination_controls</symbol>
+        <lines>1-1129</lines>
+        <reason>Complete implementation of warnings page. Key functions: fetch_warnings() handles dual query pattern (validation_status='warning' OR validation_warnings IS NOT NULL) with joins to product_sources, roasters, and coffees tables. parse_validation_warnings() handles JSON parsing with graceful error handling. normalize_date_to_datetime() handles date/datetime conversion. FilterBar integration with warning-specific filters. Custom inline expandable rows for warning details. Action buttons (Accept, Flag) update database. CSV export functionality. Filter persistence with session state and URL parameters. Pagination with 50 items per page. Loading states with skeleton table. Empty states with clear filters. All acceptance criteria implemented and production-ready.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Dashboard framework for building UI. Provides st.session_state for state management, @st.cache_data for caching, st.pagination for pagination, st.download_button for CSV export, st.expander for collapsible sections, st.date_input for date range selection, st.multiselect for multi-select filters, st.selectbox for single select filters, st.slider for confidence threshold slider.</package>
+        <package name="supabase" version=">=2.0.0">Supabase client for database queries. Provides table() method for querying scrape_artifacts table with filters, joins, sorting. Use get_client() from src.database.supabase_client to get singleton client instance.</package>
+        <package name="pandas" version=">=2.0.0">Data manipulation library for CSV export. Use pd.DataFrame for creating CSV data, convert to CSV string with to_csv() method for st.download_button.</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Warning data fetching: Query scrape_artifacts table where validation_status = 'warning' OR validation_warnings IS NOT NULL. Join with product_sources and roasters tables for roaster names. Join with coffees table for product names. Parse validation_warnings JSON field (array of warning objects) to extract structured warning data. Use @st.cache_data(ttl=300) for warning data caching (5-minute TTL, warnings less time-sensitive than errors).</constraint>
+    <constraint>Warning parsing: Parse validation_warnings JSON array from scrape_artifacts table. Extract warning fields: warning_type, message, confidence, field, extracted_value, product_id, run_id. Convert technical warnings to human-readable messages (e.g., "Low confidence extraction for roast_level field" instead of raw technical warning). Format warning types: Map technical warning types to display names (Low Confidence, Missing Field, Validation, Extraction Issue). Format confidence scores: Display with color-coded badge (red < 0.7, amber 0.7-0.9, green > 0.9). Handle malformed JSON gracefully (show error message, skip invalid warnings).</constraint>
+    <constraint>FilterBar component: Use existing FilterBar component from dashboard/components/filter_bar.py (enhanced in Story 6.3). Support warning-specific filters: warning type (multi-select: Low Confidence, Missing Field, Validation, Extraction Issue), date range (default: Last 7 days), roaster (searchable dropdown, debounced 300ms), confidence threshold (slider 0.0 - 1.0, default 0.0). Store filters in st.session_state, persist in URL query parameters for shareable URLs.</constraint>
+    <constraint>ExpandableTableRow component: Use existing component from dashboard/components/tables.py (enhanced in Story 6.3). Display warning details: warning type and description (human-readable), affected product (link to product detail), confidence score (color-coded badge), field(s) affected (list), extracted value, source data reference (link to artifact), run ID (link to runs page), action buttons ("View Product", "Accept", "Correct", "Flag for Review").</constraint>
+    <constraint>StatusBadge component: Use existing component for warning type display with color coding. Warning type badges: Low Confidence (amber #FB8C00), Missing Field (orange), Validation (amber), Extraction Issue (amber).</constraint>
+    <constraint>MetricCard component: Use existing component from dashboard/components/metrics.py for data quality summary cards. Display key metrics: Low Confidence count, Missing Fields count, Extraction Issues count, Validation Warnings count. Collapsible section (hidden by default, expandable via "Show Summary" button). Summary metrics aggregated from validation_warnings JSON field.</constraint>
+    <constraint>Confidence color coding: Use color-coded badge component for confidence scores. Red: < 0.7, Amber: 0.7-0.9, Green: > 0.9 (UX Spec section 4.5).</constraint>
+    <constraint>Action buttons: "Accept" button updates warning status in database (mark as accepted, update scrape_artifacts.validation_status or add accepted flag). "Correct" button opens edit form modal (Story 6.6) with pre-populated product data - placeholder for now, will be implemented in Story 6.6. "Flag for Review" button marks warning for review (update scrape_artifacts.validation_status or add flagged flag). Show loading spinner on action button during execution. Display success/error toast notification after action. Accepted/flagged warnings can be filtered out (optional filter: "Show Accepted", "Show Flagged").</constraint>
+    <constraint>Pagination: Store page number in st.session_state. Implement pagination controls (50 items per page). Use st.pagination or manual pagination with buttons. Calculate total pages from filtered results.</constraint>
+    <constraint>CSV export: Create "Export CSV" button (top right). Generate CSV from filtered results. Include all columns: Time, Roaster, Warning Type, Product, Confidence Score, Field(s), Extracted Value, Run ID, Product ID. Use st.download_button for CSV download. Use pandas DataFrame for CSV generation.</constraint>
+    <constraint>Loading states: Display skeleton table during data fetch (use render_skeleton_table from tables.py). Display loading spinner during filter application.</constraint>
+    <constraint>Empty states: Display "No warnings found" message with filters hint. Add "Clear Filters" button in empty state. Handle graceful display when no warnings exist.</constraint>
+    <constraint>Responsive design: Test horizontal scroll on mobile (<768px). Test card layout alternative on mobile. Test table adapts to screen size. Test filter bar wraps on mobile. Ensure all components work on different screen sizes (Mobile <768px, Tablet 768-1024px, Desktop >1024px).</constraint>
+    <constraint>Performance: Page load target <3 seconds (UX Spec section 11.2). Handle large warning logs efficiently (pagination, lazy loading). Caching: Cache filter options, use @st.cache_data(ttl=300) for warning data (5-minute TTL, warnings less time-sensitive than errors, UX Spec section 9.2).</constraint>
+    <constraint>Error handling: Wrap database queries in try/except blocks, show user-friendly error messages with retry buttons. Error categories: Database connection errors, Query timeout errors, Data validation errors (tech spec section Error Handling). Use error boundary wrapper function from main app - wrap page functions in try/except blocks.</constraint>
+    <constraint>Logging: Use structured logging from src.utils.logging for page-level errors. Log format: Structured JSON logs with timestamp, level, module, message, context (tech spec section Logs Page).</constraint>
+    <constraint>Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets. Use st.expander for collapsible sections (data quality summary). Remove key parameter from st.expander() for compatibility with older Streamlit versions (use unique label approach instead).</constraint>
+    <constraint>Python path: Project root added to sys.path in streamlit_app.py - same pattern needed in warnings.py for src module imports. Import pattern: Add project root to sys.path, then import from src.database.supabase_client, src.utils.logging.</constraint>
+    <constraint>Color scheme: Amber color scheme for warnings (distinct from red for errors). Warning type badges use amber/orange colors, confidence scores use red/amber/green based on threshold. Page distinguishes warnings from errors (different color scheme, different actions).</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>get_client</name>
+      <kind>function</kind>
+      <signature>def get_client() -> Client</signature>
+      <path>src/database/supabase_client.py</path>
+      <description>Supabase client singleton get_client() function. Use for all database queries to scrape_artifacts table. Client provides table() method for querying: client.table("scrape_artifacts").select(...).eq(...).execute().</description>
+    </interface>
+    <interface>
+      <name>FilterBar</name>
+      <kind>component function</kind>
+      <signature>def FilterBar(filters: List[Dict[str, Any]], onApply: Optional[Callable[[Dict[str, Any]], None]] = None, onReset: Optional[Callable[[], None]] = None) -> Dict[str, Any]</signature>
+      <path>dashboard/components/filter_bar.py</path>
+      <description>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider), Apply/Reset buttons, active filter count badge. Enhanced in Story 6.3 with date range selection (tuple of dates). Reuse for warnings page with warning-specific filters (warning type, confidence threshold slider).</description>
+    </interface>
+    <interface>
+      <name>ExpandableTableRow</name>
+      <kind>component function</kind>
+      <signature>def ExpandableTableRow(row_data: Dict[str, Any], details_component: Optional[Callable[[Dict[str, Any]], None]] = None, is_expanded: bool = False) -> None</signature>
+      <path>dashboard/components/tables.py</path>
+      <description>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced in Story 6.3 with styling (light gray background #F5F5F5, 24px padding). Reuse for warning details with warning-specific content.</description>
+    </interface>
+    <interface>
+      <name>StatusBadge</name>
+      <kind>component function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+      <description>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for warning type display with color coding (Low Confidence amber, Missing Field orange, Validation amber, Extraction Issue amber).</description>
+    </interface>
+    <interface>
+      <name>MetricCard</name>
+      <kind>component function</kind>
+      <signature>def MetricCard(value: Union[int, str, float], label: str, trend: Optional[Dict[str, Any]] = None, color: Optional[str] = None, icon: Optional[str] = None) -> None</signature>
+      <path>dashboard/components/metrics.py</path>
+      <description>MetricCard component for displaying key metrics with visual emphasis. Use for data quality summary cards (Low Confidence count, Missing Fields count, Extraction Issues count, Validation Warnings count). Supports trend indicators, color coding, icons.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Manual testing of warnings page, filter bar, warning log table, expandable rows, data quality summary, pagination, export, filter persistence, loading states, empty states, action buttons (Accept, Correct, Flag), responsive design, and performance. Use structured logging from src.utils.logging for page-level errors. Test warning parsing handles all warning formats correctly. Test data quality summary displays correct counts. Test pagination works correctly (50 items per page). Test export generates correct CSV. Test filter persistence (session state, URL parameters). Test loading states during data fetch. Test empty states when no warnings match filters. Test page load performance (<3 seconds). Test responsive design on different screen sizes. Test action buttons work correctly (Accept, Correct, Flag). Test confidence color coding (red/amber/green based on threshold).</standards>
+    <locations>Manual testing only (no automated unit tests for this story). Test files location: tests/unit/ (for future component unit tests). Integration tests: tests/integration/ (for future integration tests).</locations>
+    <ideas>
+      <test ac="AC1">Test data quality summary displays all metrics correctly (Low Confidence count, Missing Fields count, Extraction Issues count, Validation Warnings count). Test summary is collapsible (hidden by default, expandable via "Show Summary" button). Test MetricCard components display with color coding. Test summary metrics aggregated from validation_warnings JSON field. Test collapsible section has smooth animation.</test>
+      <test ac="AC2">Test filter bar displays all filter types correctly (warning type, date range, roaster, confidence threshold). Test filter bar Apply/Reset buttons work correctly. Test filter bar active filters count badge updates correctly. Test filter bar horizontal layout wraps on mobile.</test>
+      <test ac="AC3">Test warning log table displays all columns correctly (Time, Roaster, Warning Type, Product, Confidence Score). Test warning type badges display with correct colors (Low Confidence amber, Missing Field orange, Validation amber, Extraction Issue amber). Test confidence color coding works correctly (red < 0.7, amber 0.7-0.9, green > 0.9). Test table styling (header background, alternating rows, hover highlight, cell padding). Test sortable columns work correctly (click header to sort). Test data fetched from scrape_artifacts table with correct filters (validation_status = 'warning' OR validation_warnings IS NOT NULL). Test validation_warnings JSON field parsed correctly to display structured warning data. Test sorting by time (newest first) by default.</test>
+      <test ac="AC4">Test expandable warning details show/hide correctly (chevron icon, smooth animation). Test expanded section displays with correct styling (light gray background #F5F5F5, 24px padding, indented content). Test warning type and description display (human-readable). Test affected product link works correctly. Test confidence score displays with color-coded badge (red/amber/green). Test field(s) affected display (list). Test extracted value displays. Test source data reference link works correctly. Test run ID link works correctly. Test action buttons display ("View Product", "Accept", "Correct", "Flag for Review"). Test warning message formatting converts technical warnings to human-readable messages.</test>
+      <test ac="AC5">Test pagination works correctly (50 items per page). Test pagination uses st.pagination or manual with session state. Test page number stored in st.session_state.</test>
+      <test ac="AC6">Test export functionality works correctly ("Export CSV" button top right). Test CSV exports all filtered warnings with all columns. Test CSV includes warning details (Time, Roaster, Warning Type, Product, Confidence Score, Field(s), Extracted Value, Run ID, Product ID).</test>
+      <test ac="AC7">Test filters persist in session state (st.session_state). Test filters persist in URL query parameters (shareable URLs). Test filters restore on page reload.</test>
+      <test ac="AC8">Test loading states display correctly (skeleton table during data fetch, loading spinner during filter application).</test>
+      <test ac="AC9">Test empty states display correctly ("No warnings found" message with filters hint, "Clear Filters" button in empty state, graceful handling when no warnings exist).</test>
+      <test ac="AC10">Test page load performance (<3 seconds). Test page handles large warning logs efficiently (pagination, lazy loading). Test caching works correctly (cache filter options, @st.cache_data(ttl=300) for warning data).</test>
+      <test ac="AC11">Test responsive design works correctly (horizontal scroll on mobile, card layout alternative, table adapts to screen size, filter bar wraps on mobile).</test>
+      <test ac="AC12">Test action buttons work correctly ("Accept" button updates warning status in database, "Correct" button opens edit form modal placeholder Story 6.6, "Flag for Review" button marks warning for review, shows loading spinner on action button during execution, displays success/error toast notification after action, accepted/flagged warnings can be filtered out optional filter "Show Accepted" "Show Flagged").</test>
+      <test ac="AC13">Test warnings are displayed clearly (distinct from errors amber color scheme vs red for errors, warning details include data quality context field extracted value confidence, page distinguishes warnings from errors different color scheme different actions, confidence scores are color-coded for quick scanning red/amber/green based on threshold).</test>
+    </ideas>
+  </tests>
+</story-context>
+

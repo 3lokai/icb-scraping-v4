@@ -1,0 +1,167 @@
+# generated: 2024-12-19
+# last_updated: 2025-01-28 (Epic 8 retrospective completed)
+# project: icb-scraping-v4
+# project_key: icb-scraping-v4
+# tracking_system: file-system
+# story_location: docs/sprint-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic exists in epic file but not contexted
+#   - contexted: Epic tech context created (required before drafting stories)
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - drafted: Story file created in stories folder
+#   - ready-for-dev: Draft approved and story context created
+#   - in-progress: Developer actively working on implementation
+#   - review: Under SM review (via code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - completed: Retrospective has been done
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epics should be 'contexted' before stories can be 'drafted'
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically drafts next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', SM reviews, then Dev moves to 'done'
+
+generated: 2024-12-19
+project: icb-scraping-v4
+project_key: icb-scraping-v4
+tracking_system: file-system
+story_location: docs/sprint-artifacts
+
+development_status:
+  # Epic 1: Foundation - Project Setup & Platform Adapters
+  epic-1: contexted
+  1-1-project-setup-infrastructure: done
+  1-2-base-adapter-interface: done
+  1-3-shopify-adapter-implementation: done
+  1-4-woocommerce-adapter-implementation: done
+  1-5-supabase-database-client: done
+  1-6-rpc-function-wrappers-run-management: done
+  1-7-rpc-function-wrappers-data-operations: done
+  1-8-rpc-function-wrappers-artifact-storage: done
+  1-9-data-normalizers-weight-conversion: done
+  1-10-data-normalizers-grind-mapping: done
+  1-11-data-normalizers-price-conversion: done
+  1-12-error-handling-utilities: done
+  epic-1-retrospective: completed
+
+  # Epic 2: HTML Verification & Coffee Classification
+  epic-2: contexted
+  2-1-crawl4ai-integration: done
+  2-2-html-artifact-storage-supabase-storage: done
+  2-3-coffee-product-classification-early-api-data: done
+  2-4-product-availability-verification: done
+  2-5-coffee-product-classification-cache-integration: done
+  2-6-store-classification-results: done
+  2-7-filter-non-coffee-products: done
+  epic-2-retrospective: completed
+
+  # Epic 3: LLM-Based Data Extraction
+  # Status: Tech context created (ready for story drafting)
+  # Tech Spec: docs/sprint-artifacts/tech-spec-epic-3.md
+  # Strategy: Epic 2 does primary extraction via Crawl4ai, Epic 3 fills gaps via direct LLM calls
+  epic-3: contexted
+  3-1-llm-extraction-for-p0-fields: done
+  3-2-llm-extraction-for-p1-fields: done
+  3-3-llm-extraction-for-p2-fields: done
+  3-4-apply-enrichments-to-coffee-records: done
+  epic-3-retrospective: completed
+
+  # Epic 4: Data Normalization & Database Storage
+  epic-4: contexted
+  4-1-variant-data-extraction-normalization: done
+  4-2-coffee-record-creation: done
+  4-3-variant-record-creation: done
+  4-4-price-history-storage: done
+  4-5-image-association: done
+  4-6-flavor-note-association: done
+  epic-4-retrospective: completed
+
+  # Epic 5: Orchestration & Scheduling
+  # Status: Tech context created (ready for story drafting)
+  # Tech Spec: docs/sprint-artifacts/tech-spec-epic-5.md
+  epic-5: contexted
+  5-1-scraping-orchestrator-core-logic: done
+  5-2-apsscheduler-integration: done
+  5-3-price-cadence-optimization: done
+  5-4-manual-run-trigger: done
+  5-5-concurrency-control: done
+  epic-5-retrospective: completed
+
+  # Epic 6: Monitoring & Operations Dashboard
+  # Status: Tech context created (ready for story drafting)
+  # Tech Spec: docs/sprint-artifacts/tech-spec-epic-6.md
+  epic-6: contexted
+  6-1-streamlit-app-structure: done
+  6-2-dashboard-overview-page: done
+  6-3-run-history-page: done
+  6-4-error-tracking-page: done
+  6-5-warning-tracking-page: done
+  6-6-manual-data-correction: done
+  6-7-logs-page: done
+  6-8-slack-alert-integration: done
+  epic-6-retrospective: completed
+
+  # Epic 7: Image Handling & ImageKit Integration
+  # Status: Tech context created (ready for story drafting)
+  # Tech Spec: docs/sprint-artifacts/tech-spec-epic-7.md
+  epic-7: contexted
+  7-1-imagekit-upload-integration: done
+  7-2-price-only-runs-skip-image-processing: done
+  epic-7-retrospective: completed
+
+  # Epic 8: Audit Trail & Enhanced Error Parsing
+  # Status: Tech context created (ready for story drafting)
+  # Tech Spec: docs/sprint-artifacts/tech-spec-epic-8.md
+  epic-8: contexted
+  8-1-audit-trail-viewing-reporting: done
+  8-2-enhanced-error-parsing-pattern-detection: done
+  epic-8-retrospective: completed
+
+# Sprint Planning Notes
+# =====================
+# Last Sprint Planning: 2025-01-XX
+# Last Retrospective: 2025-01-28 (Epic 8)
+# Last Update: 2025-01-28 (Epic 8 retrospective completed)
+#
+# Current Sprint Status:
+# - Epic 1: ✅ Complete (12/12 stories done, retrospective completed)
+# - Epic 2: ✅ Complete (7/7 stories done, retrospective completed 2025-11-20)
+# - Epic 3: ✅ Complete (4/4 stories done, retrospective completed 2025-01-XX)
+# - Epic 4: ✅ Complete (6/6 stories done: 4-1, 4-2, 4-3, 4-4, 4-5, 4-6 done; retrospective completed 2025-11-22)
+# - Epic 5: ✅ Complete (5/5 stories done, retrospective completed)
+# - Epic 6: ✅ Complete (8/8 stories done: 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 6-7, 6-8 done, retrospective completed 2025-01-27)
+# - Epic 7: ✅ Complete (2/2 stories done: 7-1, 7-2 done, retrospective completed 2025-01-28)
+# - Epic 8: ✅ Complete (2/2 stories done: 8-1, 8-2 done, retrospective completed 2025-01-28)
+#
+# Next Steps:
+# 1. Define Epic 9 scope and objectives
+#
+# Completed Stories:
+# - Story 6-5 (Warning Tracking Page) ✅ done
+# - Story 6-6 (Manual Data Correction) ✅ done
+# - Story 6-7 (Logs Page) ✅ done
+# - Story 6-8 (Slack Alert Integration) ✅ done
+# - Story 7-1 (ImageKit Upload Integration) ✅ done - code review complete
+# - Story 7-2 (Price-Only Runs Skip Image Processing) ✅ done - code review complete
+# - Story 8-1 (Audit Trail Viewing & Reporting) ✅ done
+# - Story 8-2 (Enhanced Error Parsing & Pattern Detection) ✅ done - code review complete
+#
+# Epic 4 Preparation Tasks (from Epic 3 Retrospective):
+# - [ ] Test normalization functions with Epic 3 data - Elena + Charlie, 2 hours
+# - [ ] Review RPC function usage patterns - Elena + Charlie, 1 hour
+# - [ ] Test enrichment application with sample data - Dana, 2-3 hours
+# - [ ] Analyze field coverage from Epic 3 extraction - Dana + Alice, 2-3 hours
+#
+# Blockers: None
+# Risks: None identified
+# Team Capacity: Ready for Epic 4 after Story 3.3 and preparation tasks complete
+

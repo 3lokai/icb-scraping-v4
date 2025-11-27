@@ -1,0 +1,138 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>4</storyId>
+    <title>Product Availability Verification</title>
+    <status>done</status>
+    <generatedAt>2025-01-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-4-product-availability-verification.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>the system to verify if products are still available</iWant>
+    <soThat>discontinued products are marked correctly</soThat>
+    <tasks>
+      <task id="1">Create HTML verifier module structure (AC: #6)</task>
+      <task id="2">Implement HTMLVerifier class (AC: #1, #6)</task>
+      <task id="3">Implement verify_availability method - status_code checking (AC: #1, #8, #9, #10)</task>
+      <task id="4">Implement verify_availability method - HTML parsing (AC: #1, #5)</task>
+      <task id="5">Implement availability indicator detection - text content (AC: #1, #2)</task>
+      <task id="6">Implement availability indicator detection - HTML attributes (AC: #1, #4)</task>
+      <task id="7">Implement availability indicator detection - button text (AC: #1, #3)</task>
+      <task id="8">Implement confidence scoring logic (AC: #1, #7)</task>
+      <task id="9">Implement status determination logic (AC: #1, #2, #3, #4, #7)</task>
+      <task id="10">Implement available boolean determination (AC: #1, #2, #3, #4, #8, #9)</task>
+      <task id="11">Implement structured logging (AC: #1, #2, #3, #4, #5, #8, #9, #10)</task>
+      <task id="12">Update scrapers package exports (AC: #6)</task>
+      <task id="13">Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given HTML content is fetched for a product, when I verify product availability, then `src/scrapers/html_verifier.py` contains: Class `HTMLVerifier` with method: `verify_availability(html_content: str, url: Optional[str] = None, status_code: Optional[int] = None) -> Dict`. Method checks `status_code` first (if provided): If `status_code` is 404 (Not Found): Returns `{"available": False, "confidence": 1.0, "indicators": ["HTTP 404"], "status": "not_found"}` immediately without parsing HTML. If `status_code` is 4xx (client errors, except 404): Returns `{"available": False, "confidence": 0.9, "indicators": [f"HTTP {status_code}"], "status": "not_found"}` immediately without parsing HTML. If `status_code` is 5xx (server errors): Returns `{"available": True, "confidence": 0.0, "indicators": [f"HTTP {status_code}"], "status": "unknown"}` (server error, can't determine availability). If `status_code` is 200 or None: Proceeds to HTML parsing. Method parses HTML using BeautifulSoup4: `from bs4 import BeautifulSoup` (only if status_code is 200 or None). Method searches for availability indicators (case-insensitive): Text content: "Sold Out", "Unavailable", "Out of Stock", "Currently unavailable", "Not available". HTML classes/IDs containing: `sold-out`, `unavailable`, `out-of-stock`, `outofstock`, `out_of_stock`. Button text analysis: "Add to Cart" (available) vs "Notify Me", "Pre-order", "Back in Stock" (unavailable). Method returns dictionary with keys: `available`: boolean (True if available, False if sold out/unavailable/not_found), `confidence`: float (0.0-1.0, confidence score), `indicators`: list of strings (found indicators), `status`: string (`"available"`, `"sold_out"`, `"unavailable"`, `"not_found"`, `"unknown"`). Confidence scoring logic: High confidence (0.9+): Multiple indicators found, clear "Sold Out" text, or explicit unavailable class. Medium confidence (0.6-0.9): Single strong indicator found (e.g., "Sold Out" text or unavailable class). Low confidence (0.3-0.6): Ambiguous indicators (e.g., "Notify Me" button but no explicit sold out text). Unknown (0.0-0.3): No clear indicators found, defaults to available with low confidence. Handles edge cases gracefully: Missing HTML: Returns `{"available": True, "confidence": 0.0, "indicators": [], "status": "unknown"}`. Malformed HTML: Attempts parsing, falls back to unknown status if parsing fails. No availability indicators: Returns available with low confidence (0.3). Logs verification results: `{"url": url, "available": available, "confidence": confidence, "status": status, "indicators": indicators}`</criterion>
+    <criterion id="AC2">Given HTML content contains "Sold Out" text, when I verify product availability, then: `available` is `False`, `status` is `"sold_out"`, `confidence` is >= 0.9 (high confidence), `indicators` list contains "Sold Out" text indicator, Result is logged with structured context</criterion>
+    <criterion id="AC3">Given HTML content contains "Add to Cart" button, when I verify product availability, then: `available` is `True`, `status` is `"available"`, `confidence` is >= 0.6 (medium to high confidence), `indicators` list contains "Add to Cart" button indicator, Result is logged with structured context</criterion>
+    <criterion id="AC4">Given HTML content contains unavailable class/ID (e.g., `class="sold-out"`), when I verify product availability, then: `available` is `False`, `status` is `"unavailable"` or `"sold_out"` (depending on indicator), `confidence` is >= 0.7 (medium to high confidence), `indicators` list contains the class/ID indicator, Result is logged with structured context</criterion>
+    <criterion id="AC5">Given HTML content is malformed or missing, when I verify product availability, then: BeautifulSoup parsing errors are handled gracefully (try/except), Returns structured dict with `status: "unknown"` and `confidence: 0.0`, Error is logged with context: `{"url": url, "error": error_message, "status": "unknown"}`, Does not raise exceptions (returns dict, not exceptions)</criterion>
+    <criterion id="AC6">Given the HTMLVerifier class is initialized, when I create an instance, then: Class can be instantiated: `verifier = HTMLVerifier()`, Class uses proper type hints using `typing` module (`Dict`, `Optional`, `List`), Docstrings for class and methods explaining purpose, parameters, and return types, Module can be imported: `from src.scrapers.html_verifier import HTMLVerifier`</criterion>
+    <criterion id="AC7">Given multiple availability indicators are found, when I verify product availability, then: Confidence score increases with more indicators found, Multiple indicators are included in `indicators` list, Confidence calculation: base confidence + (0.1 * number_of_additional_indicators), capped at 1.0, Result reflects highest confidence status (sold_out > unavailable > available)</criterion>
+    <criterion id="AC8">Given HTTP status code is 404 (Not Found), when I verify product availability, then: Method checks `status_code` parameter before parsing HTML, Returns `{"available": False, "confidence": 1.0, "indicators": ["HTTP 404"], "status": "not_found"}` immediately, Does not attempt HTML parsing (page doesn't exist, product URL is invalid or product removed), Result is logged with context: `{"url": url, "status_code": 404, "available": False, "confidence": 1.0, "status": "not_found"}`, **Critical:** This handles the case where product is identified in API endpoint but HTML page returns 404 error</criterion>
+    <criterion id="AC9">Given HTTP status code is 4xx (client errors, except 404), when I verify product availability, then: Method checks `status_code` parameter before parsing HTML, Returns `{"available": False, "confidence": 0.9, "indicators": [f"HTTP {status_code}"], "status": "not_found"}` immediately, Does not attempt HTML parsing (client error, likely invalid URL or access denied), Result is logged with context including status_code</criterion>
+    <criterion id="AC10">Given HTTP status code is 5xx (server errors), when I verify product availability, then: Method checks `status_code` parameter before parsing HTML, Returns `{"available": True, "confidence": 0.0, "indicators": [f"HTTP {status_code}"], "status": "unknown"}` immediately, Does not attempt HTML parsing (server error, can't determine availability), Result is logged with context including status_code, **Note:** Server errors are transient - product may still exist, so default to available with zero confidence</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/2-4-product-availability-verification.md" title="Story 2.4: Product Availability Verification" section="Story, Acceptance Criteria, Tasks, Dev Notes">
+        Complete story definition with acceptance criteria, tasks, and development notes. Includes learnings from Story 2-1 (crawl4ai-integration), Story 2-2 (html-artifact-storage), and Story 2-3 (coffee-product-classification). Defines HTMLVerifier class with verify_availability method that checks HTTP status codes first (404, 4xx, 5xx) before parsing HTML, then uses BeautifulSoup4 to detect availability indicators (text, HTML attributes, button text) with confidence scoring.
+      </doc>
+      <doc path="docs/epics.md" title="Epic 2: HTML Verification &amp; Coffee Classification" section="Story 2.4: Product Availability Verification">
+        Epic-level story definition. Defines product availability verification as critical component for detecting discontinued products. Verifies availability from HTML content using rule-based parsing (BeautifulSoup4) with confidence scores and structured status values.
+      </doc>
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2: Architectural Briefing - HTML Verification &amp; Coffee Classification" section="BeautifulSoup4 Integration, HTML Parsing, Synchronous Pattern, Error Handling Strategy">
+        Architectural briefing defining BeautifulSoup4 for HTML parsing. HTML parsing is CPU-bound, so synchronous (no async/await needed). Uses 'html.parser' parser (built-in, no external dependencies). Parsing strategy: parse HTML, search text content, HTML attributes (class, id), and button elements. Error handling: return structured dict instead of raising exceptions (matches Epic 2 pattern from Story 2.1).
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="HTML Parsing, BeautifulSoup4 Integration, Error Handling, Logging Strategy">
+        Architecture documentation defining BeautifulSoup4 for HTML parsing (`beautifulsoup4>=4.12.0`). HTML parsing is CPU-bound, synchronous operation. Uses 'html.parser' parser (built-in). Error handling strategy: return structured dict instead of raising exceptions. Structured JSON logging with context fields (url, available, confidence, status, indicators) - use `get_logger(__name__)` from `src.utils.logging`.
+      </doc>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="FR4: Product Availability Verification">
+        PRD requirements for product availability verification. Defines verification as critical component for detecting discontinued products. Verifies availability from HTML content, detects sold out/unavailable indicators, updates product status based on verification, assigns confidence scores to verification results.
+      </doc>
+      <doc path="docs/sprint-artifacts/2-1-crawl4ai-integration.md" title="Story 2.1: Crawl4ai Integration" section="Dev Notes, Learnings">
+        Previous story pattern reference: HTML Content Available - `Crawl4aiClient` returns `html` field (raw HTML) in response dictionary - use this for BeautifulSoup parsing. Status Code Available - `Crawl4aiClient` returns `status_code` field (int) in response dictionary - **CRITICAL:** Use this to detect 404 errors and other HTTP errors before parsing HTML. 404 Handling - Story 2.1 returns `status_code: 404` and `success: False` when page doesn't exist - this story should check status_code first and return `status: "not_found"` immediately without parsing HTML. Error Handling Pattern - Story 2.1 returns dictionaries instead of raising exceptions - this story should also return structured dict (not raise exceptions). Structured Logging - Module-level logger pattern: `_logger = get_logger(__name__)` - use same pattern for structured JSON logging. Response Dictionary - Story 2.1 returns response dict with `html`, `cleaned_html`, `markdown`, `status_code`, `success`, `error` fields - this story will consume both `html` and `status_code` fields.
+      </doc>
+      <doc path="docs/sprint-artifacts/2-2-html-artifact-storage-supabase-storage.md" title="Story 2.2: HTML Artifact Storage - Supabase Storage" section="Dev Notes, Learnings">
+        Related story that stores HTML artifacts. HTML content will be available from `Crawl4aiClient.fetch_html()` response dictionary `html` field. URL context is available from `Crawl4aiClient.fetch_html()` call - pass as optional parameter for logging context. Structured logging: Use same structured logging pattern with context fields (url, available, confidence, status, indicators). Error handling: Return structured dict instead of raising exceptions (matches Story 2.1 pattern).
+      </doc>
+      <doc path="docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md" title="Story 2.3: Coffee Product Classification - Early (API Data)" section="Dev Notes, Learnings">
+        Related story that classifies products as coffee vs non-coffee. Classification Pattern - Story 2.3 uses LLM for classification - this story uses rule-based HTML parsing (simpler, faster, no API costs). Confidence Scoring - Story 2.3 returns confidence scores (0.0-1.0) - use similar pattern for consistency. Status Values - Story 2.3 uses structured status values - use similar pattern (`"available"`, `"sold_out"`, `"unavailable"`, `"unknown"`).
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/scrapers/crawl4ai_client.py" kind="scraper" symbol="Crawl4aiClient.fetch_html" lines="184-329" reason="Crawl4aiClient returns HTML content and status_code in response dictionary. Method `fetch_html()` returns dict with `html` (raw HTML for BeautifulSoup verification), `status_code` (int, HTTP status code), `success` (bool), `error` (optional str). **CRITICAL:** This story consumes both `html` and `status_code` fields from Crawl4aiClient response. Status code checking happens BEFORE HTML parsing - if status_code is 404, 4xx, or 5xx, return immediately without parsing HTML." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger, JSONFormatter, ContextAdapter" lines="1-212" reason="Structured logging infrastructure that HTMLVerifier must use. Provides `get_logger(__name__)` for module-level loggers with context fields (roaster_id, product_id, run_id). Supports structured JSON logging format. Module-level logger pattern: `_logger = get_logger(__name__)` - use same pattern for structured JSON logging with context fields (url, available, confidence, status, indicators)." />
+      <artifact path="src/scrapers/__init__.py" kind="package" symbol="" lines="1-10" reason="Package initialization file. Must exist for proper package structure. Must export `HTMLVerifier` class if used by other modules. Update `__all__` list: `__all__ = ["Crawl4aiClient", "HTMLVerifier"]`." />
+      <artifact path="src/utils/error_handler.py" kind="utility" symbol="retry_with_backoff, handle_network_error" lines="28-370" reason="Error handling utilities. Note: HTML parsing is CPU-bound and synchronous (BeautifulSoup is synchronous), so retry logic may not be needed for parsing itself. However, error handling pattern (return structured dict instead of raising exceptions) should be followed. HTML parsing errors should be caught and returned in structured dict format." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="beautifulsoup4" version=">=4.12.0" reason="HTML parsing library for availability verification. Use BeautifulSoup4 to parse HTML content and search for availability indicators (text content, HTML attributes, button text). Use 'html.parser' parser (built-in, no external dependencies) - avoid lxml or html5lib for simplicity." />
+        <package name="pytest" version=">=7.0.0" reason="Test framework for comprehensive test suite." />
+        <package name="pytest-mock" version=">=3.10.0" reason="For mocking BeautifulSoup and testing error handling scenarios." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>HTTP Status Code Handling: Check `status_code` parameter first (if provided) before parsing HTML: 404 → `status: "not_found"` (product page doesn't exist, URL invalid or product removed), 4xx (except 404) → `status: "not_found"` (client error, likely invalid URL or access denied), 5xx → `status: "unknown"` (server error, transient, can't determine availability), 200 or None → Proceed to HTML parsing for availability indicators</constraint>
+    <constraint>BeautifulSoup4 Integration: Use BeautifulSoup4 for HTML parsing - already in dependencies (`beautifulsoup4>=4.12.0`). Use 'html.parser' parser (built-in, no external dependencies) - avoid `lxml` or `html5lib` for simplicity</constraint>
+    <constraint>Synchronous Pattern: HTML parsing is CPU-bound, so can be synchronous (no async/await needed) - BeautifulSoup is synchronous library. Method signature: `verify_availability(html_content: str, url: Optional[str] = None, status_code: Optional[int] = None) -> Dict` (not async)</constraint>
+    <constraint>Error Handling Strategy: Return structured dict instead of raising exceptions (matches Epic 2 pattern from Story 2.1). Handles malformed HTML gracefully (try/except), returns structured dict with `status: "unknown"` and `confidence: 0.0`, logs errors with context, does not raise exceptions</constraint>
+    <constraint>Structured Logging: Module-level logger pattern: `_logger = get_logger(__name__)` - use same pattern for structured JSON logging. Log verification results: `{"url": url, "status_code": status_code, "available": available, "confidence": confidence, "status": status, "indicators": indicators}` at INFO level. Log parsing errors: `{"url": url, "error": error_message, "status": "unknown"}` at WARNING level</constraint>
+    <constraint>Type Hints: Use `Dict`, `Optional`, `List` from `typing` module - use proper type hints throughout. Method signature: `verify_availability(html_content: str, url: Optional[str] = None, status_code: Optional[int] = None) -> Dict`</constraint>
+    <constraint>Confidence Scoring: Rule-based confidence scoring (0.0-1.0) based on number and strength of indicators. High confidence (0.9+): Multiple indicators, clear "Sold Out" text, or explicit unavailable class. Medium confidence (0.6-0.9): Single strong indicator. Low confidence (0.3-0.6): Ambiguous indicators. Unknown (0.0-0.3): No indicators found. Multiple indicators: base confidence + (0.1 * number_of_additional_indicators), capped at 1.0</constraint>
+    <constraint>Status Values: Use structured status values: `"available"`, `"sold_out"`, `"unavailable"`, `"not_found"`, `"unknown"`. Priority: not_found > sold_out > unavailable > available > unknown. Note: `not_found` status is determined by status_code check (Task 3), not by HTML parsing</constraint>
+    <constraint>Availability Indicators: Search for availability indicators (case-insensitive): Text content: "Sold Out", "Unavailable", "Out of Stock", "Currently unavailable", "Not available". HTML classes/IDs containing: `sold-out`, `unavailable`, `out-of-stock`, `outofstock`, `out_of_stock`. Button text analysis: "Add to Cart" (available) vs "Notify Me", "Pre-order", "Back in Stock" (unavailable)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="HTMLVerifier.verify_availability" kind="method" signature="verify_availability(html_content: str, url: Optional[str] = None, status_code: Optional[int] = None) -> Dict" path="src/scrapers/html_verifier.py">
+      Main method for verifying product availability. Takes HTML content (str), optional URL (str) for logging context, and optional status_code (int) for HTTP status checking. Returns dictionary with keys: `available` (bool), `confidence` (float 0.0-1.0), `indicators` (List[str]), `status` (str: "available"|"sold_out"|"unavailable"|"not_found"|"unknown"). Checks status_code first (if provided) before parsing HTML. If status_code is 404 or 4xx, returns immediately without parsing. If status_code is 5xx, returns unknown status. If status_code is 200 or None, proceeds to HTML parsing.
+    </interface>
+    <interface name="Crawl4aiClient.fetch_html" kind="method" signature="async fetch_html(url: str, is_coffee: bool = True, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> Dict" path="src/scrapers/crawl4ai_client.py">
+      Crawl4aiClient method that returns HTML content and status_code. Response dictionary contains: `html` (str, raw HTML for BeautifulSoup verification), `status_code` (int, HTTP status code), `success` (bool), `error` (optional str). HTMLVerifier consumes both `html` and `status_code` fields from this response. **CRITICAL:** Status code checking happens BEFORE HTML parsing - if status_code is 404, 4xx, or 5xx, return immediately without parsing HTML.
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: str, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> logging.Logger" path="src/utils/logging.py">
+      Structured logging function that returns logger instance with context fields. Use module-level logger pattern: `_logger = get_logger(__name__)`. Log verification results with structured context: `{"url": url, "status_code": status_code, "available": available, "confidence": confidence, "status": status, "indicators": indicators}`.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Test framework: pytest (already in use). Test coverage: Comprehensive coverage of all acceptance criteria. Test structure: Test HTTP status code handling (404, 4xx, 5xx, 200, None), test successful availability detection (sold out, unavailable, available), test confidence scoring (all ranges: high, medium, low, unknown), test status determination (all status values including not_found), test edge cases (malformed HTML, missing HTML, empty HTML), test multiple indicators (confidence increase), test logging (verify structured logs with context including status_code), test error handling (parsing errors, missing HTML). Test location: `tests/unit/test_html_verifier.py`. Test naming: Descriptive test names following pytest conventions. Mocking: Use `unittest.mock` or `pytest-mock` to mock BeautifulSoup if needed (usually not needed, BeautifulSoup is deterministic).
+    </standards>
+    <locations>
+      `tests/unit/test_html_verifier.py` - Main test file for HTMLVerifier class and verify_availability method. Follow existing test patterns from `tests/unit/test_crawl4ai_client.py` for structure and organization.
+    </locations>
+    <ideas>
+      <test ac="AC1">Test HTMLVerifier initialization - verify class can be instantiated, verify type hints and docstrings exist, verify module can be imported</test>
+      <test ac="AC1,AC8">Test verify_availability with status_code=404 - returns not_found immediately, no HTML parsing, confidence 1.0, indicators contains "HTTP 404"</test>
+      <test ac="AC1,AC9">Test verify_availability with status_code=403 (4xx client error) - returns not_found immediately, no HTML parsing, confidence 0.9, indicators contains "HTTP 403"</test>
+      <test ac="AC1,AC10">Test verify_availability with status_code=500 (5xx server error) - returns unknown immediately, no HTML parsing, confidence 0.0, indicators contains "HTTP 500", available=True (default to available if uncertain)</test>
+      <test ac="AC1,AC2">Test verify_availability with status_code=200 and "Sold Out" text - available=False, status="sold_out", confidence>=0.9, indicators contains "Sold Out" text</test>
+      <test ac="AC1,AC3">Test verify_availability with status_code=200 and "Add to Cart" button - available=True, status="available", confidence>=0.6, indicators contains "Add to Cart" button</test>
+      <test ac="AC1,AC4">Test verify_availability with status_code=None and unavailable class/ID (e.g., class="sold-out") - available=False, status="sold_out" or "unavailable", confidence>=0.7, indicators contains class/ID indicator</test>
+      <test ac="AC1,AC5">Test verify_availability with malformed HTML - handles parsing errors gracefully, returns status="unknown", confidence=0.0, logs error with context</test>
+      <test ac="AC1,AC5">Test verify_availability with missing/empty HTML - returns status="unknown", confidence=0.0, indicators=[], does not raise exception</test>
+      <test ac="AC1,AC7">Test verify_availability with multiple indicators - confidence increases with more indicators, multiple indicators in list, confidence calculation: base + (0.1 * additional_indicators), capped at 1.0</test>
+      <test ac="AC1">Test confidence scoring logic - test all confidence ranges (high 0.9+, medium 0.6-0.9, low 0.3-0.6, unknown 0.0-0.3)</test>
+      <test ac="AC1">Test status determination - test all status values (available, sold_out, unavailable, not_found, unknown), test priority: not_found > sold_out > unavailable > available > unknown</test>
+      <test ac="AC1">Test available boolean determination - False if status is sold_out/unavailable/not_found, True if status is available/unknown</test>
+      <test ac="AC1,AC6">Test logging - verify structured logs with context including status_code, verify INFO level for successful verification, verify WARNING level for parsing errors</test>
+      <test ac="AC1">Test edge cases - empty HTML, None HTML, very long HTML, None status_code, status_code=200 with no indicators (defaults to available with low confidence 0.3)</test>
+    </ideas>
+  </tests>
+</story-context>
+

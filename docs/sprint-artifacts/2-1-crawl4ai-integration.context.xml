@@ -1,0 +1,187 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>1</storyId>
+    <title>Crawl4ai Integration</title>
+    <status>done</status>
+    <generatedAt>2025-01-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-1-crawl4ai-integration.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>Crawl4ai integration for fetching HTML pages</iWant>
+    <soThat>product pages can be scraped for verification and extraction</soThat>
+    <tasks>
+      <task id="1">Create Crawl4ai client module structure (AC: #1)</task>
+      <task id="2">Implement Crawl4aiClient class (AC: #1, #2)</task>
+      <task id="3">Implement retry logic with exponential backoff (AC: #3)</task>
+      <task id="4">Implement timeout handling (AC: #4)</task>
+      <task id="4.5">Configure JavaScript rendering support (AC: #9)</task>
+      <task id="5">Implement rate limiting (AC: #5)</task>
+      <task id="6">Implement structured logging (AC: #6)</task>
+      <task id="7">Implement coffee product filtering check (AC: #7)</task>
+      <task id="8">Implement comprehensive error handling (AC: #8)</task>
+      <task id="9">Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9)</task>
+      <task id="10">Verify integration with existing code (AC: #3, #6)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given Crawl4ai is installed and configured, when I create the Crawl4ai client, then `src/scrapers/crawl4ai_client.py` contains: Class `Crawl4aiClient` that initializes `AsyncWebCrawler` from `crawl4ai` library, Class uses async/await pattern (`async def` methods), Proper type hints using `typing` module, Docstrings for all methods explaining purpose and return types</criterion>
+    <criterion id="AC2">Given the Crawl4aiClient is initialized, when I fetch an HTML page, then the method `async fetch_html(url: str) -> Dict`: Uses `AsyncWebCrawler` to fetch HTML content, Configures `BrowserConfig` with headless mode enabled (`BrowserConfig(headless=True)`), Configures `CrawlerRunConfig` with appropriate settings: Configures `DefaultMarkdownGenerator` with `PruningContentFilter` to generate cleaned markdown, Excludes irrelevant tags: `excluded_tags=['script', 'style', 'nav', 'footer', 'header']`, Returns dictionary with keys: `html` (string, raw HTML for verification), `cleaned_html` (string, cleaned HTML), `markdown` (string, cleaned markdown for LLM), `status_code` (int), `success` (bool), `error` (optional string), Critical: `html` is raw HTML needed for BeautifulSoup verification (Story 2.4), Critical: `markdown` is cleaned markdown optimized for LLM extraction (Epic 3) - removes HTML tags, scripts, navigation, reducing token costs and improving accuracy, HTML content is returned as string, Status codes are tracked (200, 404, 500, etc.)</criterion>
+    <criterion id="AC3">Given network errors occur during HTML fetching, when I fetch an HTML page, then: Network errors are retried up to 3 times with exponential backoff (1s, 2s, 4s), Uses `retry_with_backoff()` from `src.utils.error_handler` for retry logic, Errors are caught and returned in response dict (don't raise exceptions), Failed requests are logged with error details</criterion>
+    <criterion id="AC4">Given timeout scenarios, when I fetch an HTML page, then: 30 second timeout per request is configured, Timeout errors are handled gracefully and returned in response dict, Timeout errors are logged with context</criterion>
+    <criterion id="AC5">Given rate limiting requirements, when I fetch HTML pages, then: Respects rate limits: 1 request per second (configurable via environment variable or config), Uses `asyncio.sleep()` for rate limiting delays, Rate limit configuration is documented</criterion>
+    <criterion id="AC6">Given logging requirements, when I fetch HTML pages, then: Logs fetch attempts with context: `{"url": url, "status_code": status_code, "success": success}`, Uses structured logging with `get_logger(__name__)` from `src.utils.logging`, Includes context fields when available (roaster_id, product_id, run_id), Logs error details for failed requests</criterion>
+    <criterion id="AC7">Given the critical requirement for coffee product filtering, then: Critical: Only processes products where `is_coffee = true` (filtered in Story 2.3), Non-coffee products skip this step entirely, Method accepts `is_coffee` parameter or checks product classification before fetching, Documentation clearly states this filtering requirement</criterion>
+    <criterion id="AC8">Given error handling requirements, when errors occur, then: Errors are caught and returned in response dict (don't raise exceptions), Response dict includes `success: false` and `error: str` fields on failure, All error cases are handled gracefully, Error messages are clear and actionable</criterion>
+    <criterion id="AC9">Given JavaScript-heavy pages (React, Vue, SPAs, dynamic content), when I fetch an HTML page, then: JavaScript is automatically executed by Playwright (Crawl4AI's underlying browser engine), Configures `wait_until="networkidle"` in `CrawlerRunConfig` to wait for network activity to settle, Configures `page_timeout=30000` (30 seconds in milliseconds) to allow JS execution time, Optionally configures `delay_before_return_html=0.5` to ensure dynamic content has rendered, HTML content includes fully rendered JavaScript-generated content, Works with Shopify, WooCommerce, and other JS-heavy e-commerce platforms</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/2-1-crawl4ai-integration.md" title="Story 2.1: Crawl4ai Integration" section="Story, Acceptance Criteria, Tasks, Dev Notes">
+        Complete story definition with acceptance criteria, tasks, and development notes. Includes learnings from Story 1-12 (error-handling-utilities) and references to architecture patterns for async/await, error handling, logging, and JavaScript rendering support.
+      </doc>
+      <doc path="docs/epics.md" title="Epic 2: HTML Verification &amp; Coffee Classification" section="Story 2.1: Crawl4ai Integration">
+        Epic-level story definition with acceptance criteria summary. Defines Crawl4ai integration as critical component for HTML fetching, with async/await pattern, error handling, rate limiting, and critical requirement to only process coffee products (is_coffee = true).
+      </doc>
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2: Architectural Briefing - HTML Verification &amp; Coffee Classification" section="Async/Await Pattern, Crawl4ai Integration, JavaScript Rendering Support, Dual Format Strategy">
+        Architectural briefing defining async/await pattern as CRITICAL architectural shift for Epic 2. Crawl4ai integration uses AsyncWebCrawler with BrowserConfig and CrawlerRunConfig. JavaScript rendering automatically handled by Playwright. Dual format strategy: raw HTML for verification, cleaned markdown for LLM extraction. Only processes products where is_coffee = true (filtered before HTML fetching).
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="Crawl4ai Integration, Async/Await Pattern, Error Handling, Logging Strategy, Implementation Patterns">
+        Architecture documentation defining Crawl4ai integration with AsyncWebCrawler, BrowserConfig, and CrawlerRunConfig. Defines async/await patterns for Epic 2, error handling utilities, structured JSON logging with context fields (roaster_id, product_id, run_id), and implementation patterns for naming conventions, type hints, and docstrings.
+      </doc>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="User Story 2.1, FR3: HTML Page Fetching">
+        PRD requirements for HTML page fetching using Crawl4ai. Defines HTML scraping as critical component for product verification and extraction. Notes that HTML fetching only happens for coffee products (is_coffee = true), with non-coffee products filtered before HTML fetching to reduce costs.
+      </doc>
+      <doc path="docs/sprint-artifacts/1-12-error-handling-utilities.md" title="Story 1.12: Error Handling Utilities" section="Dev Notes, Learnings">
+        Previous story pattern reference: Error Dictionary Pattern (return error dictionaries instead of raising exceptions), Structured Logging (module-level logger pattern), Type Hints (Dict, Optional, Callable, Any from typing), Docstring Format (comprehensive docstrings), Testing Approach (comprehensive test suites with 30+ tests), Retry Logic (retry_with_backoff() with exponential backoff). Note: Current implementation is synchronous (uses time.sleep), but Story 2.1 requires async - may need async wrapper or async version.
+      </doc>
+      <doc path="docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md" title="Story 2.3: Coffee Product Classification - Early (API Data)" section="Dev Notes, Learnings">
+        Related story that must complete BEFORE Story 2.1. Classification happens immediately after product discovery (Epic 1), BEFORE HTML fetching. Products marked with is_coffee = false skip HTML fetching entirely. Story 2.1 must respect this filtering requirement.
+      </doc>
+      <doc path="docs/sprint-artifacts/2-7-filter-non-coffee-products.md" title="Story 2.7: Filter Non-Coffee Products" section="Dev Notes, Learnings">
+        Related story that filters non-coffee products before HTML fetching. Story 2.1 must only process products where is_coffee = true, skipping non-coffee products entirely.
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/utils/error_handler.py" kind="utility" symbol="retry_with_backoff, handle_network_error" lines="28-370" reason="Error handling utilities that Crawl4ai client must use. Provides retry_with_backoff() for exponential backoff retry logic (3 attempts, 1s, 2s, 4s delays) and handle_network_error() for network error handling. Note: Current implementation is synchronous (uses time.sleep), but Story 2.1 requires async - may need async wrapper or async version for async operations." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger, JSONFormatter, ContextAdapter" lines="1-212" reason="Structured logging infrastructure that Crawl4ai client must use. Provides get_logger(__name__) for module-level loggers with context fields (roaster_id, product_id, run_id). Supports structured JSON logging format." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError, AdapterError, DatabaseError" lines="1-92" reason="Existing exception hierarchy. Crawl4ai client should return error dictionaries instead of raising exceptions (per error handling pattern), but should be aware of exception types for proper error categorization." />
+      <artifact path="src/scrapers/__init__.py" kind="package" symbol="" lines="1-10" reason="Package initialization file. Must exist for proper package structure. May need to export Crawl4aiClient class if used by other modules." />
+      <artifact path="src/adapters/shopify.py" kind="adapter" symbol="discover_products" lines="1-200" reason="Epic 1 adapter that discovers products from Shopify API. HTML fetching happens after product discovery and classification. Products discovered here are passed to classification (Story 2.3), then filtered (Story 2.7), then HTML fetching (Story 2.1) for coffee products only." />
+      <artifact path="src/adapters/woocommerce.py" kind="adapter" symbol="discover_products" lines="1-200" reason="Epic 1 adapter that discovers products from WooCommerce API. HTML fetching happens after product discovery and classification. Products discovered here are passed to classification (Story 2.3), then filtered (Story 2.7), then HTML fetching (Story 2.1) for coffee products only." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="crawl4ai" version=">=0.3.0" reason="HTML scraping library with async support. Uses AsyncWebCrawler for async HTML fetching. Requires Playwright browser (installed via crawl4ai-setup). Provides BrowserConfig and CrawlerRunConfig for configuration. Outputs HTML, cleaned HTML, and markdown." />
+        <package name="pytest" version=">=7.0.0" reason="Test framework for comprehensive test suite." />
+        <package name="pytest-asyncio" version=">=0.21.0" reason="Required for testing async methods (fetch_html is async). Provides async test support." />
+        <package name="pytest-mock" version=">=3.10.0" reason="For mocking AsyncWebCrawler and testing error handling scenarios." />
+        <package name="asyncio" version="built-in" reason="Python 3.11+ built-in module for async/await support. Required for async HTML fetching and rate limiting (asyncio.sleep)." />
+      </ecosystem>
+      <external name="playwright">
+        <service name="Playwright Browser" reason="Browser engine used by Crawl4ai. Automatically executes JavaScript. Installed via crawl4ai-setup command. Supports headless mode for server environments." />
+      </external>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>CRITICAL: HTML fetching only happens for products where is_coffee = true (filtered in Story 2.3, before HTML fetching) - non-coffee products skip this step entirely</constraint>
+    <constraint>Async/Await Pattern: Use `async def` for I/O operations (HTML fetching), use `asyncio.sleep()` for rate limiting delays (NOT time.sleep()), use `asyncio.gather()` for concurrent operations when appropriate</constraint>
+    <constraint>Error Dictionary Pattern: Return error dictionaries instead of raising exceptions - allows callers to decide handling strategy</constraint>
+    <constraint>Structured Logging: Module-level logger pattern: `_logger = get_logger(__name__)` - use same pattern for structured JSON logging</constraint>
+    <constraint>Type Hints: Use `Dict`, `Optional`, `Callable`, `Any` from `typing` module - use proper type hints throughout</constraint>
+    <constraint>Docstring Format: Comprehensive docstrings with purpose, parameters, return type, exceptions, and examples - follow same format as Story 1-12</constraint>
+    <constraint>Retry Logic: Use `retry_with_backoff()` from `src.utils.error_handler` for retry logic with exponential backoff (1s, 2s, 4s) - NOTE: Current implementation is synchronous, may need async wrapper for async operations</constraint>
+    <constraint>Dual Format Strategy: Return both `html` (raw, for BeautifulSoup verification in Story 2.4) and `markdown` (cleaned, for LLM extraction in Epic 3) - markdown reduces token costs and improves extraction accuracy</constraint>
+    <constraint>JavaScript Rendering: Crawl4AI uses Playwright which automatically executes JavaScript - configure `wait_until="networkidle"` to wait for dynamic content, `page_timeout` in milliseconds (30000 = 30 seconds), optional `delay_before_return_html=0.5`</constraint>
+    <constraint>Rate Limiting: 1 request per second (configurable via environment variable or config) - use `asyncio.sleep(1.0)` for delays</constraint>
+    <constraint>Timeout: 30 second timeout per request - configure `page_timeout=30000` in CrawlerRunConfig</constraint>
+    <constraint>Content Cleaning: Use `DefaultMarkdownGenerator` with `PruningContentFilter` to generate cleaned markdown - excludes tags: `['script', 'style', 'nav', 'footer', 'header']`</constraint>
+    <constraint>Browser Configuration: Use `BrowserConfig(headless=True)` for server environments</constraint>
+    <constraint>Use absolute imports: `from src.utils.error_handler import retry_with_backoff`</constraint>
+    <constraint>Follow existing naming conventions: `crawl4ai_client.py` matches architecture document</constraint>
+    <constraint>Response Dictionary Structure: Must include keys: `html` (raw HTML string), `cleaned_html` (cleaned HTML string), `markdown` (cleaned markdown string), `status_code` (int), `success` (bool), `error` (optional string)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="fetch_html" kind="method" signature="async def fetch_html(url: str, is_coffee: bool = True) -> Dict" path="src/scrapers/crawl4ai_client.py">
+      Fetches HTML content from a URL using Crawl4ai AsyncWebCrawler. Returns dictionary with keys: `html` (raw HTML for verification), `cleaned_html` (cleaned HTML), `markdown` (cleaned markdown for LLM), `status_code` (int), `success` (bool), `error` (optional string). Only processes products where is_coffee = true. Handles errors gracefully by returning error dictionaries instead of raising exceptions. Uses async/await pattern for I/O operations.
+    </interface>
+    <interface name="retry_with_backoff" kind="function" signature="def retry_with_backoff(func: Callable, max_attempts: int = 3, initial_delay: float = 1.0) -> Any" path="src/utils/error_handler.py">
+      Existing retry utility with exponential backoff. NOTE: Current implementation is synchronous (uses time.sleep). Story 2.1 requires async - may need async wrapper or async version for async HTTP calls.
+    </interface>
+    <interface name="handle_network_error" kind="function" signature="def handle_network_error(error: Exception, context: Dict) -> Dict" path="src/utils/error_handler.py">
+      Existing network error handler. Returns error dictionary with type, message, retryable flag, status_code, and context. Used for handling Crawl4ai network errors.
+    </interface>
+    <interface name="get_logger" kind="function" signature="def get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> logging.Logger" path="src/utils/logging.py">
+      Existing logging interface that Crawl4ai client must use for structured JSON logging with context fields (roaster_id, product_id, run_id).
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Test framework: pytest (already in use). Test coverage: Comprehensive coverage of all acceptance criteria. Test structure: Test Crawl4aiClient initialization, Test fetch_html() with successful response, Test fetch_html() with network errors (retry logic), Test fetch_html() with timeout errors, Test fetch_html() with rate limiting, Test fetch_html() with non-coffee products (skip fetching), Test error handling (all errors returned in response dict), Test logging (verify structured logs), Test JavaScript rendering: verify wait_until="networkidle" configuration, Test timeout configuration: verify page_timeout=30000 (30 seconds in milliseconds), Test response dictionary structure and keys, Test markdown generation with PruningContentFilter, Test excluded tags configuration. Test location: `tests/unit/test_crawl4ai_client.py`. Test naming: Descriptive test names following pytest conventions. Mocking: Use `unittest.mock` or `pytest-mock` to mock AsyncWebCrawler and avoid actual network calls. Async Testing: Use `pytest-asyncio` for testing async methods.
+    </standards>
+    <locations>
+      <location>tests/unit/test_crawl4ai_client.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <idea criterion="AC1">Test Crawl4aiClient initialization: Verify class exists in src/scrapers/crawl4ai_client.py, Verify AsyncWebCrawler is initialized, Verify BrowserConfig with headless=True, Verify module-level logger exists, Verify type hints are present, Verify docstrings exist</idea>
+      <idea criterion="AC2">Test fetch_html() method: Verify async def signature, Verify method accepts url parameter, Verify method returns Dict, Test successful HTML fetch, Test response dictionary structure (html, cleaned_html, markdown, status_code, success keys), Test raw HTML extraction (result.html), Test cleaned HTML extraction (result.cleaned_html), Test markdown extraction (result.markdown.raw_markdown), Test status code extraction, Test DefaultMarkdownGenerator with PruningContentFilter configuration, Test excluded_tags configuration</idea>
+      <idea criterion="AC3">Test network error handling: Test retry logic (3 attempts with exponential backoff), Test retry_with_backoff() integration (may need async wrapper), Test network errors (ConnectionError, TimeoutError), Test errors returned in response dict (not raised), Test error logging with details, Test exponential backoff delays (1s, 2s, 4s)</idea>
+      <idea criterion="AC4">Test timeout handling: Test page_timeout=30000 configuration (30 seconds in milliseconds), Test timeout errors handled gracefully, Test timeout error returned in response dict, Test timeout error logging with context</idea>
+      <idea criterion="AC5">Test rate limiting: Test asyncio.sleep(1.0) for rate limiting delays, Test rate limit configuration (1 request per second), Test configurable rate limit via environment variable, Test rate limit documentation</idea>
+      <idea criterion="AC6">Test structured logging: Test get_logger(__name__) usage, Test fetch attempt logging: {"url": url, "status_code": status_code, "success": success}, Test context fields (roaster_id, product_id, run_id) when available, Test error logging for failed requests, Test JSON logging format</idea>
+      <idea criterion="AC7">Test coffee product filtering: Test is_coffee parameter or check, Test skip HTML fetching if is_coffee = false, Test early return with appropriate response for non-coffee products, Test documentation clearly states filtering requirement</idea>
+      <idea criterion="AC8">Test error handling: Test all errors returned in response dict (never raise exceptions), Test error dict structure: {"success": false, "error": str, ...}, Test all error cases handled gracefully, Test clear, actionable error messages</idea>
+      <idea criterion="AC9">Test JavaScript rendering: Test wait_until="networkidle" configuration, Test page_timeout=30000 (30 seconds in milliseconds), Test delay_before_return_html=0.5 (optional), Test Playwright automatically executes JavaScript, Test HTML content includes fully rendered JavaScript-generated content, Test works with JS-heavy pages (React, Vue, SPAs)</idea>
+      <idea criterion="AC1,AC2">Test async/await pattern: Test method is async, Test await keyword usage, Test asyncio.gather() for concurrent operations (if applicable), Test pytest-asyncio integration</idea>
+      <idea criterion="AC2">Test dual format strategy: Test raw HTML returned (for BeautifulSoup verification), Test cleaned markdown returned (for LLM extraction), Test markdown reduces token costs, Test markdown improves extraction accuracy</idea>
+    </ideas>
+  </tests>
+
+  <prerequisites>
+    <prerequisite>
+      <story>1-1-project-setup-infrastructure</story>
+      <status>done</status>
+      <description>Story 1.1 must be complete - provides project structure including `src/scrapers/` directory with `__init__.py` file, logging infrastructure at `src/utils/logging.py`, and establishes naming conventions and code quality standards.</description>
+    </prerequisite>
+    <prerequisite>
+      <story>1-12-error-handling-utilities</story>
+      <status>done</status>
+      <description>Story 1.12 must be complete - provides error handling utilities including `retry_with_backoff()` and `handle_network_error()` functions. Note: Current implementation is synchronous, may need async wrapper for async operations.</description>
+    </prerequisite>
+    <prerequisite>
+      <story>2-3-coffee-product-classification-early-api-data</story>
+      <status>done</status>
+      <description>Story 2.3 must be complete - provides coffee product classification that happens BEFORE HTML fetching. Products marked with is_coffee = false skip HTML fetching entirely. Story 2.1 must respect this filtering requirement.</description>
+    </prerequisite>
+    <prerequisite>
+      <story>2-7-filter-non-coffee-products</story>
+      <status>done</status>
+      <description>Story 2.7 must be complete - filters non-coffee products before HTML fetching. Story 2.1 must only process products where is_coffee = true, skipping non-coffee products entirely.</description>
+    </prerequisite>
+  </prerequisites>
+
+  <learnings>
+    <learning>
+      <fromStory>1-12-error-handling-utilities</fromStory>
+      <content>Error Dictionary Pattern: Error handlers return dictionaries instead of raising exceptions - follow this pattern for fetch_html() method. Error Handler Functions: retry_with_backoff(), handle_network_error() available for consistent error handling. Structured Logging: Module-level logger pattern: _logger = get_logger(__name__) - use same pattern for structured JSON logging. Testing Approach: Comprehensive test suites with 30+ tests covering all acceptance criteria - create similar comprehensive test suite. Docstring Format: Comprehensive docstrings with purpose, parameters, return type, exceptions, and examples - follow same format. Type Hints: Use Dict, Optional, Callable, Any from typing module - use proper type hints throughout. Async Pattern: Current implementation uses synchronous code in Epic 1 - this story introduces async/await pattern, use asyncio.sleep() for delays, not time.sleep(). NOTE: retry_with_backoff() is synchronous - may need async wrapper for async operations.</content>
+    </learning>
+    <learning>
+      <fromStory>2-3-coffee-product-classification-early-api-data</fromStory>
+      <content>Early Classification Strategy: Classification happens BEFORE HTML fetching using API data only (name + description). Products marked with is_coffee = false skip HTML fetching entirely. Story 2.1 must respect this filtering requirement - only process products where is_coffee = true. This early filtering reduces HTML scraping costs by 30-50%.</content>
+    </learning>
+    <learning>
+      <fromStory>2-7-filter-non-coffee-products</fromStory>
+      <content>Filtering Strategy: Non-coffee products are filtered before HTML fetching. Story 2.1 must only process products where is_coffee = true, skipping non-coffee products entirely. This ensures expensive HTML scraping and LLM processing only happens for coffee products.</content>
+    </learning>
+  </learnings>
+</story-context>
+

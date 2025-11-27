@@ -1,0 +1,33 @@
+# ICB Scraping System v4 Configuration
+# This file contains basic configuration structure
+# Additional configuration will be added in subsequent stories
+
+project:
+  name: "icb-scraping-v4"
+  version: "0.1.0"
+
+logging:
+  format: "json"
+  level: "INFO"
+
+# Platform-specific settings will be added in Epic 1
+platforms:
+  shopify:
+    rate_limit_per_second: 2
+  woocommerce:
+    rate_limit_per_second: 1
+
+# Database settings
+database:
+  connection_pool_size: 10
+  max_retries: 3
+
+# Concurrency settings for orchestrator
+# Controls how many roasters can be processed concurrently
+concurrency:
+  # Default concurrency limit (applies to all platforms if platform-specific limit not set)
+  default: 3
+  # Platform-specific concurrency limits
+  shopify: 2
+  woocommerce: 1
+

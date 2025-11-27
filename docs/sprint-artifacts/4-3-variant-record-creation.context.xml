@@ -1,0 +1,205 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>3</storyId>
+    <title>Variant Record Creation</title>
+    <status>done</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-3-variant-record-creation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>variant records to be created for each product variant</iWant>
+    <soThat>product variants are stored correctly</soThat>
+    <tasks>
+      <task id="1" description="Create create_variant_records method structure (AC: #1, #2, #8)">
+        <subtask>Create async def create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str] method signature</subtask>
+        <subtask>Add comprehensive docstring with purpose, parameters, return type, examples</subtask>
+        <subtask>Add type hints: from typing import Dict, Optional, List, Any</subtask>
+        <subtask>Import required modules: from src.database.rpc_calls import upsert_variant, from src.database.supabase_client import get_client</subtask>
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+        <subtask>Validate inputs: coffee_id, variants (AC: #2)</subtask>
+        <subtask>Handle empty variant list: Return empty list, log info message (AC: #8)</subtask>
+      </task>
+      <task id="2" description="Implement variant data dictionary preparation (AC: #1)">
+        <subtask>Prepare variant data dictionary with required fields: p_coffee_id, p_sku, p_weight_g</subtask>
+        <subtask>Extract required fields from normalized variant: variant.get("weight_g"), variant.get("sku") or ""</subtask>
+        <subtask>Prepare variant data dictionary with optional fields: p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw</subtask>
+        <subtask>Extract optional fields from normalized variant</subtask>
+        <subtask>Handle missing fields gracefully (use defaults or None)</subtask>
+        <subtask>Set defaults: p_currency = "INR", p_pack_count = 1 if missing</subtask>
+      </task>
+      <task id="3" description="Implement availability mapping (AC: #3)">
+        <subtask>Map availability status to p_in_stock field: availability["available"] == False -&gt; p_in_stock = False, availability["available"] == True -&gt; p_in_stock = True</subtask>
+        <subtask>Extract availability status from availability parameter: availability.get("available") if availability else None</subtask>
+        <subtask>Handle missing availability: Use p_in_stock from variant data (platform-provided stock status)</subtask>
+        <subtask>Priority: Availability verification result overrides platform stock status</subtask>
+        <subtask>Include p_in_stock parameter in variant data dictionary</subtask>
+        <subtask>Log availability mapping: {"availability_status": availability.get("available") if availability else None, "variants_count": len(variants)}</subtask>
+      </task>
+      <task id="4" description="Implement application-level conflict validation (AC: #4)">
+        <subtask>Before RPC call, if p_platform_variant_id is NOT NULL: Query variants table to check for conflicts</subtask>
+        <subtask>Query: SELECT coffee_id FROM variants WHERE platform_variant_id = ? AND coffee_id != ?</subtask>
+        <subtask>If conflict found: Log ERROR with context, skip variant creation (don't call RPC)</subtask>
+        <subtask>If no conflict: Proceed with RPC call</subtask>
+        <subtask>Handle NULL transition: If variant wants to attach platform_variant_id, validate before attaching</subtask>
+        <subtask>If conflict found during NULL transition: Log WARNING, keep platform_variant_id as NULL</subtask>
+        <subtask>Note: Attribute changes (mutable attributes) are handled by RPC function automatically</subtask>
+      </task>
+      <task id="5" description="Implement RPC call (AC: #5)">
+        <subtask>Call rpc_upsert_variant() from rpc_calls module via rpc_calls.upsert_variant()</subtask>
+        <subtask>Pass all required and optional parameters from variant data dictionary</subtask>
+        <subtask>Get variant_id from RPC response</subtask>
+        <subtask>Validate variant_id is not None or empty (raises error if invalid)</subtask>
+        <subtask>Handle RPC call failure: Log error with context, continue with next variant (doesn't stop processing)</subtask>
+        <subtask>Log RPC call: {"variant_id": variant_id, "coffee_id": coffee_id, "platform_variant_id": variant.get("platform_variant_id"), "weight_g": variant.get("weight_g")}</subtask>
+      </task>
+      <task id="6" description="Implement edge case handling (AC: #6)">
+        <subtask>Handle missing required fields: Log warning, use defaults where possible (empty string for SKU if missing, 1 for pack_count if missing)</subtask>
+        <subtask>Handle missing weight_g: Log error, skip variant (weight is required)</subtask>
+        <subtask>Handle missing sku: Log warning, use empty string (SKU is required but can be empty)</subtask>
+        <subtask>Handle invalid weight_g: Log error, skip variant (weight must be &gt; 0)</subtask>
+        <subtask>Handle invalid enum values: Log warning, use None for invalid enum values (RPC will handle validation)</subtask>
+        <subtask>Handle RPC call failure: Log error with context, continue with next variant (doesn't stop processing)</subtask>
+        <subtask>Handle platform variant ID conflicts: Log error, skip variant (handled in Task 4)</subtask>
+        <subtask>Ensure all edge cases handled gracefully (doesn't raise exceptions for missing optional data, continues processing)</subtask>
+      </task>
+      <task id="7" description="Implement structured logging (AC: #7)">
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+        <subtask>Log variant creation summary: {"coffee_id": coffee_id, "variants_created": count, "variants_skipped": count, "variants_failed": count, "availability_applied": availability is not None, "total_variants": len(variants)}</subtask>
+        <subtask>Include context fields when available (roaster_id, run_id, coffee_id)</subtask>
+        <subtask>Log warnings for missing required fields</subtask>
+        <subtask>Log errors for RPC failures and conflicts</subtask>
+        <subtask>Use structured JSON logging format</subtask>
+      </task>
+      <task id="8" description="Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7, #8)">
+        <subtask>Create tests/unit/test_run_manager_variant_creation.py file</subtask>
+        <subtask>Test variant data dictionary preparation with mocked normalized variants</subtask>
+        <subtask>Test availability mapping (all availability values, missing availability)</subtask>
+        <subtask>Test application-level conflict validation (platform_variant_id conflicts, NULL transition)</subtask>
+        <subtask>Test RPC call (successful creation, RPC failure, invalid variant_id response)</subtask>
+        <subtask>Test input validation (missing coffee_id, missing variants, invalid variants, missing required fields)</subtask>
+        <subtask>Test edge cases (missing fields, invalid weight_g, invalid enums, RPC failures, conflicts)</subtask>
+        <subtask>Test empty variant list handling</subtask>
+        <subtask>Test logging (structured logs, context fields)</subtask>
+        <subtask>Use pytest for testing</subtask>
+        <subtask>Use pytest-asyncio for async test support</subtask>
+        <subtask>Use mocking for RPC calls and Supabase client</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given normalized variant data and coffee_id are available, when I create variant records, then src/orchestrator/run_manager.py contains: Method: async def create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str], Processes each normalized variant from the variants list, For each variant: Prepares variant data dictionary with required fields: p_coffee_id, p_sku, p_weight_g, Prepares variant data dictionary with optional fields: p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw, Includes availability verification: Sets p_in_stock from availability result, Application-Level Validation: Before RPC call, validates platform_variant_id conflicts, Calls rpc_upsert_variant() from rpc_calls module, Gets variant_id from RPC response, Validates variant_id is not None or empty, Collects variant_ids in list, Returns list of variant_ids, Handles errors gracefully (log error, continue with next variant), Logs variant creation: {"coffee_id": coffee_id, "variants_created": count, "variants_skipped": count, "availability_applied": availability is not None}</criterion>
+    <criterion id="AC2">Given variant record creation is requested, when I validate inputs, then: Validates coffee_id is not None or empty (raises ValueError if invalid), Validates variants is not None (can be empty list, but not None), Validates variants is a list (raises ValueError if invalid), Validates each variant has required fields: weight_g, sku (can be empty string), Validates weight_g is integer and &gt; 0 (raises ValueError if invalid), Validates sku is string (raises ValueError if invalid), Logs validation errors with context</criterion>
+    <criterion id="AC3">Given availability verification result is available, when I create variant records, then: Maps availability status to p_in_stock field: If availability is provided: availability["available"] == False -&gt; p_in_stock = False (product is sold out/unavailable/not found), availability["available"] == True -&gt; p_in_stock = True (product is available), If availability is None or not provided: Uses p_in_stock from variant data (platform-provided stock status), Priority: Availability verification result overrides platform stock status for accuracy, Includes p_in_stock parameter in RPC call, Logs availability mapping: {"availability_status": availability.get("available") if availability else None, "variants_count": len(variants)}</criterion>
+    <criterion id="AC4">Given platform_variant_id conflicts are detected, when I validate conflicts, then: Edge Case 1: Platform Variant ID Conflicts (Different Coffee): Before RPC call, queries variants table: SELECT coffee_id FROM variants WHERE platform_variant_id = ? AND coffee_id != ?, If conflict found: Logs ERROR with context: {"platform_variant_id": platform_variant_id, "existing_coffee_id": existing_coffee_id, "attempted_coffee_id": coffee_id, "action": "skipped"}, Skips variant creation (doesn't call RPC), Continues with next variant, Edge Case 2: NULL Transition with Conflict: If variant was created without platform_variant_id and later wants to attach it: Before attaching, queries variants table: SELECT coffee_id FROM variants WHERE platform_variant_id = ? AND coffee_id != ?, If conflict found: Logs WARNING, keeps platform_variant_id as NULL (doesn't attach), If no conflict: Proceeds with RPC call (RPC handles NULL transition automatically), Edge Case 3: Attribute Changes (Mutable Attributes): If variant attributes (weight, grind, price) change for existing platform_variant_id: RPC function handles updates automatically via ON CONFLICT clause, No application-level handling needed (RPC handles this), All edge cases handled gracefully (doesn't raise exceptions for conflicts, logs and continues)</criterion>
+    <criterion id="AC5">Given variant data dictionary is prepared, when I call RPC function, then: Calls rpc_upsert_variant() from rpc_calls module via rpc_calls.upsert_variant(), Passes all required and optional parameters from variant data dictionary, Gets variant_id from RPC response, Validates variant_id is not None or empty (raises error if invalid), Handles RPC call failure: Logs error with context, continues with next variant (doesn't stop processing), Logs RPC call: {"variant_id": variant_id, "coffee_id": coffee_id, "platform_variant_id": variant.get("platform_variant_id"), "weight_g": variant.get("weight_g")}</criterion>
+    <criterion id="AC6">Given variant record creation encounters edge cases, when I handle edge cases, then: Missing required fields: Logs warning, uses defaults where possible (empty string for SKU if missing, 1 for pack_count if missing), Missing weight_g: Logs error, skips variant (weight is required), Missing sku: Logs warning, uses empty string (SKU is required but can be empty), Invalid weight_g: Logs error, skips variant (weight must be &gt; 0), Invalid enum values: Logs warning, uses None for invalid enum values (RPC will handle validation), RPC call failure: Logs error with context, continues with next variant (doesn't stop processing), Platform variant ID conflicts: Logs error, skips variant (handled in AC4), Handles all edge cases gracefully (doesn't raise exceptions for missing optional data, continues processing)</criterion>
+    <criterion id="AC7">Given variant record creation completes, when I log creation results, then: Logs variant creation summary: {"coffee_id": coffee_id, "variants_created": count, "variants_skipped": count, "variants_failed": count, "availability_applied": availability is not None, "total_variants": len(variants)}, Uses structured logging with get_logger(__name__) from src.utils.logging, Includes context fields when available (roaster_id, run_id, coffee_id), Logs warnings for missing required fields, Logs errors for RPC failures and conflicts, Uses structured JSON logging format</criterion>
+    <criterion id="AC8">Given variant record creation is requested for empty variant list, when I handle empty list, then: Returns empty list (no variants to create), Logs info message: {"coffee_id": coffee_id, "action": "no_variants", "message": "No variants to create"}, Doesn't raise exception (empty list is valid)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="Variant Record Creation">
+        <snippet>Variant Record Creation: Create variant records via rpc_upsert_variant() using normalized variant data from Story 4.1, coffee_id from Story 4.2, and availability verification from Story 2.4. Method create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str] processes each normalized variant, prepares variant data dictionary with required fields (p_coffee_id, p_sku, p_weight_g) and optional fields (p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw), maps availability to p_in_stock, validates platform_variant_id conflicts (application-level), calls rpc_upsert_variant(), returns list of variant_ids.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-4.3">
+        <snippet>Story 4.3 requirements: Variant record creation from normalized variant data. Method create_variant_records() processes each normalized variant, prepares variant data dictionary with required fields (p_coffee_id, p_sku, p_weight_g) and optional fields (p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw). Maps availability to p_in_stock, validates platform_variant_id conflicts (application-level), calls rpc_upsert_variant(), returns list of variant_ids.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-3-variant-record-creation.md" title="Story Draft" section="Technical Notes">
+        <snippet>RPC Function: rpc_upsert_variant() signature from Epic 1 Story 1.7. Required: p_coffee_id, p_sku, p_weight_g. Optional: p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw. Returns: variant_id (UUID string). Conflict Resolution: If p_platform_variant_id is NOT NULL: Uses ON CONFLICT (coffee_id, platform_variant_id) to update existing variant. If p_platform_variant_id IS NULL: Uses ON CONFLICT (coffee_id, weight_g, pack_count, grind) to update existing variant. Application-Level Validation: Before RPC call, validate platform_variant_id conflicts for different coffee_id (business rule). Availability Integration: Include availability parameter from Story 2.4 verification result - maps to p_in_stock field. Stock Status Mapping: availability["available"] == False -&gt; p_in_stock = False, availability["available"] == True -&gt; p_in_stock = True, If availability is None: Use platform-provided stock status from variant data. Priority: Availability verification result overrides platform stock status for accuracy.</snippet>
+      </doc>
+      <doc path="docs/architecture.md" title="Architecture Document" section="Data Storage">
+        <snippet>Data storage layer uses RPC functions from Epic 1 for all database operations. Variant record creation uses rpc_upsert_variant() with required and optional parameters. Application-level validation prevents platform_variant_id conflicts across different coffees. Availability verification results are integrated into variant record creation.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/2-4-product-availability-verification.md" title="Previous Story" section="Acceptance Criteria">
+        <snippet>Availability verification result structure: {"available": bool, "status": str, "confidence": float, "indicators": List[str]}. Story 4.3 maps availability to p_in_stock field: availability["available"] == False -&gt; p_in_stock = False, availability["available"] == True -&gt; p_in_stock = True, If availability is None: Use platform-provided stock status from variant data. Priority: Availability verification result overrides platform stock status for accuracy.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-1-variant-data-extraction-normalization.md" title="Previous Story" section="Acceptance Criteria">
+        <snippet>Normalized variant structure: {"weight_g": int, "sku": str, "platform_variant_id": Optional[str], "grind": Optional[str], "pack_count": int, "price": Decimal, "compare_at_price": Optional[Decimal], "in_stock": bool, "stock_qty": Optional[int], "subscription_available": Optional[bool], "source_raw": Dict}. Story 4.3 receives normalized variant data from Story 4.1 - no need to normalize again.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-2-coffee-record-creation.md" title="Previous Story" section="Acceptance Criteria">
+        <snippet>Story 4.2 creates coffee records and returns coffee_id (UUID string). Story 4.3 uses coffee_id from Story 4.2 to associate variants with coffee records. Follows same RPC pattern: rpc_calls.upsert_variant() wrapper function, error handling with DatabaseError, parameter structure with p_ prefix, response handling with variant_id validation, structured logging with context fields.</snippet>
+      </doc>
+      <doc path="docs/gap-analysis.md" title="Gap Analysis" section="Gap-4-Variant-Conflict-Resolution-Edge-Cases">
+        <snippet>Application-level validation needed for platform_variant_id conflicts across different coffees. RPC function allows same platform_variant_id for different coffees, but business rule prevents this. Before RPC call, query variants table to check for conflicts. If conflict found: Log ERROR, skip variant creation. Handle NULL transition: If variant wants to attach platform_variant_id, validate before attaching.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/run_manager.py" kind="module" symbol="run_manager" lines="1-450" reason="Orchestrator module containing create_variant_records() method. Module handles variant record creation from normalized variant data. Method signature: async def create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str]. Implements all acceptance criteria: input validation, availability mapping, conflict validation, RPC call, edge case handling, structured logging." />
+      <artifact path="src/orchestrator/run_manager.py" kind="function" symbol="create_coffee_record" lines="75-449" reason="Previous method from Story 4.2. Follows same pattern for variant creation: RPC wrapper usage, error handling, parameter structure, response handling, structured logging. Reference implementation for create_variant_records() method." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_variant" lines="335-461" reason="RPC function wrapper for variant record creation. create_variant_records() calls upsert_variant(variant_data: Dict) -&gt; str. Required parameters: p_coffee_id, p_sku, p_weight_g. Optional parameters: p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw. Returns variant_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures. Conflict Resolution: If p_platform_variant_id is NOT NULL: Uses (coffee_id, platform_variant_id) for conflict resolution. If p_platform_variant_id IS NULL: Uses (coffee_id, weight_g, pack_count, grind) for conflict resolution." />
+      <artifact path="src/database/supabase_client.py" kind="function" symbol="get_client" lines="27-80" reason="Supabase client singleton for database queries. create_variant_records() uses get_client() for conflict validation queries. Returns Supabase client instance for querying variants table to check for platform_variant_id conflicts." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Logger factory function for structured logging. create_variant_records() uses module-level logger: _logger = get_logger(__name__). Use _logger.info() for variant creation, _logger.warning() for edge cases, _logger.error() for RPC failures and conflicts. Include context fields: roaster_id, run_id, coffee_id, variant_id, platform_variant_id." />
+      <artifact path="docs/db/rpc.md" kind="documentation" symbol="rpc_upsert_variant" reason="RPC function documentation. rpc_upsert_variant() signature includes all required and optional parameters. Conflict Resolution: If p_platform_variant_id is NOT NULL: Uses ON CONFLICT (coffee_id, platform_variant_id) to update existing variant. If p_platform_variant_id IS NULL: Uses ON CONFLICT (coffee_id, weight_g, pack_count, grind) to update existing variant. Late Attachment Behavior: If variant was created without platform_variant_id (NULL), and subsequent call includes platform_variant_id, function will automatically attach it via coalesce()." />
+      <artifact path="docs/db/migrations/004_add_brew_methods_to_upsert_variant.sql" kind="migration" symbol="migration_004" reason="Migration 004 adds brew method auto-creation to rpc_upsert_variant function. When p_grind is provided, brew methods are automatically created/linked based on the grind type. The coffee_brew_methods junction table is populated automatically. create_variant_records() includes p_grind from normalized variant data." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="typing" version="stdlib" reason="Dict, Optional, List, Any type hints for create_variant_records() method signature: Dict for variant/availability parameters, Optional for availability parameter, List for variants parameter and return type, Any for return type annotations" />
+        <package name="asyncio" version="stdlib" reason="Async/await support for create_variant_records() method (async def) and database queries (await)" />
+        <package name="json" version="stdlib" reason="JSON serialization for p_source_raw field (variant data stored as JSON string)" />
+      </python>
+      <internal>
+        <module name="src.database.rpc_calls" symbol="upsert_variant" reason="RPC function wrapper from Epic 1 Story 1.7. create_variant_records() calls upsert_variant(variant_data: Dict) -&gt; str with all required and optional parameters. Returns variant_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures." />
+        <module name="src.database.supabase_client" symbol="get_client" reason="Supabase client singleton for database queries. create_variant_records() uses get_client() for conflict validation queries. Returns Supabase client instance for querying variants table to check for platform_variant_id conflicts." />
+        <module name="src.utils.logging" symbol="get_logger" reason="Structured logging utility. create_variant_records() uses module-level logger: _logger = get_logger(__name__). Use _logger.info() for variant creation, _logger.warning() for edge cases, _logger.error() for RPC failures and conflicts. Include context fields: roaster_id, run_id, coffee_id, variant_id, platform_variant_id." />
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="architecture">RPC Function Pattern: All database operations use RPC functions from Epic 1 for data integrity and conflict resolution. create_variant_records() calls upsert_variant() from rpc_calls module. Follows Epic 1's RPC function pattern.</constraint>
+    <constraint type="error-handling">Error Handling: Handle errors gracefully (log error, continue with next variant, don't stop processing on partial failures). RPC call failures should log error and continue (doesn't stop processing). Conflict validation failures should log error and skip variant (doesn't call RPC). Enrichment application failures should log warning and continue (enrichments can be applied later).</constraint>
+    <constraint type="logging">Structured Logging: Use existing module-level logger: _logger = get_logger(__name__). Log variant creation with structured context fields: coffee_id, variant_id, platform_variant_id, variants_created, variants_skipped, variants_failed, availability_applied, total_variants. Include context fields when available (roaster_id, run_id, coffee_id). Log warnings for missing required fields. Log errors for RPC failures and conflicts.</constraint>
+    <constraint type="type-safety">Type Safety: Use type hints (Dict for variant/availability parameters, Optional for availability parameter, List for variants parameter and return type). Import Dict, Optional, List, Any from typing module.</constraint>
+    <constraint type="validation">Input Validation: Validate inputs before processing (coffee_id, variants). Fail-fast approach for invalid inputs. Required fields: coffee_id (UUID string), variants (list, can be empty), weight_g (integer, &gt; 0), sku (string, can be empty). Raises ValueError for invalid inputs.</constraint>
+    <constraint type="availability-integration">Availability Integration: Map availability to p_in_stock field: availability["available"] == False -&gt; p_in_stock = False (sold out, unavailable, or not found), availability["available"] == True -&gt; p_in_stock = True (available), If availability is None: Use platform-provided stock status from variant data. Priority: Availability verification result overrides platform stock status for accuracy.</constraint>
+    <constraint type="conflict-validation">Conflict Validation: Application-level validation prevents platform_variant_id conflicts across different coffees. Before RPC call, if p_platform_variant_id is NOT NULL: Query variants table to check for conflicts. If conflict found: Log ERROR, skip variant creation (don't call RPC). Handle NULL transition: If variant wants to attach platform_variant_id, validate before attaching. If conflict found during NULL transition: Log WARNING, keep platform_variant_id as NULL.</constraint>
+    <constraint type="location">File Location: src/orchestrator/run_manager.py matches architecture specification (Variant Record Creator module). File exists and contains create_coffee_record() method from Story 4.2. Add create_variant_records() method to same file.</constraint>
+    <constraint type="naming">Naming Conventions: Follow existing patterns (snake_case methods, descriptive names). Consistent with established conventions from Stories 1.1-4.2. Method name: create_variant_records().</constraint>
+    <constraint type="testing">Testing Standards: Comprehensive test coverage (all acceptance criteria). Use pytest framework. Use pytest-asyncio for async test support. Follow same thoroughness as Stories 1.1-4.2. Test file location: tests/unit/test_run_manager_variant_creation.py. Use mocking for RPC calls and Supabase client to avoid dependencies.</constraint>
+    <constraint type="async-pattern">Async Pattern: create_variant_records() is async method (async def) to support async/await pattern for database operations. Database queries for conflict validation use Supabase client (synchronous, but called within async method).</constraint>
+    <constraint type="enum-validation">Enum Validation: Validate enum values before RPC call (grind). Log warning for invalid enum values, use None for invalid values (RPC will handle validation).</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="create_variant_records" kind="method" signature="async def create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str]" path="src/orchestrator/run_manager.py">
+      <description>Creates variant records from normalized variant data. Processes each normalized variant from the variants list. For each variant: Prepares variant data dictionary with required fields (p_coffee_id, p_sku, p_weight_g) and optional fields (p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw). Maps availability to p_in_stock, validates platform_variant_id conflicts (application-level), calls rpc_upsert_variant(), returns list of variant_ids. Handles errors gracefully (log error, continue with next variant).</description>
+    </interface>
+    <interface name="upsert_variant" kind="function" signature="upsert_variant(variant_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>RPC function wrapper for variant record creation. create_variant_records() calls upsert_variant(variant_data: Dict) -&gt; str with all required and optional parameters. Required parameters: p_coffee_id, p_sku, p_weight_g. Optional parameters: p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw. Returns variant_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures. Conflict Resolution: If p_platform_variant_id is NOT NULL: Uses (coffee_id, platform_variant_id) for conflict resolution. If p_platform_variant_id IS NULL: Uses (coffee_id, weight_g, pack_count, grind) for conflict resolution.</description>
+    </interface>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Supabase client singleton for database queries. create_variant_records() uses get_client() for conflict validation queries. Returns Supabase client instance for querying variants table to check for platform_variant_id conflicts. Query pattern: SELECT coffee_id FROM variants WHERE platform_variant_id = ? AND coffee_id != ?</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py">
+      <description>Logger factory function for structured logging. create_variant_records() uses module-level logger: _logger = get_logger(__name__). Use _logger.info() for variant creation, _logger.warning() for edge cases, _logger.error() for RPC failures and conflicts. Include context fields: roaster_id, run_id, coffee_id, variant_id, platform_variant_id.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest framework for unit testing. Use pytest-asyncio for async test support. Follow comprehensive test coverage pattern from Stories 1.1-4.2. Test all acceptance criteria, edge cases, error handling, and type validation. Test file location: tests/unit/test_run_manager_variant_creation.py. Use pytest fixtures for common test data. Test structure: Test imports, Test success cases (variant creation with all fields), Test availability mapping (all availability values, missing availability), Test conflict validation (platform_variant_id conflicts, NULL transition), Test RPC call (successful creation, RPC failure, invalid variant_id response), Test input validation (missing coffee_id, missing variants, invalid variants, missing required fields), Test edge cases (missing fields, invalid weight_g, invalid enums, RPC failures, conflicts), Test empty variant list handling, Test logging (structured logs, context fields). Use mocking for RPC calls and Supabase client to avoid dependencies.</standards>
+    <locations>
+      <location>tests/unit/test_run_manager_variant_creation.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1">Test create_variant_records() method structure: Test method signature: async def create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str]. Test variant data dictionary preparation with required fields: p_coffee_id, p_sku, p_weight_g. Test variant data dictionary preparation with optional fields: p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw. Test method returns list of variant_ids. Test processes each normalized variant from variants list. Test handles errors gracefully (log error, continue with next variant).</test>
+      <test ac="AC2">Test input validation: Test validates coffee_id is not None or empty (raises ValueError if invalid). Test validates variants is not None (can be empty list, but not None). Test validates variants is a list (raises ValueError if invalid). Test validates each variant has required fields: weight_g, sku (can be empty string). Test validates weight_g is integer and &gt; 0 (raises ValueError if invalid). Test validates sku is string (raises ValueError if invalid). Test logs validation errors with context.</test>
+      <test ac="AC3">Test availability mapping: Test maps availability status to p_in_stock field: availability["available"] == False -&gt; p_in_stock = False, availability["available"] == True -&gt; p_in_stock = True, If availability is None: Use platform-provided stock status from variant data. Test priority: Availability verification result overrides platform stock status. Test includes p_in_stock parameter in RPC call. Test logs availability mapping: {"availability_status": availability.get("available") if availability else None, "variants_count": len(variants)}.</test>
+      <test ac="AC4">Test conflict validation: Test platform variant ID conflicts (different coffee_id): Query variants table, if conflict found: Log ERROR, skip variant creation (don't call RPC). Test NULL transition with conflict: If variant wants to attach platform_variant_id, validate before attaching, if conflict found: Log WARNING, keep platform_variant_id as NULL. Test attribute changes: RPC function handles updates automatically via ON CONFLICT clause, no application-level handling needed. Test all edge cases handled gracefully (doesn't raise exceptions for conflicts, logs and continues).</test>
+      <test ac="AC5">Test RPC call: Test calls rpc_upsert_variant() from rpc_calls module via rpc_calls.upsert_variant(). Test passes all required and optional parameters from variant data dictionary. Test gets variant_id from RPC response. Test validates variant_id is not None or empty (raises error if invalid). Test handles RPC call failure: Log error with context, continue with next variant (doesn't stop processing). Test logs RPC call: {"variant_id": variant_id, "coffee_id": coffee_id, "platform_variant_id": variant.get("platform_variant_id"), "weight_g": variant.get("weight_g")}.</test>
+      <test ac="AC6">Test edge case handling: Test missing required fields: Log warning, use defaults where possible (empty string for SKU if missing, 1 for pack_count if missing). Test missing weight_g: Log error, skip variant (weight is required). Test missing sku: Log warning, use empty string (SKU is required but can be empty). Test invalid weight_g: Log error, skip variant (weight must be &gt; 0). Test invalid enum values: Log warning, use None for invalid enum values (RPC will handle validation). Test RPC call failure: Log error with context, continue with next variant (doesn't stop processing). Test platform variant ID conflicts: Log error, skip variant (handled in AC4). Test all edge cases handled gracefully (doesn't raise exceptions for missing optional data, continues processing).</test>
+      <test ac="AC7">Test structured logging: Test logs variant creation summary: {"coffee_id": coffee_id, "variants_created": count, "variants_skipped": count, "variants_failed": count, "availability_applied": availability is not None, "total_variants": len(variants)}. Test uses structured logging with get_logger(__name__) from src.utils.logging. Test includes context fields when available (roaster_id, run_id, coffee_id). Test logs warnings for missing required fields. Test logs errors for RPC failures and conflicts. Test uses structured JSON logging format.</test>
+      <test ac="AC8">Test empty variant list handling: Test returns empty list (no variants to create). Test logs info message: {"coffee_id": coffee_id, "action": "no_variants", "message": "No variants to create"}. Test doesn't raise exception (empty list is valid).</test>
+    </ideas>
+  </tests>
+</story-context>
+

@@ -1,0 +1,323 @@
+<story-context id="1-3-shopify-adapter-implementation" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>3</storyId>
+    <title>Shopify Adapter Implementation</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-3-shopify-adapter-implementation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>the system to automatically discover all products from Shopify roasters</iWant>
+    <soThat>I don't have to manually track product additions/removals</soThat>
+    <tasks>
+      <task id="1" description="Create error handling utilities">
+        <subtask>Create `src/utils/errors.py` file</subtask>
+        <subtask>Define `ScrapingError` base exception class</subtask>
+        <subtask>Define `AdapterError(ScrapingError)` exception class</subtask>
+        <subtask>Add docstrings explaining exception hierarchy</subtask>
+      </task>
+      <task id="2" description="Create Shopify adapter implementation">
+        <subtask>Create `src/adapters/shopify.py` file</subtask>
+        <subtask>Import required modules: `requests`, `time`, `typing` (List, Dict), `logging`</subtask>
+        <subtask>Import `BaseAdapter` and `Product` from `src.adapters.base`</subtask>
+        <subtask>Import `AdapterError` from `src.utils.errors`</subtask>
+        <subtask>Import `get_logger` from `src.utils.logging`</subtask>
+        <subtask>Create `ShopifyAdapter(BaseAdapter)` class</subtask>
+        <subtask>Implement `discover_products()` method with pagination support</subtask>
+        <subtask>Implement `get_product_html_url()` method (format: `{base_url}/products/{handle}`)</subtask>
+        <subtask>Implement `normalize_variant()` method (preserve raw variant data)</subtask>
+        <subtask>Add rate limiting (2 requests/second max using `time.sleep()`)</subtask>
+        <subtask>Add retry logic with exponential backoff (3 attempts: 1s, 2s, 4s delays)</subtask>
+        <subtask>Add structured logging for discovery progress</subtask>
+        <subtask>Handle empty product lists gracefully</subtask>
+        <subtask>Handle invalid JSON responses with `AdapterError` exception</subtask>
+        <subtask>Extract image `src` URLs from Shopify images array</subtask>
+        <subtask>Map Shopify product fields to Product dataclass fields</subtask>
+      </task>
+      <task id="3" description="Verify import and usage">
+        <subtask>Test import: `from src.adapters.shopify import ShopifyAdapter`</subtask>
+        <subtask>Verify import works without errors</subtask>
+        <subtask>Verify `ShopifyAdapter` can be instantiated</subtask>
+        <subtask>Verify `ShopifyAdapter` implements all abstract methods</subtask>
+      </task>
+      <task id="4" description="Testing">
+        <subtask>Create test file `tests/unit/test_shopify_adapter.py` (structure only, full tests in future story)</subtask>
+        <subtask>Test that `ShopifyAdapter` can be instantiated</subtask>
+        <subtask>Test that `ShopifyAdapter` implements all abstract methods</subtask>
+        <subtask>Test `get_product_html_url()` constructs correct URL format</subtask>
+        <subtask>Test `normalize_variant()` preserves variant data structure</subtask>
+        <subtask>Note: Full integration tests with mock HTTP responses deferred to future story</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given a Shopify roaster with `base_url` and `products_endpoint = "/products.json"`, when the Shopify adapter discovers products, then it: Makes HTTP GET request to `{base_url}/products.json`, Handles pagination automatically (Shopify limits to 250 products per page, uses `page` query parameter), Extracts all products from all pages until no more products returned, Parses JSON response and extracts: `id`, `title`, `handle`, `body_html`, `variants`, `images`, Maps Shopify `id` to `platform_product_id` (as string), Maps Shopify `title` to `name`, Maps Shopify `handle` to `handle`, Maps Shopify `body_html` to `description` (preserve HTML), Maps Shopify `variants` array to `variants` list (preserve raw variant data), Maps Shopify `images` array to `images` list (extract `src` URLs), Returns list of `Product` dataclass instances, Handles HTTP errors (404, 500, etc.) with retry logic (3 attempts, exponential backoff), Respects rate limits (2 requests/second max), Logs discovery progress (products found per page, total products)</criterion>
+    <criterion id="AC2">For products with >250 variants, all variants are included in the `variants` list</criterion>
+    <criterion id="AC3">Empty product lists return empty list (not error)</criterion>
+    <criterion id="AC4">Network timeouts retry up to 3 times with exponential backoff (1s, 2s, 4s delays)</criterion>
+    <criterion id="AC5">Invalid JSON responses log error and raise `AdapterError` exception</criterion>
+    <criterion id="AC6">The `ShopifyAdapter` class can be imported: `from src.adapters.shopify import ShopifyAdapter`</criterion>
+    <criterion id="AC7">The `ShopifyAdapter` implements all abstract methods from `BaseAdapter`: `discover_products(base_url: str, products_endpoint: str) -> List[Product]`, `get_product_html_url(product: Product, base_url: str) -> str`, `normalize_variant(variant_data: Dict) -> Dict`</criterion>
+    <criterion id="AC8">The `get_product_html_url()` method constructs URLs in format: `{base_url}/products/{handle}`</criterion>
+    <criterion id="AC9">The `normalize_variant()` method preserves Shopify variant data structure (no transformation in this story)</criterion>
+    <criterion id="AC10">Custom exception `AdapterError` is defined in `src/utils/errors.py` as subclass of `ScrapingError`</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>ICB Scraping System v4 - Epic Breakdown</title>
+        <section>Epic 1: Foundation - Project Setup & Platform Adapters, Story 1.3</section>
+        <snippet>Story 1.3 implements the Shopify adapter that discovers products from Shopify roasters via `/products.json` endpoint. Handles pagination (250 products per page), extracts product fields (id, title, handle, body_html, variants, images), maps to Product dataclass, handles HTTP errors with retry logic, respects rate limits (2 req/sec), and implements all abstract methods from BaseAdapter.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic Technical Specification: Foundation - Project Setup & Platform Adapters</title>
+        <section>Shopify Adapter, Data Models and Contracts, APIs and Interfaces</section>
+        <snippet>Defines Shopify adapter implementation requirements: Discover products from `/products.json` endpoint, handle pagination (250 per page using `page` query parameter), extract product fields (id, title, handle, body_html, variants, images), map to Product dataclass, handle HTTP errors with retry logic (3 attempts, exponential backoff: 1s, 2s, 4s), respect rate limits (2 requests/second max), implement abstract methods from BaseAdapter. Shopify API details: Endpoint `/products.json`, pagination via `?page=1`, `?page=2`, etc., maximum 250 products per page, rate limit 2 requests/second, product fields include `id`, `title`, `handle`, `body_html`, `variants`, `images`, image URLs extracted from `src` field in images array.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture</title>
+        <section>Adapter Pattern, Implementation Patterns, Error Handling, Logging Strategy</section>
+        <snippet>Establishes adapter pattern using Python's `abc` module. Shopify adapter implements `ShopifyAdapter(BaseAdapter)` following adapter pattern. Error handling uses custom exception hierarchy (`AdapterError` extends `ScrapingError`) for platform-specific errors. Rate limiting implemented using `time.sleep()` to respect Shopify's 2 requests/second limit. Retry logic uses exponential backoff pattern (1s, 2s, 4s delays) for transient network errors. Structured logging uses `get_logger()` from `src.utils.logging` with structured context fields. All methods must have type hints, return types explicitly declared.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document (PRD)</title>
+        <section>Epic 1: Foundation - Platform Adapters & Database Integration, User Story 1.1: Shopify Product Discovery</section>
+        <snippet>Establishes business context for Shopify product discovery, emphasizing automated product discovery from Shopify roasters via `/products.json` endpoint. System must handle pagination for roasters with >250 products, extract product ID, name, handle, description, variants, images, and map Shopify data structure to database schema. Eliminates manual product tracking, enabling automatic discovery of product additions and removals.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-1-project-setup-infrastructure.md</path>
+        <title>Story 1.1: Project Setup & Infrastructure</title>
+        <section>Dev Notes, Learnings</section>
+        <snippet>Establishes project structure with `src/adapters/` directory already created with `__init__.py` files. Provides structured JSON logging infrastructure at `src/utils/logging.py` using `get_logger()` function. Defines naming conventions: Classes `PascalCase`, methods `snake_case`, files `snake_case.py`. All code should include proper type hints using `typing` module. Package structure allows direct imports from `src.adapters.shopify`.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-2-base-adapter-interface.md</path>
+        <title>Story 1.2: Base Adapter Interface</title>
+        <section>Dev Notes, Learnings</section>
+        <snippet>Establishes `BaseAdapter` abstract base class available at `src/adapters/base.py` with abstract methods: `discover_products()`, `get_product_html_url()`, `normalize_variant()`. `Product` dataclass defined with fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`. All abstract methods have type hints - follow same pattern. Can import from `src.adapters.base` or `src.adapters` package.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>src/adapters/base.py</path>
+        <note>Base adapter interface and Product dataclass - ShopifyAdapter must inherit from BaseAdapter and implement all abstract methods. Product dataclass fields: platform_product_id (str), name (str), handle (str), description (str), variants (List[Dict]), images (List[str]), url (str). Abstract methods: discover_products(base_url: str, products_endpoint: str) -> List[Product], get_product_html_url(product: Product, base_url: str) -> str, normalize_variant(variant_data: Dict) -> Dict.</note>
+      </file>
+      <file>
+        <path>src/utils/logging.py</path>
+        <note>Structured JSON logging available - use `get_logger()` function for logging. Provides structured logging with context fields (roaster_id, product_count, page, etc.). Log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL.</note>
+      </file>
+      <file>
+        <path>src/adapters/__init__.py</path>
+        <note>Already exists from Story 1.1. Can export ShopifyAdapter for convenient imports after this story.</note>
+      </file>
+      <file>
+        <path>src/utils/__init__.py</path>
+        <note>Already exists from Story 1.1. Can export AdapterError and ScrapingError after this story.</note>
+      </file>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="requests" version=">=2.31.0">HTTP client for API calls (already in requirements.txt from Story 1.1)</package>
+        <package name="time" version="built-in">Rate limiting and retry delays (standard library)</package>
+        <package name="typing" version="built-in">Type hints module (standard library) - List, Dict, Optional</package>
+        <package name="json" version="built-in">JSON parsing (via requests library, standard library)</package>
+        <package name="logging" version="built-in">Logging module (standard library) - use get_logger from src.utils.logging</package>
+      </ecosystem>
+      <note>This story uses `requests` library already specified in project dependencies. No additional external dependencies required.</note>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Language Version</type>
+      <description>Python 3.11+ required for native async/await support (required for future stories, but not this one - using synchronous requests library)</description>
+    </constraint>
+    <constraint>
+      <type>Package Structure</type>
+      <description>All directories must have `__init__.py` files to be proper Python packages. Directory `src/adapters/` and `src/utils/` already exist from Story 1.1.</description>
+    </constraint>
+    <constraint>
+      <type>Abstract Base Class Implementation</type>
+      <description>Must implement all abstract methods from `BaseAdapter`: `discover_products()`, `get_product_html_url()`, `normalize_variant()`. Cannot skip any abstract methods.</description>
+    </constraint>
+    <constraint>
+      <type>Type Hints</type>
+      <description>All methods must include proper type hints using `typing` module. Return types must be explicitly declared. Method parameters must be typed.</description>
+    </constraint>
+    <constraint>
+      <type>Naming Conventions</type>
+      <description>Follow established patterns: Classes `PascalCase` (e.g., `ShopifyAdapter`), methods `snake_case` (e.g., `discover_products`), files `snake_case.py` (e.g., `shopify.py`)</description>
+    </constraint>
+    <constraint>
+      <type>Documentation</type>
+      <description>All methods must have docstrings explaining purpose, parameters, return types, and exceptions raised. Follow Python docstring conventions.</description>
+    </constraint>
+    <constraint>
+      <type>Rate Limiting</type>
+      <description>Must respect Shopify's rate limit of 2 requests/second maximum. Use `time.sleep(0.5)` between requests to ensure compliance. Apply delay after each HTTP request (except last request if pagination complete).</description>
+    </constraint>
+    <constraint>
+      <type>Retry Logic</type>
+      <description>Must implement retry logic with exponential backoff for HTTP errors and network timeouts: 3 attempts with delays of 1s, 2s, 4s. Catch `requests.exceptions.HTTPError`, `requests.exceptions.Timeout`, `requests.exceptions.ConnectionError`. Use `response.raise_for_status()` to raise HTTPError for bad status codes. Set timeout: `requests.get(url, timeout=5)` or `timeout=(connect_timeout, read_timeout)`.</description>
+    </constraint>
+    <constraint>
+      <type>Error Handling</type>
+      <description>Invalid JSON responses must log error and raise `AdapterError` exception (no retry). Use `response.json()` which raises `requests.exceptions.JSONDecodeError` for invalid JSON. Catch `requests.exceptions.JSONDecodeError` and wrap in `AdapterError`. Empty product lists return empty list (not an error). Check `len(response.json()) == 0` or `response.json() == []` for empty product lists.</description>
+    </constraint>
+    <constraint>
+      <type>Pagination</type>
+      <description>Shopify limits to 250 products per page. Use `page` query parameter (`?page=1`, `?page=2`, etc.). Pagination detection: When response has &lt;250 products or empty list, no more pages. Must fetch all pages until no more products returned.</description>
+    </constraint>
+    <constraint>
+      <type>Product Field Mapping</type>
+      <description>Map Shopify fields to Product dataclass: Shopify `id` (convert to string) → `platform_product_id`, Shopify `title` → `name`, Shopify `handle` → `handle`, Shopify `body_html` → `description` (preserve HTML), Shopify `variants` array → `variants` list (preserve raw variant data), Shopify `images` array → `images` list (extract `src` URLs from each image object).</description>
+    </constraint>
+    <constraint>
+      <type>URL Construction</type>
+      <description>Product HTML URL format: `{base_url}/products/{handle}`. Example: `https://example.com/products/ethiopian-coffee` where `handle` is `"ethiopian-coffee"`.</description>
+    </constraint>
+    <constraint>
+      <type>Variant Normalization</type>
+      <description>In this story, `normalize_variant()` should preserve raw Shopify variant data. No transformation needed - just return the variant dict as-is. Future stories will add normalization logic (weight conversion, grind mapping, price conversion).</description>
+    </constraint>
+    <constraint>
+      <type>Logging</type>
+      <description>Use structured logging: `logger.info("Products discovered", extra={"roaster_id": roaster_id, "product_count": len(products), "page": page_num})`. Log pagination progress: `logger.debug("Fetching page", extra={"page": page_num, "base_url": base_url})`. Log errors with context: `logger.error("HTTP error", extra={"status_code": response.status_code, "url": url, "attempt": attempt_num})`. Access response data: Use `response.status_code`, `response.url`, `response.headers` for error context.</description>
+    </constraint>
+    <constraint>
+      <type>Exception Hierarchy</type>
+      <description>Custom exception `AdapterError` must be defined in `src/utils/errors.py` as subclass of `ScrapingError`. Exception hierarchy: `ScrapingError` (base) → `AdapterError` (platform-specific errors). Add docstrings explaining exception hierarchy.</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>BaseAdapter</name>
+      <description>Abstract base class defining the interface contract for all platform adapters. ShopifyAdapter must inherit from BaseAdapter and implement all abstract methods.</description>
+      <methods>
+        <method>
+          <name>discover_products</name>
+          <signature>discover_products(base_url: str, products_endpoint: str) -> List[Product]</signature>
+          <description>Abstract method that discovers all products from platform API. Returns list of Product dataclass instances. Must handle pagination in implementation. For Shopify: Fetch `/products.json?page=1`, handle pagination (250 per page), extract all products from all pages until no more products returned.</description>
+        </method>
+        <method>
+          <name>get_product_html_url</name>
+          <signature>get_product_html_url(product: Product, base_url: str) -> str</signature>
+          <description>Abstract method that constructs the product page URL from Product dataclass and base URL. Returns full URL string. For Shopify: Format `{base_url}/products/{handle}`.</description>
+        </method>
+        <method>
+          <name>normalize_variant</name>
+          <signature>normalize_variant(variant_data: Dict) -> Dict</signature>
+          <description>Abstract method that normalizes platform-specific variant data to common format. Takes platform-specific variant dictionary, returns normalized variant dictionary. For this story: Preserve raw Shopify variant data (no transformation).</description>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>Product</name>
+      <description>Dataclass representing a product discovered from platform API. Used as return type for `discover_products()` and input for `get_product_html_url()`.</description>
+      <fields>
+        <field>
+          <name>platform_product_id</name>
+          <type>str</type>
+          <description>Platform-specific product ID (as string) - mapped from Shopify `id`</description>
+        </field>
+        <field>
+          <name>name</name>
+          <type>str</type>
+          <description>Product name - mapped from Shopify `title`</description>
+        </field>
+        <field>
+          <name>handle</name>
+          <type>str</type>
+          <description>URL slug/handle - mapped from Shopify `handle`</description>
+        </field>
+        <field>
+          <name>description</name>
+          <type>str</type>
+          <description>Product description (HTML preserved) - mapped from Shopify `body_html`</description>
+        </field>
+        <field>
+          <name>variants</name>
+          <type>List[Dict]</type>
+          <description>Raw variant data from platform (list of dictionaries) - mapped from Shopify `variants` array</description>
+        </field>
+        <field>
+          <name>images</name>
+          <type>List[str]</type>
+          <description>Image URLs (list of strings) - mapped from Shopify `images` array (extract `src` URLs)</description>
+        </field>
+        <field>
+          <name>url</name>
+          <type>str</type>
+          <description>Product page URL - constructed via `get_product_html_url()`</description>
+        </field>
+      </fields>
+    </interface>
+    <note>ShopifyAdapter must implement BaseAdapter interface. Product dataclass already defined in `src/adapters/base.py` from Story 1.2.</note>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework (will be added in future stories, but structure should support it). Unit tests in `tests/unit/` directory test individual functions and classes. Follow existing test patterns when available. For this story, create test file structure - basic tests for adapter instantiation, method signatures, URL construction, variant normalization. Full integration tests with mock HTTP responses deferred to future story.
+    </standards>
+    <locations>
+      <location>tests/unit/test_shopify_adapter.py</location>
+    </locations>
+    <ideas>
+      <idea ac="AC6">Test import: `from src.adapters.shopify import ShopifyAdapter` works without errors</idea>
+      <idea ac="AC6">Verify `ShopifyAdapter` can be imported</idea>
+      <idea ac="AC7">Test that `ShopifyAdapter` can be instantiated</idea>
+      <idea ac="AC7">Test that `ShopifyAdapter` implements all abstract methods from `BaseAdapter`</idea>
+      <idea ac="AC7">Verify `ShopifyAdapter` has method `discover_products(base_url: str, products_endpoint: str) -> List[Product]`</idea>
+      <idea ac="AC7">Verify `ShopifyAdapter` has method `get_product_html_url(product: Product, base_url: str) -> str`</idea>
+      <idea ac="AC7">Verify `ShopifyAdapter` has method `normalize_variant(variant_data: Dict) -> Dict`</idea>
+      <idea ac="AC8">Test `get_product_html_url()` constructs correct URL format: `{base_url}/products/{handle}`</idea>
+      <idea ac="AC8">Test `get_product_html_url()` with example: `base_url="https://example.com"`, `handle="ethiopian-coffee"` → `"https://example.com/products/ethiopian-coffee"`</idea>
+      <idea ac="AC9">Test `normalize_variant()` preserves variant data structure (returns dict as-is)</idea>
+      <idea ac="AC9">Test `normalize_variant()` with sample Shopify variant dict, verify returned dict matches input</idea>
+      <idea ac="AC10">Test that `AdapterError` can be imported: `from src.utils.errors import AdapterError`</idea>
+      <idea ac="AC10">Test that `AdapterError` is subclass of `ScrapingError`</idea>
+      <idea ac="AC10">Test that `AdapterError` can be raised and caught</idea>
+      <idea ac="AC1">Note: Full integration tests with mock HTTP responses, pagination, error handling deferred to future story</idea>
+      <idea ac="AC2">Note: Testing products with >250 variants deferred to future story</idea>
+      <idea ac="AC3">Note: Testing empty product lists deferred to future story</idea>
+      <idea ac="AC4">Note: Testing network timeout retry logic deferred to future story</idea>
+      <idea ac="AC5">Note: Testing invalid JSON response handling deferred to future story</idea>
+    </ideas>
+  </tests>
+
+  <prerequisites>
+    <prerequisite>
+      <story>1-1-project-setup-infrastructure</story>
+      <status>review</status>
+      <description>Story 1.1 must be complete - provides project structure including `src/adapters/` and `src/utils/` directories with `__init__.py` files, logging infrastructure at `src/utils/logging.py`, and establishes naming conventions and code quality standards.</description>
+    </prerequisite>
+    <prerequisite>
+      <story>1-2-base-adapter-interface</story>
+      <status>review</status>
+      <description>Story 1.2 must be complete - provides `BaseAdapter` abstract base class and `Product` dataclass at `src/adapters/base.py` that ShopifyAdapter must implement.</description>
+    </prerequisite>
+  </prerequisites>
+
+  <learnings>
+    <learning>
+      <fromStory>1-1-project-setup-infrastructure</fromStory>
+      <content>Project structure already created with `src/adapters/` and `src/utils/` directories and `__init__.py` files. Structured JSON logging available at `src/utils/logging.py` using `get_logger()` function. Naming conventions established: Classes `PascalCase`, methods `snake_case`, files `snake_case.py`. All code should include proper type hints using `typing` module. Package structure allows direct imports from `src.adapters.shopify`.</content>
+    </learning>
+    <learning>
+      <fromStory>1-2-base-adapter-interface</fromStory>
+      <content>Base adapter interface `BaseAdapter` available at `src/adapters/base.py` with abstract methods: `discover_products()`, `get_product_html_url()`, `normalize_variant()`. `Product` dataclass defined with fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`. All abstract methods have type hints - follow same pattern. Can import from `src.adapters.base` or `src.adapters` package.</content>
+    </learning>
+  </learnings>
+</story-context>
+

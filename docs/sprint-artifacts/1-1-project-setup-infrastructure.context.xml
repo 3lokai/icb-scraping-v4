@@ -1,0 +1,175 @@
+<story-context id="1-1-project-setup-infrastructure" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>1</storyId>
+    <title>Project Setup & Infrastructure</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-1-project-setup-infrastructure.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>a properly structured Python project with dependencies and configuration</iWant>
+    <soThat>all subsequent development can proceed efficiently</soThat>
+    <tasks>
+      <task id="1" description="Create project directory structure">
+        <subtask>Create `src/` directory with all subdirectories: `adapters/`, `extractors/`, `scrapers/`, `database/`, `scheduler/`, `orchestrator/`, `notifications/`, `utils/`</subtask>
+        <subtask>Create `dashboard/` directory with `pages/` and `components/` subdirectories</subtask>
+        <subtask>Create `storage/artifacts/` directory for HTML storage</subtask>
+        <subtask>Create `config/` directory</subtask>
+        <subtask>Create `tests/` directory with `unit/`, `integration/`, and `fixtures/` subdirectories</subtask>
+        <subtask>Create `scripts/` directory for utility scripts</subtask>
+        <subtask>Create all required `__init__.py` files in each package directory</subtask>
+      </task>
+      <task id="2" description="Create configuration files">
+        <subtask>Create `requirements.txt` with all core dependencies and version constraints</subtask>
+        <subtask>Create `pyproject.toml` with Python 3.11+ configuration</subtask>
+        <subtask>Create `.gitignore` excluding venv, `.env`, `__pycache__`, `*.pyc`, `storage/artifacts/*`</subtask>
+        <subtask>Create `.env.example` template with required and optional environment variables</subtask>
+        <subtask>Create `config/config.yaml` (basic structure, can be minimal for now)</subtask>
+      </task>
+      <task id="3" description="Create documentation">
+        <subtask>Create `README.md` with project setup instructions</subtask>
+        <subtask>Include virtual environment creation steps</subtask>
+        <subtask>Include dependency installation steps</subtask>
+        <subtask>Include Crawl4ai setup steps</subtask>
+        <subtask>Include environment variable configuration instructions</subtask>
+      </task>
+      <task id="4" description="Set up logging infrastructure">
+        <subtask>Create `src/utils/logging.py` module</subtask>
+        <subtask>Configure structured JSON format logging</subtask>
+        <subtask>Set up log levels (INFO, WARNING, ERROR)</subtask>
+        <subtask>Include context fields (roaster_id, product_id, run_id) in log structure</subtask>
+      </task>
+      <task id="5" description="Verify setup">
+        <subtask>Test virtual environment creation with Python 3.11+</subtask>
+        <subtask>Test dependency installation from `requirements.txt`</subtask>
+        <subtask>Test Crawl4ai browser dependency installation via `crawl4ai-setup`</subtask>
+        <subtask>Verify all directories and files are created correctly</subtask>
+        <subtask>Verify package imports work (test importing empty packages)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given a greenfield project directory, when I initialize the project, then the following structure is created: `src/` directory with subdirectories, `dashboard/` directory, `storage/artifacts/` directory, `config/` directory, `tests/` directory, `scripts/` directory, `requirements.txt`, `pyproject.toml`, `.gitignore`, `README.md`</criterion>
+    <criterion id="AC2">Virtual environment can be created with `python3.11 -m venv venv`</criterion>
+    <criterion id="AC3">Dependencies install successfully with `pip install -r requirements.txt`</criterion>
+    <criterion id="AC4">Crawl4ai browser dependencies install via `crawl4ai-setup`</criterion>
+    <criterion id="AC5">Environment variables template (`.env.example`) includes: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEEPSEEK_API_KEY`, `SLACK_WEBHOOK_URL` (optional), `LOG_LEVEL` (optional)</criterion>
+    <criterion id="AC6">All `__init__.py` files are created for proper package structure in all subdirectories</criterion>
+    <criterion id="AC7">Logging is configured in `src/utils/logging.py` with structured JSON format</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>ICB Scraping System v4 - Epic Breakdown</title>
+        <section>Epic 1: Foundation - Project Setup & Platform Adapters, Story 1.1</section>
+        <snippet>Story 1.1 establishes the project foundation with proper directory structure, dependencies, and configuration. Includes acceptance criteria for project structure, virtual environment setup, dependency installation, and logging configuration.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic Technical Specification: Foundation - Project Setup & Platform Adapters</title>
+        <section>Project Structure, System Architecture Alignment</section>
+        <snippet>Defines the complete project structure with all required directories (`src/`, `dashboard/`, `tests/`, `config/`, `scripts/`), module organization, and Python 3.11+ requirements. Specifies structured JSON logging configuration.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture</title>
+        <section>Project Structure, Project Initialization, Technology Stack Details</section>
+        <snippet>Provides complete project structure diagram, Python 3.11+ initialization steps, dependency installation instructions, and Crawl4ai setup requirements. Defines modular, layered architecture pattern with clear separation of concerns.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document (PRD)</title>
+        <section>Product Vision & Goals, Problem Statement</section>
+        <snippet>Establishes the business context for the scraping system, emphasizing automated data collection, scalability to 120-150 roasters, and operational excellence through proper infrastructure setup.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <!-- Greenfield project - no existing code artifacts yet -->
+      <note>This is a greenfield project. No existing code artifacts to reference. Story establishes the foundation for all subsequent development.</note>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version=">=2.0.0">Supabase Python client for database operations</package>
+        <package name="crawl4ai" version=">=0.7.0">LLM-friendly crawler for HTML fetching (requires `crawl4ai-setup` post-install)</package>
+        <package name="apscheduler" version=">=3.10.0">Task scheduling for automated runs</package>
+        <package name="streamlit" version=">=1.39.0">Dashboard framework</package>
+        <package name="requests" version=">=2.32.0">HTTP client for API calls</package>
+        <package name="beautifulsoup4" version=">=4.12.0">HTML parsing utilities</package>
+        <package name="python-dotenv" version=">=1.0.0">Environment variable management</package>
+        <package name="pyyaml" version=">=6.0.0">YAML configuration parsing</package>
+        <package name="pydantic" version=">=2.10.0">Runtime validation for data structures</package>
+        <package name="imagekitio" version=">=2.0.0">ImageKit CDN integration (future epic)</package>
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Language Version</type>
+      <description>Python 3.11+ required for native async/await support (required for Crawl4ai and async operations)</description>
+    </constraint>
+    <constraint>
+      <type>Package Structure</type>
+      <description>All directories must have `__init__.py` files to be proper Python packages</description>
+    </constraint>
+    <constraint>
+      <type>Configuration Management</type>
+      <description>Use `python-dotenv` for environment variables and `pyyaml` for YAML config files</description>
+    </constraint>
+    <constraint>
+      <type>Logging</type>
+      <description>Structured JSON logging enables better log aggregation and analysis in production. Must include context fields: roaster_id, product_id, run_id</description>
+    </constraint>
+    <constraint>
+      <type>Project Structure</type>
+      <description>Follow the modular, layered architecture pattern defined in Architecture document. Directories: snake_case, Python modules: snake_case.py, Python classes: PascalCase, Python functions: snake_case</description>
+    </constraint>
+    <constraint>
+      <type>Git Ignore</type>
+      <description>Must exclude: venv, `.env`, `__pycache__`, `*.pyc`, `storage/artifacts/*`</description>
+    </constraint>
+    <constraint>
+      <type>Post-Installation</type>
+      <description>Crawl4ai requires browser dependencies installed via `crawl4ai-setup` command after pip install</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <!-- No existing interfaces - greenfield project -->
+    <note>No existing interfaces to reuse. Story establishes foundation for future interfaces.</note>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework (will be added in future stories, but structure should support it). Unit tests in `tests/unit/` directory test individual functions and classes. Integration tests in `tests/integration/` directory test component interactions. Mock data and test fixtures in `tests/fixtures/`. Follow existing test patterns when available.
+    </standards>
+    <locations>
+      <location>tests/unit/</location>
+      <location>tests/integration/</location>
+      <location>tests/fixtures/</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Verify all required directories exist and have correct structure</idea>
+      <idea ac="AC1">Verify all `__init__.py` files are created in package directories</idea>
+      <idea ac="AC1">Verify `requirements.txt` contains all required dependencies with correct version constraints</idea>
+      <idea ac="AC1">Verify `pyproject.toml` specifies Python 3.11+ requirement</idea>
+      <idea ac="AC1">Verify `.gitignore` excludes correct patterns</idea>
+      <idea ac="AC2">Test virtual environment creation with Python 3.11+</idea>
+      <idea ac="AC3">Test dependency installation from `requirements.txt` succeeds</idea>
+      <idea ac="AC4">Test Crawl4ai browser dependency installation via `crawl4ai-setup`</idea>
+      <idea ac="AC5">Verify `.env.example` contains all required and optional environment variables</idea>
+      <idea ac="AC6">Verify all package directories have `__init__.py` files</idea>
+      <idea ac="AC7">Test logging configuration loads correctly and produces structured JSON output</idea>
+      <idea ac="AC7">Test log levels (INFO, WARNING, ERROR) work correctly</idea>
+      <idea ac="AC7">Test context fields (roaster_id, product_id, run_id) are included in log structure</idea>
+    </ideas>
+  </tests>
+</story-context>
+

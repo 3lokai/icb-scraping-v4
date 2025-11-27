@@ -1,0 +1,266 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>4</storyId>
+    <title>Error Tracking Page</title>
+    <status>done</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-4-error-tracking-page.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>to view error logs with details</iWant>
+    <soThat>I can fix issues quickly</soThat>
+    <tasks>
+      - Task 1: Implement error data fetching (AC: #2, #10)
+      - Task 2: Implement error parsing and formatting (AC: #2, #3)
+      - Task 3: Implement filter bar for errors page (AC: #1, #7)
+      - Task 4: Implement error log table display (AC: #2, #11)
+      - Task 5: Implement expandable error details (AC: #3)
+      - Task 6: Implement error grouping (AC: #4)
+      - Task 7: Implement pagination (AC: #5)
+      - Task 8: Implement export functionality (AC: #6)
+      - Task 9: Implement retry functionality (AC: #12)
+      - Task 10: Implement mark as resolved functionality (AC: #13)
+      - Task 11: Implement loading states (AC: #8)
+      - Task 12: Implement empty states (AC: #9)
+      - Task 13: Implement responsive design (AC: #11)
+      - Task 14: Test and verify errors page (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Errors page displays filter bar (using FilterBar component, UX Spec section 5.4) with Error Level (multi-select: Critical, Error, Warning with color-coded badges), Date Range (date picker, default: Last 7 days, st.date_input with range selection), Roaster (searchable dropdown, filters as you type, debounced 300ms, UX Spec section 9.1), Error Type (multi-select: API, Parse, Validation, Database, Network, Timeout, etc.), Group by (dropdown: None, Type, Roaster - affects table grouping), Apply/Reset buttons on right, active filters show count badge, horizontal layout, wraps on mobile (UX Spec section 7.2).
+
+    AC2: Errors page displays error log table with columns (Time relative "2h ago", Roaster link to roaster page, Error Type badge with color, Message truncated to 100 chars expandable, Actions View Details Retry), error type badges (API blue #1E88E5, Parse amber #FB8C00, Validation red #E53935, Database dark red #C62828, Network orange, Timeout red), table styling (header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal), sortable columns (click header to sort), data fetched from scrape_artifacts table where validation_status = 'invalid' OR validation_errors IS NOT NULL, parse validation_errors JSON field to display structured error data, sorting by time (newest first) by default.
+
+    AC3: Errors page supports expandable error details (using ExpandableTableRow component, UX Spec section 5.3) with chevron icon (▶ collapsed, ▼ expanded), smooth animation, expanded section (light gray background #F5F5F5, 24px padding, indented content), details include (full error message human-readable not raw exceptions UX Spec section 4.4, context what was happening when error occurred from validation_errors.context, traceback collapsible section Show/Hide button monospace font font-family: 'Courier New' monospace, related entities Run ID link to runs page Product ID link to roasters page Artifact ID, actions "View Run" button "View Product" button "Retry" button calls trigger_manual_run() "Mark Resolved" button updates error status), error message formatting convert technical exceptions to human-readable messages.
+
+    AC4: Errors page supports error grouping (optional view) with Group by Type (errors grouped by error type with counts e.g. "API Errors (15)" "Validation Errors (8)"), Group by Roaster (errors grouped by roaster with counts e.g. "Blue Bottle Coffee (12)" "Stumptown (6)"), collapsible groups with expand/collapse all toggle, group headers show error count and color-coded badge, groups sorted by error count (descending).
+
+    AC5: Errors page implements pagination with 50 items per page (UX Spec section 9.1), uses st.pagination or manual with session state, stores page number in st.session_state, pagination works with grouping (groups count as items).
+
+    AC6: Errors page provides export functionality with "Export CSV" button (top right) for filtered results, exports all filtered errors with all columns, CSV includes error details (Time, Roaster, Error Type, Message, Context, Traceback, Run ID, Product ID).
+
+    AC7: Errors page filters persist in session state and URL with filters stored in st.session_state (UX Spec section 10.1), filters persisted in URL query parameters (shareable URLs), filters restore on page reload.
+
+    AC8: Errors page handles loading states with skeleton table during data fetch (UX Spec section 6.1), loading spinner during filter application.
+
+    AC9: Errors page handles empty states with "No errors found" message with filters hint (UX Spec section 6.3), "Clear Filters" button in empty state, graceful handling when no errors exist.
+
+    AC10: Errors page meets performance requirements with page loads quickly (<3 seconds, UX Spec section 11.2), handles large error logs efficiently (pagination, grouping, lazy loading), caching (cache filter options, stale-while-revalidate for error data with @st.cache_data(ttl=60), UX Spec section 9.2).
+
+    AC11: Errors page is responsive with horizontal scroll on mobile, card layout alternative (UX Spec section 7.2), table adapts to screen size, filter bar wraps on mobile.
+
+    AC12: Errors page retry functionality works with "Retry" button calls trigger_manual_run(roaster_id) from Epic 5 Story 5.4, shows loading spinner on retry button during execution, displays success/error toast notification after retry, retry only available for transient errors (API, Network, Timeout).
+
+    AC13: Errors page mark as resolved functionality works with "Mark Resolved" button updates error status in database, updates scrape_artifacts.validation_status to 'resolved' or adds resolved flag, resolved errors can be filtered out (optional filter: "Show Resolved"), displays success toast notification after marking resolved.
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification</title>
+        <section>Errors Page Design, Component Library Design, Database Integration, Performance Considerations, Error Handling</section>
+        <snippet>Epic 6 builds a Streamlit-based monitoring and operations dashboard. The Errors Page displays error log table with filters (level, date, roaster, type), expandable error details, grouping options, retry functionality. Data is fetched from scrape_artifacts table where validation_status = 'invalid' OR validation_errors IS NOT NULL. Parse validation_errors JSON field (array of error objects) to extract structured error data: error_type, message, context, traceback, run_id, product_id, artifact_id. Error parsing: Parse validation_errors JSON array from scrape_artifacts table, extract error fields, convert technical exceptions to human-readable messages, format error types (API, Parse, Validation, Database, Network, Timeout), format error levels (Critical, Error, Warning). Retry functionality: Call trigger_manual_run(roaster_id) from src/orchestrator/run_manager.py (Epic 5, Story 5.4). Mark as resolved: Update scrape_artifacts.validation_status to 'resolved' or add resolved flag in validation_errors JSON.</snippet>
+      </doc>
+      <doc>
+        <path>docs/ux-design-specification.md</path>
+        <title>UX Design Specification</title>
+        <section>4.4 Errors Page, 5.3 Expandable Row, 5.4 Filter Bar, 6.1 Loading States, 6.3 Empty States, 7.2 Responsive Design, 9.1 Performance, 9.2 Caching, 10.1 Streamlit Considerations, 11.2 Performance</section>
+        <snippet>Errors page provides detailed view of all errors with filters and grouping. FilterBar component provides consistent filtering interface with horizontal layout, multiple filter types (select, multiselect, date, search, slider), Apply/Reset buttons, active filter count badge. ExpandableTableRow component shows details inline without navigation with chevron icon (▶ collapsed, ▼ expanded), smooth animation, expanded section (light gray background #F5F5F5, 24px padding, indented content). Error display: Human-readable messages (not raw exceptions), context (what was happening when error occurred), traceback (collapsible section with Show/Hide button, monospace font). Error type badges: API (blue #1E88E5), Parse (amber #FB8C00), Validation (red #E53935), Database (dark red #C62828), Network (orange), Timeout (red). Table styling: Header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal. Responsive design: Mobile <768px shows horizontal scroll or card layout, tablet/desktop shows full table. Performance: Page load target <3 seconds, caching with @st.cache_data(ttl=60) for error data (shorter TTL than runs for real-time error tracking), pagination 50 items per page.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 6: Monitoring & Operations Dashboard, Story 6.4: Error Tracking Page</section>
+        <snippet>Epic 6 provides operational visibility and control over the scraping system. Story 6.4 implements the error tracking page with error log table, expandable error details, error grouping, retry functionality, mark as resolved functionality. The page displays errors from scrape_artifacts table where validation_status = 'invalid' OR validation_errors IS NOT NULL. Parse validation_errors JSON field to extract: error_type, message, context, traceback, run_id, product_id. Filters include error level (Critical, Error, Warning), date range (default: Last 7 days), roaster (searchable), error type (API, Parse, Validation, Database, Network, Timeout), group by (None, Type, Roaster). Retry functionality: Call trigger_manual_run() from Epic 5 with same roaster. Mark as resolved: Update scrape_artifacts.validation_status to 'resolved' or add resolved flag.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-3-run-history-page.md</path>
+        <title>Story 6.3: Run History Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.3 established patterns for querying scrape_runs table with joins to product_sources and roasters tables. FilterBar component enhanced with date range selection (tuple of dates), multi-select support, searchable dropdown with debouncing - reuse same patterns for errors page. ExpandableTableRow component enhanced with styling (light gray background #F5F5F5, 24px padding, chevron animation) - reuse for error details. Supabase query patterns: Established patterns for querying scrape_runs table with joins - use same pattern for scrape_artifacts table. Statistics extraction: Statistics stored in stats_json field (JSON structure) - similar pattern for validation_errors JSON field parsing. Session state patterns: Use st.session_state for filters and pagination - same pattern applies to errors page. Caching patterns: Use @st.cache_data(ttl=300) for runs data (5-minute TTL) - use shorter TTL (60s) for error data for real-time error tracking. Loading states: Skeleton table component available in tables.py - reuse for errors page. Empty states: Pattern established for empty states with clear filters button - reuse for errors page. Responsive design: CSS already includes responsive breakpoints - same breakpoints apply to errors page. Filter persistence: Filters stored in st.session_state and URL query parameters - same pattern for errors page. Pagination: Pagination implemented with 50 items per page, stored in session state - same pattern for errors page. CSV export: CSV export functionality implemented with st.download_button - reuse for errors page. Database schema notes: scrape_artifacts table uses validation_errors JSON field (array of error objects), validation_status enum: 'valid', 'invalid', 'warning', join scrape_artifacts → product_sources → roasters for roaster names. Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets, use st.expander for collapsible sections (traceback).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-2-dashboard-overview-page.md</path>
+        <title>Story 6.2: Dashboard Overview Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.2 established patterns for querying scrape_artifacts table (errors today count). Supabase query patterns: Established patterns for querying scrape_artifacts table - use same pattern for error log queries. StatusBadge component: StatusBadge component available with color coding - use for error type display. Error count query: Errors today count from scrape_artifacts table: SELECT COUNT(*) FROM scrape_artifacts WHERE validation_status = 'invalid' AND DATE(created_at) = CURRENT_DATE.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-1-streamlit-app-structure.md</path>
+        <title>Story 6.1: Streamlit App Structure</title>
+        <section>Implementation Notes, Component Library, Design System</section>
+        <snippet>Dashboard app structure already created with dashboard/pages/errors.py as placeholder. FilterBar component exists in dashboard/components/filter_bar.py with full implementation. ExpandableTableRow and StatusBadge components exist. Design system CSS already loaded in main app with color palette, typography, spacing, responsive breakpoints. Streamlit patterns: st.session_state for state, @st.cache_data for caching, query parameters for filters (UX Spec section 10.1). Error handling pattern: Error boundary wrapper function available in main app - wrap page functions in try/except blocks.</snippet>
+      </doc>
+      <doc>
+        <path>docs/db/tables.md</path>
+        <title>Database Schema Documentation</title>
+        <section>scrape_artifacts table schema, validation_errors field structure</section>
+        <snippet>scrape_artifacts table stores scraping artifacts and validation results. Key fields: id (UUID primary key), scrape_run_id (UUID foreign key to scrape_runs.id), url (string), http_status (number), body_len (number), saved_html_path (string), artifact_data (JSON raw artifact JSON data), validation_status (string enum: valid, invalid, pending_review, warning), validation_errors (JSON array with detailed validation error information blocking issues), validation_warnings (JSON array with validation warnings data quality issues non-blocking), created_at (string NOT NULL used for 1-month retention cleanup), processed_at (string). validation_errors JSON structure: Array of error objects with fields: error_type (API, Parse, Validation, Database, Network, Timeout), message (string), context (string what was happening when error occurred), traceback (string), timestamp (ISO format), run_id (UUID), product_id (UUID). Indexes: idx_scrape_artifacts_created_at (index on created_at for retention cleanup queries), idx_scrape_artifacts_status (partial index on validation_status WHERE status IN ('invalid', 'warning')), idx_scrape_artifacts_run_id (partial index on scrape_run_id WHERE scrape_run_id IS NOT NULL).</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/5-4-manual-run-trigger.md</path>
+        <title>Story 5.4: Manual Run Trigger</title>
+        <section>Implementation Notes, Function Signature, Error Handling</section>
+        <snippet>Story 5.4 implements trigger_manual_run() function for manually triggering scraping runs. Function signature: async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str. Location: src/orchestrator/run_manager.py. Function flow: Validate roaster_id input (not None or empty), query product_sources table for roaster_id to get source_id, validate source_id exists (raises ValueError if not found), start run via start_scrape_run(source_id) to get run_id, create orchestrator task with asyncio.create_task() for fire-and-forget execution, return run_id immediately (before orchestrator execution completes), log manual trigger with structured JSON logging. Error handling: Missing roaster_id: Logs error, raises ValueError. Missing source_id (roaster not found): Logs error, raises ValueError. Orchestrator call failure: Logs error, returns run_id anyway (run record created, status will be "fail"). Database errors: Logs error, raises DatabaseError. Async execution: Uses asyncio.create_task() for fire-and-forget execution, doesn't await orchestrator call (returns immediately), run executes in background via asyncio.create_task(), run status visible in dashboard (Epic 6).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/pages/runs.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_runs, format_duration, format_datetime, render_run_details</symbol>
+        <lines>1-754</lines>
+        <reason>Reference implementation for filter bar, pagination, expandable rows, CSV export, filter persistence patterns. Shows how to query Supabase with joins, use @st.cache_data for caching, implement filter persistence with session state and URL parameters, format timestamps and durations, implement expandable row details with styling.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/filter_bar.py</path>
+        <kind>component</kind>
+        <symbol>FilterBar</symbol>
+        <lines>1-159</lines>
+        <reason>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider), Apply/Reset buttons, active filter count badge. Enhanced in Story 6.3 with date range selection (tuple of dates). Reuse for errors page with error-specific filters (error level, error type, group by).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow, render_skeleton_table</symbol>
+        <lines>1-85</lines>
+        <reason>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced in Story 6.3 with styling (light gray background #F5F5F5, 24px padding). render_skeleton_table utility for loading states. Reuse for error details with error-specific content (error message, context, traceback, related entities, action buttons).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-70</lines>
+        <reason>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for error type display with color coding (API blue, Parse amber, Validation red, Database dark red, Network orange, Timeout red).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/overview.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_errors_today_count, trigger_manual_run_sync</symbol>
+        <lines>100-117, 344-375</lines>
+        <reason>fetch_errors_today_count shows pattern for querying scrape_artifacts table with validation_status = 'invalid' filter. trigger_manual_run_sync shows wrapper pattern for calling async trigger_manual_run() function from Streamlit (synchronous wrapper using asyncio.run or ThreadPoolExecutor). Reuse trigger_manual_run_sync pattern for retry functionality.</reason>
+      </artifact>
+      <artifact>
+        <path>src/orchestrator/run_manager.py</path>
+        <kind>service</kind>
+        <symbol>trigger_manual_run</symbol>
+        <lines>1808-2004</lines>
+        <reason>trigger_manual_run() function for manually triggering scraping runs. Function signature: async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str. Returns run_id immediately (before orchestrator execution completes). Uses asyncio.create_task() for fire-and-forget execution. Error handling: Validates roaster_id, queries product_sources table for source_id, handles missing roaster/source gracefully. Call this function for retry functionality in errors page.</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>service</kind>
+        <symbol>get_client</symbol>
+        <lines>1-50</lines>
+        <reason>Supabase client singleton get_client() function. Use for all database queries to scrape_artifacts table. Import pattern: from src.database.supabase_client import get_client. Client provides table() method for querying: client.table("scrape_artifacts").select(...).eq(...).execute().</reason>
+      </artifact>
+      <artifact>
+        <path>src/utils/logging.py</path>
+        <kind>utility</kind>
+        <symbol>get_logger</symbol>
+        <lines>1-50</lines>
+        <reason>Structured logging utility get_logger() function. Use for page-level error logging. Import pattern: from src.utils.logging import get_logger. Logger provides error(), info(), warning() methods with structured JSON logging format: timestamp, level, module, message, context.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/styles/main.css</path>
+        <kind>stylesheet</kind>
+        <symbol>expandable-details-container, status-badge, skeleton</symbol>
+        <lines>1-458</lines>
+        <reason>Design system CSS with color palette, typography, spacing, responsive breakpoints, accessibility features. Includes expandable-details-container styling (light gray background #F5F5F5, 24px padding), status-badge styling with color variants (success, warning, error, info, neutral), skeleton loading state styling. Responsive breakpoints: Mobile <768px, Tablet 768-1024px, Desktop >1024px.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Dashboard framework for building UI. Provides st.session_state for state management, @st.cache_data for caching, st.pagination for pagination, st.download_button for CSV export, st.expander for collapsible sections, st.date_input for date range selection, st.multiselect for multi-select filters, st.selectbox for single select filters.</package>
+        <package name="supabase" version=">=2.0.0">Supabase client for database queries. Provides table() method for querying scrape_artifacts table with filters, joins, sorting. Use get_client() from src.database.supabase_client to get singleton client instance.</package>
+        <package name="pandas" version=">=2.0.0">Data manipulation library for CSV export. Use pd.DataFrame for creating CSV data, convert to CSV string with to_csv() method for st.download_button.</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Error data fetching: Query scrape_artifacts table where validation_status = 'invalid' OR validation_errors IS NOT NULL. Join with product_sources and roasters tables for roaster names. Parse validation_errors JSON field (array of error objects) to extract structured error data. Use @st.cache_data(ttl=60) for error data caching (shorter TTL than runs for real-time error tracking).</constraint>
+    <constraint>Error parsing: Parse validation_errors JSON array from scrape_artifacts table. Extract error fields: error_type, message, context, traceback, run_id, product_id, artifact_id. Convert technical exceptions to human-readable messages (e.g., "API request failed" instead of raw exception text). Format error types: Map technical error types to display names (API, Parse, Validation, Database, Network, Timeout). Format error levels: Map error severity to levels (Critical, Error, Warning).</constraint>
+    <constraint>FilterBar component: Use existing FilterBar component from dashboard/components/filter_bar.py (enhanced in Story 6.3). Support error-specific filters: error level (multi-select: Critical, Error, Warning), date range (default: Last 7 days), roaster (searchable dropdown, debounced 300ms), error type (multi-select: API, Parse, Validation, Database, Network, Timeout), group by (dropdown: None, Type, Roaster). Store filters in st.session_state, persist in URL query parameters for shareable URLs.</constraint>
+    <constraint>ExpandableTableRow component: Use existing component from dashboard/components/tables.py (enhanced in Story 6.3). Display error details: full error message (human-readable), context (what was happening when error occurred), traceback (collapsible section with Show/Hide button, monospace font), related entities (Run ID link, Product ID link, Artifact ID), action buttons ("View Run", "View Product", "Retry", "Mark Resolved").</constraint>
+    <constraint>StatusBadge component: Use existing component for error type display with color coding. Error type badges: API (blue #1E88E5), Parse (amber #FB8C00), Validation (red #E53935), Database (dark red #C62828), Network (orange), Timeout (red).</constraint>
+    <constraint>Error grouping: Group errors in Python before rendering. Use st.expander or custom collapsible component for groups. Group by Type: Errors grouped by error type with counts (e.g., "API Errors (15)", "Validation Errors (8)"). Group by Roaster: Errors grouped by roaster with counts (e.g., "Blue Bottle Coffee (12)", "Stumptown (6)"). Collapsible groups with expand/collapse all toggle. Group headers show error count and color-coded badge. Groups sorted by error count (descending). Pagination works with grouping (groups count as items).</constraint>
+    <constraint>Retry functionality: Call trigger_manual_run(roaster_id) from src/orchestrator/run_manager.py (Epic 5, Story 5.4). Use trigger_manual_run_sync() wrapper pattern from dashboard/pages/overview.py for calling async function from Streamlit. Show loading spinner on retry button during execution. Display success/error toast notification after retry. Retry only available for transient errors (API, Network, Timeout).</constraint>
+    <constraint>Mark as resolved: Update scrape_artifacts.validation_status to 'resolved' or add resolved flag in validation_errors JSON. Resolved errors can be filtered out (optional filter: "Show Resolved"). Display success toast notification after marking resolved.</constraint>
+    <constraint>Pagination: Store page number in st.session_state. Implement pagination controls (50 items per page). Use st.pagination or manual pagination with buttons. Calculate total pages from filtered results (accounting for grouping). Pagination works with grouping (groups count as items).</constraint>
+    <constraint>CSV export: Create "Export CSV" button (top right). Generate CSV from filtered results. Include all columns: Time, Roaster, Error Type, Message, Context, Traceback, Run ID, Product ID. Use st.download_button for CSV download. Use pandas DataFrame for CSV generation.</constraint>
+    <constraint>Loading states: Display skeleton table during data fetch (use render_skeleton_table from tables.py). Display loading spinner during filter application.</constraint>
+    <constraint>Empty states: Display "No errors found" message with filters hint. Add "Clear Filters" button in empty state. Handle graceful display when no errors exist.</constraint>
+    <constraint>Responsive design: Test horizontal scroll on mobile (<768px). Test card layout alternative on mobile. Test table adapts to screen size. Test filter bar wraps on mobile. Ensure all components work on different screen sizes (Mobile <768px, Tablet 768-1024px, Desktop >1024px).</constraint>
+    <constraint>Performance: Page load target <3 seconds (UX Spec section 11.2). Handle large error logs efficiently (pagination, grouping, lazy loading). Caching: Cache filter options, use @st.cache_data(ttl=60) for error data (60s TTL for real-time error tracking, UX Spec section 9.2).</constraint>
+    <constraint>Error handling: Wrap database queries in try/except blocks, show user-friendly error messages with retry buttons. Error categories: Database connection errors, Query timeout errors, Data validation errors (tech spec section Error Handling). Use error boundary wrapper function from main app - wrap page functions in try/except blocks.</constraint>
+    <constraint>Logging: Use structured logging from src.utils.logging for page-level errors. Log format: Structured JSON logs with timestamp, level, module, message, context (tech spec section Logs Page).</constraint>
+    <constraint>Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets. Use st.expander for collapsible sections (traceback). Remove key parameter from st.expander() for compatibility with older Streamlit versions (use unique label approach instead).</constraint>
+    <constraint>Python path: Project root added to sys.path in streamlit_app.py - same pattern needed in errors.py for src module imports. Import pattern: Add project root to sys.path, then import from src.database.supabase_client, src.orchestrator.run_manager, src.utils.logging.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>trigger_manual_run</name>
+      <kind>async function</kind>
+      <signature>async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str</signature>
+      <path>src/orchestrator/run_manager.py</path>
+      <description>Manually trigger a scraping run for a specific roaster. Returns run_id immediately (before orchestrator execution completes). Uses asyncio.create_task() for fire-and-forget execution. Validates roaster_id, queries product_sources table for source_id, handles missing roaster/source gracefully. Call this function for retry functionality in errors page. Use trigger_manual_run_sync() wrapper pattern from dashboard/pages/overview.py for calling from Streamlit.</description>
+    </interface>
+    <interface>
+      <name>get_client</name>
+      <kind>function</kind>
+      <signature>def get_client() -> Client</signature>
+      <path>src/database/supabase_client.py</path>
+      <description>Supabase client singleton get_client() function. Use for all database queries to scrape_artifacts table. Client provides table() method for querying: client.table("scrape_artifacts").select(...).eq(...).execute().</description>
+    </interface>
+    <interface>
+      <name>FilterBar</name>
+      <kind>component function</kind>
+      <signature>def FilterBar(filters: List[Dict[str, Any]], onApply: Optional[Callable[[Dict[str, Any]], None]] = None, onReset: Optional[Callable[[], None]] = None) -> Dict[str, Any]</signature>
+      <path>dashboard/components/filter_bar.py</path>
+      <description>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider), Apply/Reset buttons, active filter count badge. Enhanced in Story 6.3 with date range selection (tuple of dates). Reuse for errors page with error-specific filters.</description>
+    </interface>
+    <interface>
+      <name>ExpandableTableRow</name>
+      <kind>component function</kind>
+      <signature>def ExpandableTableRow(row_data: Dict[str, Any], details_component: Optional[Callable[[Dict[str, Any]], None]] = None, is_expanded: bool = False) -> None</signature>
+      <path>dashboard/components/tables.py</path>
+      <description>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced in Story 6.3 with styling (light gray background #F5F5F5, 24px padding). Reuse for error details with error-specific content.</description>
+    </interface>
+    <interface>
+      <name>StatusBadge</name>
+      <kind>component function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+      <description>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for error type display with color coding.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Manual testing of errors page, filter bar, error log table, expandable rows, error grouping, pagination, export, filter persistence, loading states, empty states, retry functionality, mark as resolved, responsive design, and performance. Use structured logging from src.utils.logging for page-level errors. Test error parsing handles all error formats correctly. Test error grouping works correctly (by type, by roaster). Test pagination works correctly (50 items per page) with grouping. Test export generates correct CSV. Test filter persistence (session state, URL parameters). Test loading states during data fetch. Test empty states when no errors match filters. Test page load performance (<3 seconds). Test responsive design on different screen sizes. Test retry functionality for transient errors. Test mark as resolved functionality.</standards>
+    <locations>Manual testing only (no automated unit tests for this story). Test files location: tests/unit/ (for future component unit tests). Integration tests: tests/integration/ (for future integration tests).</locations>
+    <ideas>
+      <test ac="AC1">Test filter bar displays all filter types correctly (error level, date range, roaster, error type, group by). Test filter bar Apply/Reset buttons work correctly. Test filter bar active filters count badge updates correctly. Test filter bar horizontal layout wraps on mobile.</test>
+      <test ac="AC2">Test error log table displays all columns correctly (Time, Roaster, Error Type, Message, Actions). Test error type badges display with correct colors (API blue, Parse amber, Validation red, Database dark red, Network orange, Timeout red). Test table styling (header background, alternating rows, hover highlight, cell padding). Test sortable columns work correctly (click header to sort). Test data fetched from scrape_artifacts table with correct filters (validation_status = 'invalid' OR validation_errors IS NOT NULL). Test validation_errors JSON field parsed correctly to display structured error data. Test sorting by time (newest first) by default.</test>
+      <test ac="AC3">Test expandable error details show/hide correctly (chevron icon, smooth animation). Test expanded section displays with correct styling (light gray background #F5F5F5, 24px padding, indented content). Test full error message displays (human-readable, not raw exceptions). Test context displays (what was happening when error occurred). Test traceback displays in collapsible section (Show/Hide button, monospace font). Test related entities display (Run ID link, Product ID link, Artifact ID). Test action buttons display ("View Run", "View Product", "Retry", "Mark Resolved"). Test error message formatting converts technical exceptions to human-readable messages.</test>
+      <test ac="AC4">Test error grouping by type works correctly (errors grouped by error type with counts). Test error grouping by roaster works correctly (errors grouped by roaster with counts). Test collapsible groups expand/collapse correctly (expand/collapse all toggle). Test group headers show error count and color-coded badge. Test groups sorted by error count (descending).</test>
+      <test ac="AC5">Test pagination works correctly (50 items per page). Test pagination uses st.pagination or manual with session state. Test page number stored in st.session_state. Test pagination works with grouping (groups count as items).</test>
+      <test ac="AC6">Test export functionality works correctly ("Export CSV" button top right). Test CSV exports all filtered errors with all columns. Test CSV includes error details (Time, Roaster, Error Type, Message, Context, Traceback, Run ID, Product ID).</test>
+      <test ac="AC7">Test filters persist in session state (st.session_state). Test filters persist in URL query parameters (shareable URLs). Test filters restore on page reload.</test>
+      <test ac="AC8">Test loading states display correctly (skeleton table during data fetch, loading spinner during filter application).</test>
+      <test ac="AC9">Test empty states display correctly ("No errors found" message with filters hint, "Clear Filters" button in empty state, graceful handling when no errors exist).</test>
+      <test ac="AC10">Test page load performance (<3 seconds). Test page handles large error logs efficiently (pagination, grouping, lazy loading). Test caching works correctly (cache filter options, @st.cache_data(ttl=60) for error data).</test>
+      <test ac="AC11">Test responsive design works correctly (horizontal scroll on mobile, card layout alternative, table adapts to screen size, filter bar wraps on mobile).</test>
+      <test ac="AC12">Test retry functionality works correctly ("Retry" button calls trigger_manual_run(roaster_id), shows loading spinner on retry button during execution, displays success/error toast notification after retry, retry only available for transient errors API Network Timeout).</test>
+      <test ac="AC13">Test mark as resolved functionality works correctly ("Mark Resolved" button updates error status in database, updates scrape_artifacts.validation_status to 'resolved' or adds resolved flag, resolved errors can be filtered out optional filter "Show Resolved", displays success toast notification after marking resolved).</test>
+    </ideas>
+  </tests>
+</story-context>
+

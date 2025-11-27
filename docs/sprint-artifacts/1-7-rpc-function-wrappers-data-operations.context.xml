@@ -1,0 +1,202 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>7</storyId>
+    <title>RPC Function Wrappers - Data Operations</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-7-rpc-function-wrappers-data-operations.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>RPC function wrappers for coffee and variant data operations</iWant>
+    <soThat>scraped product data can be stored in the database</soThat>
+    <tasks>
+      <task id="1" description="Create upsert_coffee function">
+        <subtask>Add function to src/database/rpc_calls.py (may already exist from Story 1.6)</subtask>
+        <subtask>Import Dict from typing</subtask>
+        <subtask>Import get_client from src.database.supabase_client</subtask>
+        <subtask>Import DatabaseError from src.utils.errors</subtask>
+        <subtask>Import get_logger from src.utils.logging</subtask>
+        <subtask>Define function signature: upsert_coffee(coffee_data: Dict) -&gt; str</subtask>
+        <subtask>Validate required parameters (12 required params: p_roaster_id, p_platform_product_id, p_name, p_slug, p_description_md, p_direct_buy_url, p_bean_species, p_process, p_roast_level, p_process_raw, p_roast_level_raw, p_roast_style_raw)</subtask>
+        <subtask>Get Supabase client using get_client()</subtask>
+        <subtask>Call RPC: client.rpc("rpc_upsert_coffee", coffee_data).execute()</subtask>
+        <subtask>Extract coffee_id from response data (first element of data array or single value)</subtask>
+        <subtask>Handle errors: wrap in DatabaseError with context (roaster_id, platform_product_id)</subtask>
+        <subtask>Log coffee upsert with structured logging: {"roaster_id": ..., "platform_product_id": ..., "coffee_id": ...} at INFO level</subtask>
+        <subtask>Return coffee_id as string</subtask>
+        <subtask>Support optional p_is_coffee parameter (if NULL, defaults to true on INSERT, keeps existing value on UPDATE)</subtask>
+      </task>
+      <task id="2" description="Create upsert_variant function">
+        <subtask>Add function to src/database/rpc_calls.py</subtask>
+        <subtask>Define function signature: upsert_variant(variant_data: Dict) -&gt; str</subtask>
+        <subtask>Validate required parameters: p_coffee_id, p_sku, p_weight_g</subtask>
+        <subtask>Validate p_sku is present (use empty string "" if not available from platform)</subtask>
+        <subtask>Handle p_platform_variant_id as optional (can be None - uses different conflict resolution)</subtask>
+        <subtask>Get Supabase client using get_client()</subtask>
+        <subtask>Call RPC: client.rpc("rpc_upsert_variant", variant_data).execute()</subtask>
+        <subtask>Extract variant_id from response data</subtask>
+        <subtask>Handle errors: wrap in DatabaseError with context (coffee_id, sku)</subtask>
+        <subtask>Log variant upsert with structured logging: {"coffee_id": ..., "variant_id": ..., "sku": ...} at INFO level</subtask>
+        <subtask>Log warning if SKU is empty string (platform doesn't provide SKU)</subtask>
+        <subtask>Return variant_id as string</subtask>
+      </task>
+      <task id="3" description="Create upsert_coffee_image function">
+        <subtask>Add function to src/database/rpc_calls.py</subtask>
+        <subtask>Define function signature: upsert_coffee_image(image_data: Dict) -&gt; str</subtask>
+        <subtask>Validate required parameters: p_coffee_id, p_url</subtask>
+        <subtask>Handle p_alt as optional (can be None or empty string)</subtask>
+        <subtask>Map parameter names: RPC uses p_url (not p_image_url), p_alt (not p_alt_text)</subtask>
+        <subtask>Get Supabase client using get_client()</subtask>
+        <subtask>Call RPC: client.rpc("rpc_upsert_coffee_image", image_data).execute()</subtask>
+        <subtask>Extract image_id from response data</subtask>
+        <subtask>Handle errors: wrap in DatabaseError with context (coffee_id, url)</subtask>
+        <subtask>Log image upsert with structured logging: {"coffee_id": ..., "image_id": ..., "url": ...} at INFO level</subtask>
+        <subtask>Return image_id as string</subtask>
+      </task>
+      <task id="4" description="Create insert_price function">
+        <subtask>Add function to src/database/rpc_calls.py</subtask>
+        <subtask>Define function signature: insert_price(price_data: Dict) -&gt; str</subtask>
+        <subtask>Validate required parameters: p_variant_id, p_price, p_currency</subtask>
+        <subtask>Get Supabase client using get_client()</subtask>
+        <subtask>Call RPC: client.rpc("rpc_insert_price", price_data).execute()</subtask>
+        <subtask>Extract price_id from response data</subtask>
+        <subtask>Handle errors: wrap in DatabaseError with context (variant_id, price)</subtask>
+        <subtask>Log price insertion with structured logging: {"variant_id": ..., "price_id": ..., "price": ..., "currency": ...} at INFO level</subtask>
+        <subtask>Return price_id as string</subtask>
+        <subtask>Note: This updates variants.price_current via database trigger/view automatically</subtask>
+      </task>
+      <task id="5" description="Update rpc_calls.py module exports">
+        <subtask>Ensure src/database/rpc_calls.py exists (may already exist from Story 1.6)</subtask>
+        <subtask>Add imports for new functions if needed</subtask>
+        <subtask>Verify all functions can be imported: from src.database.rpc_calls import upsert_coffee, upsert_variant, upsert_coffee_image, insert_price</subtask>
+        <subtask>Update src/database/__init__.py to export new functions if needed</subtask>
+      </task>
+      <task id="6" description="Testing">
+        <subtask>Create or update test file tests/unit/test_rpc_calls.py</subtask>
+        <subtask>Test upsert_coffee function: successful upsert, optional parameters, p_is_coffee support, missing required parameters, RPC error handling, coffee_id extraction, logging</subtask>
+        <subtask>Test upsert_variant function: successful upsert, NULL platform_variant_id, with platform_variant_id, empty string SKU handling, missing required parameters, RPC error handling, variant_id extraction, logging</subtask>
+        <subtask>Test upsert_coffee_image function: successful upsert, optional parameters, parameter name mapping (p_url, p_alt), missing required parameters, RPC error handling, image_id extraction, logging</subtask>
+        <subtask>Test insert_price function: successful insertion, optional parameters, missing required parameters, RPC error handling, price_id extraction, logging</subtask>
+        <subtask>Test all functions can be imported</subtask>
+        <subtask>Test error messages include context</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given Supabase client is configured, when I call upsert_coffee(coffee_data: Dict) -&gt; str, then src/database/rpc_calls.py contains: Function upsert_coffee(coffee_data: Dict) -&gt; str that calls rpc_upsert_coffee(**coffee_data), Uses get_client() from src.database.supabase_client, Calls RPC function using .rpc("rpc_upsert_coffee", coffee_data).execute(), Required parameters validated: p_roaster_id, p_platform_product_id, p_name, p_slug, p_description_md, p_direct_buy_url, p_bean_species, p_process, p_roast_level, p_process_raw, p_roast_level_raw, p_roast_style_raw, Optional parameters supported: p_status, p_is_limited, p_decaf, p_vendor_sku, p_tags, p_varieties, p_region, p_country, p_altitude, p_acidity, p_body, p_flavors, p_default_grind, p_description_cleaned, p_title_cleaned, p_content_hash, p_raw_hash, p_source_raw, p_notes_raw, p_is_coffee, Extracts coffee_id (UUID string) from response data (first element of data array), Returns coffee_id as string, Handles errors: raises DatabaseError if RPC call fails, Logs coffee upsert with structured logging: {"roaster_id": roaster_id, "platform_product_id": platform_product_id, "coffee_id": coffee_id} at INFO level, Error messages include context: roaster_id, platform_product_id in exception message, Note: p_is_coffee parameter is supported (see migration 002). If NULL, defaults to true on INSERT, keeps existing value on UPDATE.</criterion>
+    <criterion id="AC2">Given Supabase client is configured, when I call upsert_variant(variant_data: Dict) -&gt; str, then src/database/rpc_calls.py contains: Function upsert_variant(variant_data: Dict) -&gt; str that calls rpc_upsert_variant(**variant_data), Uses get_client() from src.database.supabase_client, Calls RPC function using .rpc("rpc_upsert_variant", variant_data).execute(), Required parameters validated: p_coffee_id, p_sku (use empty string "" if not available), p_weight_g, Optional parameters supported: p_platform_variant_id (can be NULL), p_grind, p_pack_count, p_compare_at_price, p_currency, p_in_stock, p_stock_qty, p_subscription_available, p_source_raw, Conflict Resolution: If p_platform_variant_id is NULL, uses (coffee_id, weight_g, pack_count, grind); if NOT NULL, uses (coffee_id, platform_variant_id), Extracts variant_id (UUID string) from response data, Returns variant_id as string, Handles errors: raises DatabaseError if RPC call fails, Logs variant upsert with structured logging: {"coffee_id": coffee_id, "variant_id": variant_id, "sku": sku} at INFO level, Error messages include context: coffee_id, sku in exception message, Validates p_sku is always provided (empty string if not available from platform)</criterion>
+    <criterion id="AC3">Given Supabase client is configured, when I call upsert_coffee_image(image_data: Dict) -&gt; str, then src/database/rpc_calls.py contains: Function upsert_coffee_image(image_data: Dict) -&gt; str that calls rpc_upsert_coffee_image(**image_data), Uses get_client() from src.database.supabase_client, Calls RPC function using .rpc("rpc_upsert_coffee_image", image_data).execute(), Required parameters validated: p_coffee_id, p_url (image URL), p_alt (optional, can be empty string or None), Optional parameters supported: p_is_primary, p_sort_order, p_content_hash, p_height, p_width, p_imagekit_url, p_source_raw, Note: RPC function uses p_url parameter name (not p_image_url), and p_alt (not p_alt_text), Extracts image_id (UUID string) from response data, Returns image_id as string, Handles errors: raises DatabaseError if RPC call fails, Logs image upsert with structured logging: {"coffee_id": coffee_id, "image_id": image_id, "url": url} at INFO level, Error messages include context: coffee_id, url in exception message</criterion>
+    <criterion id="AC4">Given Supabase client is configured, when I call insert_price(price_data: Dict) -&gt; str, then src/database/rpc_calls.py contains: Function insert_price(price_data: Dict) -&gt; str that calls rpc_insert_price(**price_data), Uses get_client() from src.database.supabase_client, Calls RPC function using .rpc("rpc_insert_price", price_data).execute(), Required parameters validated: p_variant_id, p_price, p_currency, Optional parameters supported: p_compare_at_price, p_scraped_at, p_is_sale, p_source_url, p_source_raw, Note: This updates variants.price_current via database trigger/view automatically, Extracts price_id (UUID string) from response data, Returns price_id as string, Handles errors: raises DatabaseError if RPC call fails, Logs price insertion with structured logging: {"variant_id": variant_id, "price_id": price_id, "price": price, "currency": currency} at INFO level, Error messages include context: variant_id, price in exception message</criterion>
+    <criterion id="AC5">All functions validate required parameters: upsert_coffee: Validates all 12 required parameters are present in coffee_data dict (raises ValueError if missing), upsert_variant: Validates p_coffee_id, p_sku, p_weight_g are present (raises ValueError if missing), upsert_coffee_image: Validates p_coffee_id, p_url are present (raises ValueError if missing), insert_price: Validates p_variant_id, p_price, p_currency are present (raises ValueError if missing), Validation happens before RPC call is made</criterion>
+    <criterion id="AC6">All functions have proper type hints: upsert_coffee(coffee_data: Dict) -&gt; str, upsert_variant(variant_data: Dict) -&gt; str, upsert_coffee_image(image_data: Dict) -&gt; str, insert_price(price_data: Dict) -&gt; str, Import Dict from typing module</criterion>
+    <criterion id="AC7">All functions can be imported: from src.database.rpc_calls import upsert_coffee, upsert_variant, upsert_coffee_image, insert_price</criterion>
+    <criterion id="AC8">RPC response handling correctly extracts IDs from Supabase response: Supabase RPC returns data in format: {"data": ["&lt;uuid-string&gt;"]}, Extract first element: result.data[0] or result.data if single value, Handle empty response: raises DatabaseError if no data returned, All functions extract UUID string and return as string</criterion>
+    <criterion id="AC9">Error handling wraps Supabase exceptions in DatabaseError: Catch Exception from RPC call, Wrap in DatabaseError with descriptive message including context, Use exception chaining: raise DatabaseError(...) from e, Include relevant context in error message (coffee_id, variant_id, roaster_id, etc.)</criterion>
+    <criterion id="AC10">SKU field handling: p_sku is always provided (non-nullable field), If platform doesn't provide SKU, use empty string "", Function validates p_sku is present in variant_data dict, Log warning if SKU is empty string (platform doesn't provide SKU)</criterion>
+    <criterion id="AC11">Platform variant ID handling: p_platform_variant_id can be None or omitted from dict, RPC function handles NULL platform_variant_id via conflict resolution on (coffee_id, weight_g, pack_count, grind), If platform_variant_id is provided later, RPC function uses coalesce() to attach it, Function passes None or omits parameter if not available</criterion>
+    <criterion id="AC12">p_is_coffee parameter support: Parameter is optional in upsert_coffee function, If provided, passed to RPC function rpc_upsert_coffee, If NULL, RPC function defaults to true on INSERT, keeps existing value on UPDATE, Use this parameter to set coffee classification during upsert (eliminates need for separate UPDATE call)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.7">
+        <snippet>Story 1.7 requirements: RPC function wrappers for coffee and variant data operations. Functions: upsert_coffee, upsert_variant, upsert_coffee_image, insert_price. Required parameters, optional parameters, error handling, structured logging, parameter validation, type hints, SKU handling (empty string if not available), platform_variant_id handling (can be NULL), p_is_coffee parameter support.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="Data-Operations">
+        <snippet>RPC function specifications: rpc_upsert_coffee with required parameters (p_roaster_id, p_platform_product_id, p_name, p_slug, p_description_md, p_direct_buy_url, p_bean_species, p_process, p_roast_level, p_process_raw, p_roast_level_raw, p_roast_style_raw) and optional parameters including p_is_coffee. rpc_upsert_variant with required parameters (p_coffee_id, p_sku, p_weight_g) and optional p_platform_variant_id (can be NULL - uses different conflict resolution). rpc_upsert_coffee_image with required parameters (p_coffee_id, p_url) and optional p_alt. rpc_insert_price with required parameters (p_variant_id, p_price, p_currency). Conflict resolution logic, late attachment behavior, price_current update via trigger.</snippet>
+      </doc>
+      <doc path="docs/db/rpc.md" title="Database RPC Functions" section="Coffee-Management-Functions">
+        <snippet>rpc_upsert_coffee function signature with all parameters including p_is_coffee (NEW: Coffee classification flag). Behavior: On INSERT, if p_is_coffee is NULL, defaults to true; on UPDATE, if NULL, keeps existing value. rpc_upsert_coffee_image uses p_url (not p_image_url) and p_alt (not p_alt_text). rpc_upsert_variant conflict resolution: If p_platform_variant_id is NOT NULL, uses (coffee_id, platform_variant_id); if NULL, uses (coffee_id, weight_g, pack_count, grind). Late attachment behavior via coalesce(). rpc_insert_price inserts price record and updates variants.price_current via trigger/view automatically.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-7-rpc-function-wrappers-data-operations.md" title="Story Draft" section="Dev Notes">
+        <snippet>Architecture patterns: RPC Wrapper Pattern with parameter validation, error handling, structured logging. Parameter validation strategy: Check required parameters before RPC call, validate types, handle SKU (empty string if not available), allow optional parameters to be omitted or None. Error handling strategy: Raise ValueError for parameter validation errors, wrap RPC exceptions in DatabaseError with context, handle empty responses, use exception chaining. Logging strategy: INFO level for success with structured context, WARNING for empty SKU, errors logged via DatabaseError. Testing strategy: Unit tests with mocked Supabase client, test parameter validation, RPC call mocking, response extraction, error handling, logging verification.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-6-rpc-function-wrappers-run-management.md" title="Related Story" section="Implementation">
+        <snippet>Story 1.6 implementation pattern: RPC wrapper functions in src/database/rpc_calls.py, use get_client() from supabase_client, call RPC using .rpc("function_name", params).execute(), extract response from result.data (handle both string and array), wrap exceptions in DatabaseError with context, structured logging with get_logger(), type hints for all functions. Response handling: Supabase RPC returns data in result.data, may be string or array, handle both cases, validate response is not empty.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/database/rpc_calls.py" kind="module" symbol="start_scrape_run" lines="20-82" reason="Example RPC wrapper function from Story 1.6 showing pattern: get_client(), call RPC with .rpc().execute(), extract response from result.data (handle list/string), structured logging with context, error handling with DatabaseError and exception chaining." />
+      <artifact path="src/database/rpc_calls.py" kind="module" symbol="finish_scrape_run" lines="84-155" reason="Example RPC wrapper function showing parameter validation (status enum, stats type), error handling pattern, structured logging with context fields." />
+      <artifact path="src/database/supabase_client.py" kind="function" symbol="get_client" lines="27-79" reason="Supabase client singleton function. Returns cached client instance, loads environment variables from .env, raises DatabaseError if credentials missing, logs initialization." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="DatabaseError" lines="68-92" reason="DatabaseError exception class extending ScrapingError. Use for all database-related errors including RPC call failures." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Structured logging function. Returns logger instance with optional context fields (roaster_id, product_id, run_id). Use for all RPC wrapper logging with structured context." />
+      <artifact path="src/utils/logging.py" kind="formatter" symbol="JSONFormatter" lines="19-65" reason="JSON logging formatter for structured logs. All logging should use this for consistent log format with context fields." />
+      <artifact path="src/database/__init__.py" kind="package" symbol="__init__" reason="Database package. May already export functions from Story 1.6. Can add new function exports here for convenient imports." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version="&gt;=2.0.0" reason="Supabase Python client library for database operations. Provides .rpc() method for calling RPC functions." />
+        <package name="typing" reason="Python standard library for type hints. Import Dict from typing for function signatures." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>RPC Wrapper Pattern: Functions wrap Supabase RPC calls with Python-friendly interfaces, parameter validation, and error handling</constraint>
+    <constraint>Parameter Validation: Validate required parameters before making RPC call to provide clear error messages</constraint>
+    <constraint>Error Handling: Wrap Supabase exceptions in DatabaseError with context for easier debugging</constraint>
+    <constraint>Structured Logging: Use get_logger() from src.utils.logging with structured context fields</constraint>
+    <constraint>Type Safety: Use type hints (Dict, -&gt; str) for better code clarity</constraint>
+    <constraint>Flexible Parameters: Use **kwargs pattern (**coffee_data, **variant_data) to pass all parameters to RPC function</constraint>
+    <constraint>Response Extraction: Handle Supabase RPC response format (data array or single value), validate not empty</constraint>
+    <constraint>SKU Requirement: p_sku is non-nullable in database. Always provide empty string "" if platform doesn't provide SKU</constraint>
+    <constraint>Platform Variant ID: Can be None initially, attached later. RPC function handles this via conflict resolution</constraint>
+    <constraint>Parameter Name Mapping: RPC function rpc_upsert_coffee_image uses p_url (not p_image_url) and p_alt (not p_alt_text)</constraint>
+    <constraint>p_is_coffee Parameter: Now supported in RPC function (migration 002). Use this to set coffee classification during upsert, eliminating need for separate UPDATE call</constraint>
+    <constraint>Price Current Update: variants.price_current is updated automatically via database trigger/view when rpc_insert_price is called. No separate update needed</constraint>
+    <constraint>File Location: src/database/rpc_calls.py matches architecture specification (may already exist from Story 1.6)</constraint>
+    <constraint>Naming: Consistent with established conventions (snake_case functions, descriptive names)</constraint>
+    <constraint>Exception Chaining: Use raise DatabaseError(...) from e to preserve original exception</constraint>
+    <constraint>Conflict Resolution: If p_platform_variant_id is NULL, uses (coffee_id, weight_g, pack_count, grind); if NOT NULL, uses (coffee_id, platform_variant_id)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="upsert_coffee" kind="function" signature="upsert_coffee(coffee_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>Upserts a coffee record and returns the coffee ID. Validates required parameters, calls rpc_upsert_coffee RPC function, extracts coffee_id from response, handles errors with DatabaseError, logs with structured context.</description>
+    </interface>
+    <interface name="upsert_variant" kind="function" signature="upsert_variant(variant_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>Upserts a variant record and returns the variant ID. Validates required parameters (p_coffee_id, p_sku, p_weight_g), handles NULL p_platform_variant_id, calls rpc_upsert_variant RPC function, extracts variant_id from response, handles errors with DatabaseError, logs with structured context.</description>
+    </interface>
+    <interface name="upsert_coffee_image" kind="function" signature="upsert_coffee_image(image_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>Upserts a coffee image record and returns the image ID. Validates required parameters (p_coffee_id, p_url), handles optional p_alt, calls rpc_upsert_coffee_image RPC function (uses p_url and p_alt parameter names), extracts image_id from response, handles errors with DatabaseError, logs with structured context.</description>
+    </interface>
+    <interface name="insert_price" kind="function" signature="insert_price(price_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>Inserts a price record and returns the price ID. Validates required parameters (p_variant_id, p_price, p_currency), calls rpc_insert_price RPC function, extracts price_id from response, handles errors with DatabaseError, logs with structured context. Note: Updates variants.price_current via database trigger/view automatically.</description>
+    </interface>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Returns singleton Supabase client instance. First call initializes client, subsequent calls return cached instance.</description>
+    </interface>
+    <interface name="rpc" kind="method" signature="client.rpc(function_name: str, params: Dict).execute()" path="supabase library">
+      <description>Supabase client RPC method for calling database RPC functions. Takes function name and parameter dictionary, returns response with .data attribute containing return value.</description>
+    </interface>
+    <interface name="DatabaseError" kind="exception" signature="class DatabaseError(ScrapingError)" path="src/utils/errors.py">
+      <description>Custom exception for database-related errors. Should be raised for all RPC call failures and database operation errors.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests using pytest framework. Test parameter validation, RPC calls, response extraction, error handling, and logging. Mock get_client() and RPC responses for testing without real Supabase connection. Test file structure should be created in tests/unit/test_rpc_calls.py (may already exist from Story 1.6). Full test implementation should verify all acceptance criteria.</standards>
+    <locations>tests/unit/test_rpc_calls.py</locations>
+    <ideas>
+      <idea criterion="AC1">Test upsert_coffee: successful coffee upsert with all required parameters, coffee upsert with optional parameters, p_is_coffee parameter support (NULL and provided values), missing required parameters raise ValueError, RPC error handling (raises DatabaseError), coffee_id extraction from response (both string and array formats), logging occurs with correct context, error messages include context (roaster_id, platform_product_id)</idea>
+      <idea criterion="AC2">Test upsert_variant: successful variant upsert with required parameters, variant upsert with NULL platform_variant_id, variant upsert with platform_variant_id, empty string SKU handling, missing required parameters raise ValueError, RPC error handling, variant_id extraction from response, logging occurs with correct context, warning logged if SKU is empty string, error messages include context (coffee_id, sku)</idea>
+      <idea criterion="AC3">Test upsert_coffee_image: successful image upsert with required parameters, image upsert with optional parameters, parameter name mapping (p_url, p_alt), missing required parameters raise ValueError, RPC error handling, image_id extraction from response, logging occurs with correct context, error messages include context (coffee_id, url)</idea>
+      <idea criterion="AC4">Test insert_price: successful price insertion with required parameters, price insertion with optional parameters, missing required parameters raise ValueError, RPC error handling, price_id extraction from response, logging occurs with correct context, error messages include context (variant_id, price)</idea>
+      <idea criterion="AC5">Test parameter validation: upsert_coffee validates all 12 required parameters, upsert_variant validates p_coffee_id, p_sku, p_weight_g, upsert_coffee_image validates p_coffee_id, p_url, insert_price validates p_variant_id, p_price, p_currency, all raise ValueError with clear message if missing</idea>
+      <idea criterion="AC6">Test type hints: all functions have correct type hints (Dict, -&gt; str), Dict imported from typing</idea>
+      <idea criterion="AC7">Test imports: from src.database.rpc_calls import upsert_coffee, upsert_variant, upsert_coffee_image, insert_price works without errors</idea>
+      <idea criterion="AC8">Test response extraction: handle string response (result.data is string), handle array response (result.data[0]), handle empty response (raises DatabaseError), all functions extract UUID string and return as string</idea>
+      <idea criterion="AC9">Test error handling: catch Exception from RPC call, wrap in DatabaseError with descriptive message, use exception chaining (raise DatabaseError(...) from e), include relevant context in error message</idea>
+      <idea criterion="AC10">Test SKU handling: p_sku is always provided (non-nullable), empty string "" used if platform doesn't provide SKU, function validates p_sku is present, warning logged if SKU is empty string</idea>
+      <idea criterion="AC11">Test platform variant ID handling: p_platform_variant_id can be None or omitted, RPC function handles NULL via conflict resolution, function passes None or omits parameter if not available</idea>
+      <idea criterion="AC12">Test p_is_coffee parameter: parameter is optional in upsert_coffee, if provided, passed to RPC function, if NULL, RPC function defaults to true on INSERT, keeps existing value on UPDATE</idea>
+    </ideas>
+  </tests>
+</story-context>
+

@@ -1,0 +1,132 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>1</storyId>
+    <title>Scraping Orchestrator - Core Logic</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-22</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/5-1-scraping-orchestrator-core-logic.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>a scraping orchestrator that manages the complete scraping workflow</iWant>
+    <soThat>products are discovered, verified, extracted, and stored automatically</soThat>
+    <tasks>
+      - Task 1: Create ScrapingOrchestrator class structure (AC: #1)
+      - Task 2: Implement run start and product source retrieval (AC: #1, #5)
+      - Task 3: Implement product discovery (AC: #1, #6)
+      - Task 4: Implement product processing loop (AC: #1, #4, #7, #8)
+      - Task 5: Implement run finish and statistics tracking (AC: #1, #3)
+      - Task 6: Implement error handling (AC: #2)
+      - Task 7: Implement run type validation and handling (AC: #4)
+      - Task 8: Implement structured logging (AC: #1, #2, #3, #4, #5, #6, #7, #8)
+      - Task 9: Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7, #8)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    1. AC1: Given a roaster source_id is provided, when I run the orchestrator, then src/orchestrator/scraping_orchestrator.py contains ScrapingOrchestrator class with async run_scrape method that coordinates the complete workflow
+    2. AC2: Given the orchestrator processes products, when I handle errors, then errors at any step are caught and logged with context, errors don't stop processing of other products, error counter is incremented in stats
+    3. AC3: Given the orchestrator tracks statistics, when I track statistics, then tracks products_found, coffee_products, non_coffee_filtered, price_updates, errors
+    4. AC4: Given the orchestrator handles run types, when I process different run types, then supports full_cadence, price_cadence, single_roaster, manual with appropriate step execution
+    5. AC5: Given the orchestrator queries product sources, when I get product source information, then queries product_sources table using source_id, gets roaster_id, base_url, products_endpoint, platform
+    6. AC6: Given the orchestrator uses adapters, when I discover products, then instantiates correct adapter based on platform field, calls adapter.discover_products
+    7. AC7: Given the orchestrator coordinates workflow steps, when I process coffee products, then follows workflow sequence: Classification, HTML fetching, Artifact storage, Availability verification, LLM extraction, Variant normalization, Coffee record creation, Variant record creation, Price history storage, Image association, Flavor note association
+    8. AC8: Given the orchestrator handles price-only runs, when I process price cadence runs, then skips HTML fetching, classification, LLM extraction, image processing, only discovers products from API and updates prices for existing products
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/architecture.md" title="Architecture" section="5.2 Workflow Sequence" snippet="The orchestrator coordinates all components: adapters, scrapers, extractors, database. It doesn't implement the logic itself, but orchestrates calls to existing functions. Reference Architecture document section 5.2 for complete workflow sequence." />
+      <doc path="docs/epics.md" title="Epic 5: Orchestration & Scheduling" section="Story 5.1" snippet="Orchestrate scraping runs, manage run lifecycle, and schedule automated cadences. The orchestrator coordinates all components: adapters, scrapers, extractors, database. Error handling: Continue on partial failures, log errors, update stats." />
+      <doc path="docs/sprint-artifacts/5-1-scraping-orchestrator-core-logic.md" title="Story 5.1 Draft" section="Technical Notes" snippet="Orchestrator Coordination: The orchestrator coordinates all components: adapters, scrapers, extractors, database. It doesn't implement the logic itself, but orchestrates calls to existing functions. Workflow Sequence: Reference Architecture document section 5.2 for complete workflow sequence." />
+      <doc path="docs/architecture.md" title="Architecture" section="Data Flow" snippet="Product Discovery → Storage workflow: Run started via rpc_scrape_run_start, adapter discovers products, coffee classification performed BEFORE HTML fetching, non-coffee products filtered, HTML fetched for coffee products only, artifact stored, LLM extraction, data normalized and validated, coffee/variant records created, price history stored, images associated, flavor notes associated, run finished." />
+      <doc path="docs/architecture.md" title="Architecture" section="Performance Considerations" snippet="Full Cadence Performance: Target <24 hours for 120-150 roasters. Parallel roaster processing. Skip non-coffee products early (before HTML fetching - classification happens using API data). Price Cadence Performance: Target <2 hours for all roasters. Only fetch prices, no HTML scraping. Only updates prices for products that still exist in API response." />
+    </docs>
+    <code>
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="start_scrape_run" lines="21-90" reason="RPC function wrapper for starting scrape runs. Returns run_id (UUID string). Takes source_id parameter that references product_sources.id." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="finish_scrape_run" lines="92-169" reason="RPC function wrapper for finishing scrape runs. Updates scrape_runs table with finished_at timestamp, stats_json, and status. Takes run_id, stats dictionary, and status string (ok/partial/fail)." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" reason="Supabase client singleton. Returns configured Supabase client instance for database operations." />
+      <artifact path="src/adapters/base.py" kind="interface" symbol="BaseAdapter" lines="35-44" reason="Abstract base class for platform adapters. Defines discover_products method signature that all adapters must implement." />
+      <artifact path="src/adapters/shopify.py" kind="service" symbol="ShopifyAdapter" lines="36-48" reason="Shopify adapter implementation. Instantiates ShopifyAdapter() for platform='shopify'. Implements discover_products method that returns List[Product]." />
+      <artifact path="src/adapters/woocommerce.py" kind="service" symbol="WooCommerceAdapter" lines="39-53" reason="WooCommerce adapter implementation. Instantiates WooCommerceAdapter() for platform='woocommerce'. Implements discover_products method that returns List[Product]." />
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="create_coffee_record" lines="84-147" reason="Creates coffee record from normalized product data. Takes product, roaster_id, classification, availability, enrichments. Returns coffee_id or None if not coffee." />
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="create_variant_records_with_prices" lines="1077-1212" reason="Creates variant records and stores price history. Takes coffee_id, variants list, availability. Returns list of variant_ids. Combines variant creation and price storage." />
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="associate_images" lines="1214-1327" reason="Associates images with coffee record. Takes coffee_id, images list, run_type. Skips processing if run_type is price_cadence. Returns list of image_ids." />
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="associate_flavor_notes" reason="Associates flavor notes with coffee record. Takes coffee_id and flavor_notes list. Returns list of flavor_note_ids." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" reason="Structured logging utility. Returns logger instance configured for JSON logging format. Use get_logger(__name__) for module-level loggers." />
+      <artifact path="src/extractors/llm_extractor.py" kind="service" symbol="extract_p0_fields" reason="LLM extraction for P0 fields (roast level, process, bean species). Story 3.1 integration." />
+      <artifact path="src/extractors/llm_extractor.py" kind="service" symbol="extract_p1_fields" reason="LLM extraction for P1 fields. Story 3.2 integration." />
+      <artifact path="src/extractors/llm_extractor.py" kind="service" symbol="extract_p2_fields_fallback" reason="LLM extraction for P2 fields. Story 3.3 integration." />
+      <artifact path="src/extractors/normalizers.py" kind="service" symbol="normalize_variants" reason="Normalizes variant data (weight, grind, price). Story 4.1 integration. Returns list of normalized variant dictionaries." />
+      <artifact path="src/scrapers/crawl4ai_client.py" kind="service" symbol="fetch_html" reason="Fetches HTML content via Crawl4ai. Story 2.1 integration. Returns HTML content string." />
+      <artifact path="src/storage/artifact_storage.py" kind="service" symbol="store_artifact" reason="Stores HTML artifact in Supabase Storage. Story 2.2 integration. Uploads to Supabase Storage bucket, returns Storage URL." />
+      <artifact path="src/extractors/classification_storage.py" kind="service" symbol="classify_product" reason="Classifies product as coffee/non-coffee using API data. Story 2.3 integration. Returns classification result with is_coffee boolean and confidence." />
+      <artifact path="src/extractors/classification_storage.py" kind="service" symbol="store_classification" reason="Stores classification result. Story 2.6 integration." />
+      <artifact path="src/scrapers/html_verifier.py" kind="service" symbol="verify_availability" reason="Verifies product availability from HTML. Story 2.4 integration. Returns availability result dictionary." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="insert_price" lines="581-689" reason="Inserts price history record. Story 4.4 integration. Takes price_data dictionary with variant_id, price, currency. Updates variants.price_current via trigger." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations (RPC calls, table queries)" />
+        <package name="asyncio" version="built-in" reason="Python standard library for async/await support" />
+        <package name="typing" version="built-in" reason="Python standard library for type hints" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Orchestrator coordinates all components but doesn't implement logic itself - orchestrates calls to existing functions</constraint>
+    <constraint>Follow workflow sequence from Architecture document section 5.2 exactly</constraint>
+    <constraint>Error handling: Continue on partial failures, log errors, update stats. Don't stop processing for single product failures</constraint>
+    <constraint>Run type validation: Must be one of 'full_cadence', 'price_cadence', 'single_roaster', 'manual'</constraint>
+    <constraint>Classification happens BEFORE HTML fetching using API data (name, description) - critical for performance</constraint>
+    <constraint>Price-only runs: Skip HTML fetching, classification, LLM extraction, image processing entirely</constraint>
+    <constraint>Missing products in price cadence: Ignored (not marked discontinued) - only updates prices for existing products</constraint>
+    <constraint>Use structured JSON logging throughout with get_logger(__name__) from src.utils.logging</constraint>
+    <constraint>Statistics tracking: Track products_found, coffee_products, non_coffee_filtered, price_updates, errors throughout run</constraint>
+    <constraint>Status determination: 'ok' (no errors), 'partial' (some errors but completed), 'fail' (critical failure)</constraint>
+    <constraint>Platform validation: Must be one of 'shopify' or 'woocommerce' (raises ValueError if invalid)</constraint>
+    <constraint>File location: src/orchestrator/scraping_orchestrator.py</constraint>
+    <constraint>Class name: ScrapingOrchestrator</constraint>
+    <constraint>Main method: async def run_scrape(source_id: str, run_type: str) -> Dict</constraint>
+    <constraint>Return type: Dictionary with {"run_id": str, "status": str, "stats": Dict}</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="start_scrape_run" kind="function signature" signature="def start_scrape_run(source_id: str) -> str" path="src/database/rpc_calls.py" />
+    <interface name="finish_scrape_run" kind="function signature" signature="def finish_scrape_run(run_id: str, stats: Dict, status: str) -> None" path="src/database/rpc_calls.py" />
+    <interface name="BaseAdapter.discover_products" kind="method signature" signature="def discover_products(self, base_url: str, products_endpoint: str) -> List[Product]" path="src/adapters/base.py" />
+    <interface name="ShopifyAdapter" kind="class" signature="class ShopifyAdapter(BaseAdapter)" path="src/adapters/shopify.py" />
+    <interface name="WooCommerceAdapter" kind="class" signature="class WooCommerceAdapter(BaseAdapter)" path="src/adapters/woocommerce.py" />
+    <interface name="get_client" kind="function signature" signature="def get_client() -> Client" path="src/database/supabase_client.py" />
+    <interface name="create_coffee_record" kind="function signature" signature="async def create_coffee_record(product: Product, roaster_id: str, classification: Dict, availability: Optional[Dict] = None, enrichments: Optional[Dict] = None) -> Optional[str]" path="src/orchestrator/run_manager.py" />
+    <interface name="create_variant_records_with_prices" kind="function signature" signature="async def create_variant_records_with_prices(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -> List[str]" path="src/orchestrator/run_manager.py" />
+    <interface name="associate_images" kind="function signature" signature="async def associate_images(coffee_id: str, images: List[str], run_type: str) -> List[str]" path="src/orchestrator/run_manager.py" />
+    <interface name="insert_price" kind="function signature" signature="def insert_price(price_data: Dict) -> str" path="src/database/rpc_calls.py" />
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest for testing with pytest-asyncio for async test support. Tests should be in tests/unit/test_scraping_orchestrator.py. Use mocking for RPC calls, adapters, and all workflow steps. Follow existing test patterns: use pytest fixtures for sample data, use unittest.mock for mocking, use @pytest.mark.asyncio for async tests, test all acceptance criteria, test error scenarios, test all run types, test statistics tracking, test workflow sequence coordination.
+    </standards>
+    <locations>
+      tests/unit/test_scraping_orchestrator.py
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test ScrapingOrchestrator class structure: class exists, run_scrape method signature, imports correct modules, logger created</idea>
+      <idea ac="AC1">Test run start: calls start_scrape_run with source_id, gets run_id, validates run_id, logs run start</idea>
+      <idea ac="AC5">Test product source retrieval: queries product_sources table, gets required fields, validates platform, handles missing source</idea>
+      <idea ac="AC6">Test product discovery: instantiates correct adapter based on platform, calls discover_products, handles adapter errors</idea>
+      <idea ac="AC7">Test coffee processing workflow: follows sequence, calls each step in order, passes coffee_id between steps</idea>
+      <idea ac="AC8">Test price-only run: skips HTML fetching, classification, LLM extraction, image processing, only updates prices</idea>
+      <idea ac="AC2">Test error handling: errors caught and logged, errors don't stop processing, error counter incremented, status set correctly</idea>
+      <idea ac="AC3">Test statistics tracking: tracks all counters, accumulates throughout run, includes in run summary</idea>
+      <idea ac="AC4">Test run type validation: validates run_type, logs run type, determines which steps to execute</idea>
+      <idea ac="AC1">Test run finish: builds stats dictionary, determines status, calls finish_scrape_run, returns run summary</idea>
+    </ideas>
+  </tests>
+</story-context>
+

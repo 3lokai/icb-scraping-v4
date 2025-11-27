@@ -1,0 +1,148 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>5</storyId>
+    <title>Supabase Database Client</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-5-supabase-database-client.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>a singleton Supabase client that manages database connections</iWant>
+    <soThat>all database operations use a single, properly configured connection</soThat>
+    <tasks>
+      <task id="1" description="Create DatabaseError exception class">
+        <subtask>Create or update src/utils/errors.py file</subtask>
+        <subtask>Define DatabaseError exception class (extends Exception or custom base exception if exists)</subtask>
+        <subtask>Add appropriate docstring explaining when to use DatabaseError</subtask>
+        <subtask>Ensure DatabaseError can be imported: from src.utils.errors import DatabaseError</subtask>
+      </task>
+      <task id="2" description="Create Supabase client module">
+        <subtask>Create src/database/supabase_client.py file</subtask>
+        <subtask>Import required modules: os, typing (Optional), supabase (create_client)</subtask>
+        <subtask>Import load_dotenv from python-dotenv</subtask>
+        <subtask>Import DatabaseError from src.utils.errors</subtask>
+        <subtask>Import get_logger from src.utils.logging</subtask>
+        <subtask>Create module-level variable _client: Optional[Client] = None for singleton pattern</subtask>
+        <subtask>Implement get_client() -&gt; Client function with singleton logic</subtask>
+        <subtask>Load environment variables using load_dotenv() (loads from .env file in project root)</subtask>
+        <subtask>Check for SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables</subtask>
+        <subtask>Raise DatabaseError if either environment variable is missing</subtask>
+        <subtask>Create Supabase client using create_client(url, key)</subtask>
+        <subtask>Cache client instance in _client variable</subtask>
+        <subtask>Log client initialization (INFO level for success)</subtask>
+        <subtask>Handle connection errors and raise DatabaseError with error details</subtask>
+        <subtask>Return cached client instance on subsequent calls</subtask>
+      </task>
+      <task id="3" description="Create database package structure">
+        <subtask>Ensure src/database/__init__.py exists (may already exist from Story 1.1)</subtask>
+        <subtask>Optionally export get_client from __init__.py for convenient imports</subtask>
+        <subtask>Verify package structure allows imports: from src.database.supabase_client import get_client</subtask>
+      </task>
+      <task id="4" description="Testing">
+        <subtask>Create test file tests/unit/test_supabase_client.py</subtask>
+        <subtask>Test that get_client() can be imported</subtask>
+        <subtask>Test singleton pattern: Multiple calls return same instance</subtask>
+        <subtask>Test missing environment variables raise DatabaseError with correct message</subtask>
+        <subtask>Test invalid credentials raise DatabaseError with error details</subtask>
+        <subtask>Test environment variables loaded from .env file</subtask>
+        <subtask>Test logging occurs during client initialization</subtask>
+        <subtask>Test DatabaseError can be imported and used</subtask>
+        <subtask>Optional: Test connection health check (if implemented)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given environment variables SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set, when the Supabase client is initialized, then src/database/supabase_client.py contains: Singleton pattern implementation (only one instance created), get_client() function that returns Supabase client instance, Client created using create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) from supabase library, Environment variables loaded from .env file using python-dotenv, Error handling if environment variables missing (raises DatabaseError with clear message), Client instance cached after first creation (subsequent calls return same instance), Proper logging when client initialized</criterion>
+    <criterion id="AC2">Importing from src.database.supabase_client import get_client works without errors</criterion>
+    <criterion id="AC3">Calling get_client() multiple times returns the same instance (singleton pattern verified)</criterion>
+    <criterion id="AC4">Missing environment variables raise DatabaseError with message: "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"</criterion>
+    <criterion id="AC5">Invalid credentials raise DatabaseError with connection error details</criterion>
+    <criterion id="AC6">Client initialization logs appropriate messages (INFO level for success, ERROR level for failures)</criterion>
+    <criterion id="AC7">The DatabaseError exception class exists in src/utils/errors.py and can be imported</criterion>
+    <criterion id="AC8">Environment variables are loaded from .env file in project root (if file exists)</criterion>
+    <criterion id="AC9">Optional health check: Client can verify connection by making a simple query (optional, not required for this story)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="FR2-Database-Integration">
+        <snippet>Database Integration requirements specify Supabase RPC functions for data operations. System must use Supabase service role key for RPC calls. Connection pooling handled automatically by Supabase client library.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="AC1.5-Supabase-Client">
+        <snippet>Supabase client singleton pattern specification: Use module-level variable _client = None to cache client instance after first creation. Load environment variables from .env file using python-dotenv. Raise DatabaseError if credentials missing. Client created using create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).</snippet>
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="Database-Layer">
+        <snippet>Database layer architecture: Supabase client singleton pattern via supabase_client.py. Connection pooling handled automatically by Supabase client library. Use service role key for RPC calls. Error handling with retry logic and exponential backoff.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.5">
+        <snippet>Story 1.5 requirements: Singleton pattern implementation, get_client() function, environment variable loading from .env, error handling with DatabaseError, proper logging, client instance caching.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-5-supabase-database-client.md" title="Story Draft" section="Dev Notes">
+        <snippet>Architecture patterns: Singleton pattern using module-level variable, environment variable management with python-dotenv, error handling with custom DatabaseError exception, structured logging with get_logger(), type safety with type hints, connection management handled automatically by Supabase.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError" lines="12-30" reason="Base exception class hierarchy - DatabaseError should extend ScrapingError or Exception. Shows existing error handling pattern with message attribute." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="AdapterError" lines="33-64" reason="Example of platform-specific exception extending ScrapingError. DatabaseError should follow similar pattern with optional context parameter." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" lines="162-197" reason="Structured logging function to use for client initialization logging. Returns logger instance with optional context fields (roaster_id, product_id, run_id)." />
+      <artifact path="src/utils/logging.py" kind="formatter" symbol="JSONFormatter" lines="19-65" reason="JSON logging formatter for structured logs. Client initialization should use this for consistent log format." />
+      <artifact path="src/database/__init__.py" kind="package" symbol="__init__" lines="1-2" reason="Database package exists but is empty. Can optionally export get_client from here for convenient imports." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version="&gt;=2.0.0" reason="Supabase Python client library for database operations. Provides create_client() function." />
+        <package name="python-dotenv" version="&gt;=1.0.0" reason="Environment variable management. Provides load_dotenv() function to load .env file." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Singleton Pattern: Use module-level variable _client = None to cache client instance after first creation</constraint>
+    <constraint>Environment Variable Management: Use python-dotenv to load .env file from project root</constraint>
+    <constraint>Error Handling: Use custom DatabaseError exception for database-related errors (consistent with other error types like AdapterError)</constraint>
+    <constraint>Structured Logging: Use get_logger() from src/utils/logging with structured context fields</constraint>
+    <constraint>Type Safety: Use type hints (Optional[Client], -&gt; Client) for better code clarity</constraint>
+    <constraint>Connection Management: Supabase client handles connection pooling automatically, no manual pool management needed</constraint>
+    <constraint>Service Role Key: Use SUPABASE_SERVICE_ROLE_KEY (not user key) for RPC calls</constraint>
+    <constraint>File Location: src/database/supabase_client.py matches architecture specification</constraint>
+    <constraint>Naming: Consistent with established conventions (snake_case files, snake_case functions)</constraint>
+    <constraint>Error Message: Missing environment variables must raise DatabaseError with message: "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Returns singleton Supabase client instance. First call initializes client, subsequent calls return cached instance.</description>
+    </interface>
+    <interface name="create_client" kind="function" signature="create_client(url: str, key: str) -&gt; Client" path="supabase library">
+      <description>Supabase library function to create client instance. Takes SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY as parameters.</description>
+    </interface>
+    <interface name="load_dotenv" kind="function" signature="load_dotenv(dotenv_path: Optional[str] = None) -&gt; bool" path="python-dotenv library">
+      <description>Loads environment variables from .env file. Called without arguments to load from project root.</description>
+    </interface>
+    <interface name="DatabaseError" kind="exception" signature="class DatabaseError(ScrapingError)" path="src/utils/errors.py">
+      <description>Custom exception for database-related errors. Should extend ScrapingError (or Exception if ScrapingError not suitable).</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests using pytest framework. Test singleton pattern, environment variable loading, error handling, and logging. Mock create_client and environment variables for testing without real Supabase connection. Test file structure should be created in tests/unit/test_supabase_client.py. Full test implementation should verify all acceptance criteria.</standards>
+    <locations>tests/unit/test_supabase_client.py</locations>
+    <ideas>
+      <idea criterion="AC1">Test singleton pattern: Call get_client() multiple times, verify same instance returned (use id() or is operator)</idea>
+      <idea criterion="AC2">Test import: Verify from src.database.supabase_client import get_client works without errors</idea>
+      <idea criterion="AC3">Test singleton: Multiple calls return same instance (use id() comparison)</idea>
+      <idea criterion="AC4">Test missing env vars: Mock os.getenv to return None, verify DatabaseError raised with correct message</idea>
+      <idea criterion="AC5">Test invalid credentials: Mock create_client to raise exception, verify DatabaseError raised with error details</idea>
+      <idea criterion="AC6">Test logging: Mock logger, verify INFO logged on success, ERROR logged on failure</idea>
+      <idea criterion="AC7">Test DatabaseError import: Verify from src.utils.errors import DatabaseError works</idea>
+      <idea criterion="AC8">Test .env loading: Create temporary .env file, verify variables loaded correctly</idea>
+      <idea criterion="AC9">Optional: Test health check: Mock client query, verify connection can be verified</idea>
+    </ideas>
+  </tests>
+</story-context>
+

@@ -1,0 +1,175 @@
+# BMad Method Workflow Status
+# Generated: 2024-12-19
+# Project: ICB Scraping System v4
+# Track: BMad Method
+# Type: greenfield
+
+project:
+  name: "ICB Scraping System v4"
+  description: "Multi-platform scraping system for Indian specialty coffee roaster websites (Shopify & WooCommerce)"
+  track: "method"  # BMad Method track
+  field_type: "greenfield"
+  generated: "2024-12-19"
+
+# Workflow Path - BMad Method (Greenfield)
+workflow_items:
+  # Phase 1: Analysis (Optional)
+  - id: "brainstorm"
+    name: "Brainstorm Project"
+    agent: "pm"
+    phase: 1
+    status: "skipped"  # Already have comprehensive analysis
+    optional: true
+    notes: "Comprehensive analysis already exists in sprint-artifacts"
+
+  - id: "research"
+    name: "Research"
+    agent: "analyst"
+    phase: 1
+    status: "skipped"  # Already have API structure analysis
+    optional: true
+    notes: "API structure analysis already complete"
+
+  - id: "product-brief"
+    name: "Product Brief"
+    agent: "pm"
+    phase: 1
+    status: "completed"  # Created strategic product brief from PRD
+    optional: true
+    notes: "Strategic product brief created - complements technical PRD with executive-focused vision"
+    output_file: "docs/product-brief-icb-scraping-v4.md"
+
+  # Phase 2: Planning (Required)
+  - id: "prd"
+    name: "PRD"
+    agent: "pm"
+    phase: 2
+    status: "completed"
+    required: true
+    notes: "Product Requirements Document created - ready for architecture review"
+    output_file: "docs/prd.md"
+
+  # Phase 3: Solutioning (BMad Method Required)
+  - id: "architecture"
+    name: "Architecture"
+    agent: "architect"
+    phase: 3
+    status: "docs/architecture.md"
+    required: true
+    notes: "Create architecture document based on PRD and technical specifications"
+
+  - id: "create-epics-and-stories"
+    name: "Create Epics and Stories"
+    agent: "sm"
+    phase: 3
+    status: "pending"
+    required: true
+    notes: "Break down into epics and stories after architecture"
+
+  - id: "implementation-readiness"
+    name: "Implementation Readiness"
+    agent: "architect"
+    phase: 3
+    status: "docs/implementation-readiness-report-2024-12-19.md"
+    required: true
+    notes: "Validate readiness before implementation"
+
+  # Phase 4: Implementation (All Tracks)
+  - id: "sprint-planning"
+    name: "Sprint Planning"
+    agent: "sm"
+    phase: 4
+    status: "pending"
+    required: true
+    notes: "Initialize sprint tracking"
+
+  - id: "epic-tech-context"
+    name: "Epic Tech Context"
+    agent: "sm"
+    phase: 4
+    status: "pending"
+    required: true
+    repeatable: true
+    notes: "Per epic - create technical context"
+
+  - id: "create-story"
+    name: "Create Story"
+    agent: "sm"
+    phase: 4
+    status: "pending"
+    required: true
+    repeatable: true
+    notes: "Draft story files"
+
+  - id: "story-context"
+    name: "Story Context"
+    agent: "sm"
+    phase: 4
+    status: "pending"
+    required: true
+    repeatable: true
+    notes: "Create story context for development"
+
+  - id: "dev-story"
+    name: "Dev Story"
+    agent: "dev"
+    phase: 4
+    status: "pending"
+    required: true
+    repeatable: true
+    notes: "Implement story"
+
+  - id: "code-review"
+    name: "Code Review"
+    agent: "dev"
+    phase: 4
+    status: "pending"
+    required: true
+    repeatable: true
+    notes: "Review implementation"
+
+  - id: "story-done"
+    name: "Story Done"
+    agent: "dev"
+    phase: 4
+    status: "pending"
+    required: true
+    repeatable: true
+    notes: "Mark story complete"
+
+  - id: "retrospective"
+    name: "Retrospective"
+    agent: "sm"
+    phase: 4
+    status: "pending"
+    optional: true
+    repeatable: true
+    notes: "Per epic - retrospective"
+
+# Current Status Summary
+current_phase: 3
+next_workflow: "sprint-planning"
+next_agent: "sm"
+next_workflow_id: "sprint-planning"
+
+# Existing Artifacts
+existing_artifacts:
+  - "docs/product-brief-icb-scraping-v4.md"
+  - "docs/prd.md"
+  - "docs/architecture.md"
+  - "docs/sprint-artifacts/technical-specifications.md"
+  - "docs/sprint-artifacts/scraping-system-analysis.md"
+  - "docs/sprint-artifacts/api-structure-analysis.md"
+  - "docs/sprint-artifacts/database-schema-review.md"
+  - "docs/sprint-artifacts/fresh-start-assessment.md"
+  - "docs/supabase.ts"
+
+# Notes
+notes: |
+  - Database migrations complete and schema ready
+  - Comprehensive technical specifications exist
+  - Project is greenfield (no existing code)
+  - PRD completed and ready for architecture review
+  - Architecture document completed with all technical decisions documented
+  - Next step: Create epics and stories based on architecture
+

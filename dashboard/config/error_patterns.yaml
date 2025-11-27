@@ -1,0 +1,162 @@
+# Error Pattern Rules Configuration
+# This file defines patterns for automatic error detection, categorization, and severity assignment.
+# Patterns are matched case-insensitively, with more specific patterns checked first (priority order).
+
+patterns:
+  api:
+    - name: "Connection Timeout"
+      keywords: ["timeout", "timed out", "connection timeout", "request timeout", "read timeout"]
+      category: "API Error"
+      severity: "Error"
+      retryable: true
+    - name: "Rate Limit"
+      keywords: ["429", "rate limit", "too many requests", "rate exceeded", "quota exceeded"]
+      category: "API Error"
+      severity: "Warning"
+      retryable: true
+    - name: "Server Error"
+      keywords: ["500", "502", "503", "504", "server error", "internal server error", "bad gateway", "service unavailable", "gateway timeout"]
+      category: "API Error"
+      severity: "Error"
+      retryable: true
+    - name: "Authentication Error"
+      keywords: ["401", "unauthorized", "authentication failed", "invalid token", "api key"]
+      category: "API Error"
+      severity: "Critical"
+      retryable: false
+    - name: "Not Found"
+      keywords: ["404", "not found", "resource not found", "endpoint not found"]
+      category: "API Error"
+      severity: "Warning"
+      retryable: false
+    - name: "Bad Request"
+      keywords: ["400", "bad request", "invalid request", "malformed request"]
+      category: "API Error"
+      severity: "Error"
+      retryable: false
+
+  parse:
+    - name: "JSON Decode"
+      keywords: ["json", "decode", "parse error", "jsondecodeerror", "invalid json", "malformed json", "expecting", "unterminated"]
+      category: "Parse Error"
+      severity: "Error"
+      retryable: false
+    - name: "Missing Field"
+      keywords: ["missing field", "required field", "field not found", "keyerror", "attributeerror"]
+      category: "Parse Error"
+      severity: "Warning"
+      retryable: false
+    - name: "Type Mismatch"
+      keywords: ["type error", "type mismatch", "expected", "got", "invalid type", "cannot convert"]
+      category: "Parse Error"
+      severity: "Warning"
+      retryable: false
+    - name: "XML Parse Error"
+      keywords: ["xml", "xmlparseerror", "xml syntax", "malformed xml"]
+      category: "Parse Error"
+      severity: "Error"
+      retryable: false
+    - name: "HTML Parse Error"
+      keywords: ["html", "htmlparseerror", "malformed html", "parse html"]
+      category: "Parse Error"
+      severity: "Warning"
+      retryable: false
+
+  validation:
+    - name: "Enum Mismatch"
+      keywords: ["enum", "mismatch", "invalid value", "not in enum", "enum value", "allowed values"]
+      category: "Validation Error"
+      severity: "Error"
+      retryable: false
+    - name: "Type Error"
+      keywords: ["type error", "validation error", "invalid type", "expected type", "wrong type"]
+      category: "Validation Error"
+      severity: "Error"
+      retryable: false
+    - name: "Range Error"
+      keywords: ["out of range", "range error", "invalid range", "exceeds range", "below minimum", "above maximum"]
+      category: "Validation Error"
+      severity: "Warning"
+      retryable: false
+    - name: "Format Error"
+      keywords: ["format error", "invalid format", "format mismatch", "wrong format", "format validation"]
+      category: "Validation Error"
+      severity: "Warning"
+      retryable: false
+    - name: "Required Field Missing"
+      keywords: ["required", "missing required", "field required", "required field missing"]
+      category: "Validation Error"
+      severity: "Error"
+      retryable: false
+    - name: "Constraint Violation"
+      keywords: ["constraint", "violation", "constraint violation", "check constraint", "constraint failed"]
+      category: "Validation Error"
+      severity: "Error"
+      retryable: false
+
+  database:
+    - name: "Foreign Key Constraint"
+      keywords: ["foreign key", "constraint", "reference", "foreign key violation", "referential integrity"]
+      category: "Database Error"
+      severity: "Error"
+      retryable: false
+    - name: "Unique Constraint"
+      keywords: ["unique constraint", "duplicate key", "unique violation", "already exists", "duplicate entry"]
+      category: "Database Error"
+      severity: "Error"
+      retryable: false
+    - name: "Connection Error"
+      keywords: ["connection", "database connection", "connection failed", "connection refused", "connection timeout", "connection pool"]
+      category: "Database Error"
+      severity: "Critical"
+      retryable: true
+    - name: "Query Timeout"
+      keywords: ["query timeout", "statement timeout", "execution timeout", "query exceeded"]
+      category: "Database Error"
+      severity: "Error"
+      retryable: true
+    - name: "Transaction Error"
+      keywords: ["transaction", "rollback", "transaction failed", "deadlock", "lock timeout"]
+      category: "Database Error"
+      severity: "Error"
+      retryable: true
+    - name: "Schema Error"
+      keywords: ["schema", "table not found", "column not found", "relation does not exist", "schema error"]
+      category: "Database Error"
+      severity: "Critical"
+      retryable: false
+
+  network:
+    - name: "Connection Refused"
+      keywords: ["connection", "refused", "unreachable", "connection refused", "connection reset"]
+      category: "Network Error"
+      severity: "Error"
+      retryable: true
+    - name: "DNS Error"
+      keywords: ["dns", "name resolution", "hostname", "dns error", "could not resolve"]
+      category: "Network Error"
+      severity: "Error"
+      retryable: true
+    - name: "SSL Error"
+      keywords: ["ssl", "tls", "certificate", "ssl error", "certificate error", "ssl handshake"]
+      category: "Network Error"
+      severity: "Error"
+      retryable: false
+    - name: "Connection Timeout"
+      keywords: ["connection timeout", "network timeout", "connect timeout", "connection timed out"]
+      category: "Network Error"
+      severity: "Error"
+      retryable: true
+    - name: "Connection Reset"
+      keywords: ["connection reset", "reset by peer", "broken pipe", "connection closed"]
+      category: "Network Error"
+      severity: "Error"
+      retryable: true
+
+# Default pattern (used when no pattern matches)
+default:
+  name: "Unknown Error"
+  category: "System Error"
+  severity: "Warning"
+  retryable: false
+

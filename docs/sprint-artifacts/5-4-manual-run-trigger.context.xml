@@ -1,0 +1,135 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>4</storyId>
+    <title>Manual Run Trigger</title>
+    <status>done</status>
+    <generatedAt>2025-01-22</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/5-4-manual-run-trigger.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>to manually trigger runs for specific roasters</iWant>
+    <soThat>I can test or update specific roasters on demand</soThat>
+    <tasks>
+      - Task 1: Create trigger_manual_run method structure (AC: #1, #3) - ✅ Complete
+      - Task 2: Implement product_sources query (AC: #1) - ✅ Complete
+      - Task 3: Implement orchestrator call with async execution (AC: #2) - ✅ Complete
+      - Task 4: Implement run_id retrieval (AC: #1, #2) - ✅ Complete
+      - Task 5: Implement error handling and edge cases (AC: #4) - ✅ Complete
+      - Task 6: Implement logging and observability (AC: #6) - ✅ Complete
+      - Task 7: Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6) - ✅ Complete
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    1. AC1: Given a roaster_id is provided, when I trigger a manual run, then src/orchestrator/run_manager.py contains: Method: async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str, Queries product_sources table for roaster_id to get source_id, Validates source_id exists (raises error if not found), Returns run_id immediately (run executes asynchronously), Logs manual trigger: {"roaster_id": roaster_id, "run_id": run_id, "triggered_by": user_id} - ✅ IMPLEMENTED
+    2. AC2: Given a manual run is triggered, when I call the orchestrator, then: Calls orchestrator with source_id and run_type="single_roaster", Uses asyncio.create_task() for fire-and-forget execution, Doesn't await orchestrator call (returns immediately), Run is tracked in scrape_runs table with run_type="single_roaster" - ✅ IMPLEMENTED
+    3. AC3: Given a manual run is triggered, when I validate inputs, then: Validates roaster_id is not None or empty (raises ValueError if invalid), Validates source_id exists in database (raises ValueError if not found), Logs validation errors with context - ✅ IMPLEMENTED
+    4. AC4: Given a manual run is triggered, when I handle errors gracefully, then: Handles missing roaster_id: Logs error, raises ValueError, Handles missing source_id (roaster not found): Logs error, raises ValueError, Handles orchestrator call failure: Logs error, returns error message (doesn't block), Returns run_id even if orchestrator call fails (run record created, status will be "fail"), Handles all edge cases gracefully - ✅ IMPLEMENTED
+    5. AC5: Given a manual run is triggered, when I execute run asynchronously, then: Function executes run asynchronously (doesn't block), Function returns run_id immediately, Run executes in background via asyncio.create_task(), Run status is visible in dashboard (Epic 6) - ✅ IMPLEMENTED
+    6. AC6: Given a manual run is triggered, when I log manual trigger, then: Logs manual trigger: {"roaster_id": roaster_id, "run_id": run_id, "triggered_by": user_id}, Uses structured logging with get_logger(__name__) from src.utils.logging, Includes context fields when available (roaster_id, run_id, user_id), Logs errors for validation failures, Uses structured JSON logging format - ✅ IMPLEMENTED
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-5.md" title="Epic 5 Tech Spec" section="Manual Run Trigger Design" snippet="Function: trigger_manual_run(roaster_id: str) -> str. Location: src/orchestrator/run_manager.py. Flow: Query product_sources table for roaster_id to get source_id, Validate source_id exists (raise error if not found), Call orchestrator with source_id and run_type='single_roaster', Return run_id immediately (run executes asynchronously), Log manual trigger: {'roaster_id': roaster_id, 'run_id': run_id, 'triggered_by': user_id}. Implementation: Use asyncio.create_task() for fire-and-forget execution, Don't await orchestrator call (returns immediately), Run is tracked in scrape_runs table with run_type='single_roaster', Status tracking: Run status visible in dashboard (Epic 6). Error Handling: Handle errors gracefully (log error, return error message), Don't block on orchestrator execution, Return run_id even if orchestrator call fails (run record created, status will be 'fail')." />
+      <doc path="docs/sprint-artifacts/5-4-manual-run-trigger.md" title="Story 5.4" section="Technical Notes" snippet="Manual Run Trigger: Function to manually trigger runs for specific roasters (called from dashboard in Epic 6). Run Type: Use run_type='single_roaster' for manual triggers (same as full cadence but for single roaster). Async Execution: Use asyncio.create_task() for fire-and-forget execution - don't await orchestrator call. Run ID Retrieval: Start run via start_scrape_run(source_id) to get run_id before orchestrator call, return immediately. Error Handling: Handle errors gracefully (log error, return error message) - don't block on orchestrator execution. Status Tracking: Run status visible in dashboard (Epic 6) - run is tracked in scrape_runs table. User ID: triggered_by field in logs - can be extracted from context or passed as parameter (optional for now)." />
+      <doc path="docs/epics.md" title="Epic 5: Orchestration &amp; Scheduling" section="Story 5.4" snippet="Manual Run Trigger: As a operations team member, I want to manually trigger runs for specific roasters, So that I can test or update specific roasters on demand. Method: async trigger_manual_run(roaster_id: str) -> str. Queries product_sources table for roaster_id to get source_id, Calls orchestrator with source_id and run_type='single_roaster', Returns run_id immediately (run executes asynchronously), Logs manual trigger: {'roaster_id': roaster_id, 'run_id': run_id, 'triggered_by': user_id}. Function executes run asynchronously (doesn't block), Function returns run_id immediately, Function handles errors gracefully, Run is tracked in scrape_runs table with run_type='single_roaster'." />
+      <doc path="docs/sprint-artifacts/5-3-price-cadence-optimization.md" title="Story 5.3" section="Dev Notes" snippet="Orchestrator Integration: ScrapingOrchestrator class available at src/orchestrator/scraping_orchestrator.py - supports run_type='single_roaster' via run_scrape() method. Run Type Support: Orchestrator accepts run_type='single_roaster' which executes full cadence workflow for single roaster. Error Handling Pattern: Errors in orchestrator should not block the trigger function. Log errors and return run_id even if orchestrator call fails. Logging Pattern: Use structured JSON logging with get_logger(__name__) from src.utils.logging. Include context fields: roaster_id, run_id, source_id, etc. RPC Function Pattern: Use start_scrape_run(source_id) from src.database/rpc_calls to create run record and get run_id before orchestrator call. Async Execution: Use asyncio.create_task() for fire-and-forget execution - don't await orchestrator call to return immediately." />
+      <doc path="docs/sprint-artifacts/5-1-scraping-orchestrator-core-logic.md" title="Story 5.1" section="Technical Notes" snippet="Orchestrator Coordination: The orchestrator coordinates all components: adapters, scrapers, extractors, database. It doesn't implement the logic itself, but orchestrates calls to existing functions. Run Type Support: Orchestrator supports run_type='single_roaster' which executes full cadence workflow for single roaster. Method Signature: async def run_scrape(source_id: str, run_type: str, run_id: Optional[str] = None) -> Dict. Returns dictionary with run_id, status, stats. Error Handling: Continue on partial failures, log errors, update stats. Don't stop processing for single product failures." />
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="trigger_manual_run" lines="1808-2005" reason="Manual run trigger function implementation. Location: src/orchestrator/run_manager.py. Function signature: async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str. Queries product_sources table for roaster_id to get source_id, validates source_id exists, starts run via start_scrape_run() to get run_id, updates run record to set run_type='single_roaster', calls orchestrator with run_type='single_roaster' and run_id parameter (reuses existing run record), returns run_id immediately (run executes asynchronously), logs manual trigger with structured JSON logging. Includes comprehensive error handling, input validation, and structured logging throughout." />
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="ScrapingOrchestrator" lines="48-362" reason="Main orchestrator class that coordinates complete scraping workflow. Contains run_scrape method that accepts source_id, run_type, and optional run_id parameters. Supports run_type='single_roaster' which executes full cadence workflow for single roaster. Method signature: async def run_scrape(source_id: str, run_type: str, run_id: Optional[str] = None) -> Dict. When run_id is provided, orchestrator reuses existing run record instead of creating duplicate. Returns dictionary with run_id, status, stats." />
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="run_scrape" lines="61-361" reason="Main orchestration method that manages complete scraping workflow. Validates run_type, reuses or creates run_id, gets product source, discovers products, and processes each product. For single_roaster runs, executes full cadence workflow. Accepts source_id, run_type, and optional run_id parameters. When run_id is provided, reuses existing run record (fixes duplicate run record issue). Returns dictionary with run_id, status, stats." />
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="constant" symbol="VALID_RUN_TYPES" lines="42" reason="Valid run types constant: ['full_cadence', 'price_cadence', 'single_roaster', 'manual']. Used for run_type validation in orchestrator. Manual triggers use run_type='single_roaster'." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="start_scrape_run" lines="21-90" reason="RPC function wrapper for starting scrape runs. Returns run_id (UUID string). Takes source_id parameter that references product_sources.id. Creates run record in scrape_runs table. Used in trigger_manual_run to create run record before orchestrator call. Must be called before orchestrator to get run_id. Note: RPC function doesn't accept run_type parameter, so run_type is set separately via direct table update." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" reason="Supabase client singleton. Returns configured Supabase client instance for database operations. Used in trigger_manual_run to query product_sources table for roaster_id to get source_id, and to update scrape_runs table to set run_type='single_roaster'." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" reason="Structured logging utility. Returns logger instance configured for JSON logging format. Use get_logger(__name__) for module-level loggers. Used throughout trigger_manual_run for structured logging with context fields: roaster_id, run_id, source_id, triggered_by, etc." />
+      <artifact path="src/utils/errors.py" kind="utility" symbol="DatabaseError" reason="Custom database error exception class. Used in trigger_manual_run to wrap database operation failures. Provides proper exception chaining and error context." />
+      <artifact path="tests/unit/test_run_manager_manual_trigger.py" kind="test" symbol="TestTriggerManualRunStructure" reason="Comprehensive test suite for trigger_manual_run function. Contains 20 tests covering all acceptance criteria. Tests function structure, product_sources query, orchestrator call, async execution, input validation, error handling, logging, and comprehensive workflow. Uses pytest and pytest-asyncio for async test support. Uses mocking for all dependencies: Supabase client, orchestrator, RPC calls, asyncio.create_task. All 20 tests passing." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations (querying product_sources table, updating scrape_runs table)" />
+        <package name="asyncio" version="built-in" reason="Python standard library for async/await support and asyncio.create_task() for fire-and-forget execution" />
+        <package name="typing" version="built-in" reason="Python standard library for type hints (Optional, Dict, etc.)" />
+        <package name="pytest" version=">=7.0.0" reason="Testing framework for unit tests" />
+        <package name="pytest-asyncio" version=">=0.21.0" reason="Pytest plugin for async test support" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Function location: src/orchestrator/run_manager.py - trigger_manual_run() function implemented at lines 1808-2005</constraint>
+    <constraint>Function signature: async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str</constraint>
+    <constraint>Return type: run_id (UUID string) - returns immediately, run executes asynchronously</constraint>
+    <constraint>Query product_sources table for roaster_id to get source_id - use Supabase client: supabase.table("product_sources").select("*").eq("roaster_id", roaster_id).execute()</constraint>
+    <constraint>Validate source_id exists (raises ValueError if not found) - check if response.data is empty or None</constraint>
+    <constraint>Validate roaster_id is not None or empty (raises ValueError if invalid) - input validation before database query</constraint>
+    <constraint>Start run via start_scrape_run(source_id) to get run_id before orchestrator call - creates run record in scrape_runs table</constraint>
+    <constraint>Update run record to set run_type="single_roaster" - RPC function doesn't accept run_type, so update via direct table update after creation</constraint>
+    <constraint>Call orchestrator with source_id, run_type="single_roaster", and run_id parameter - orchestrator.run_scrape(source_id, run_type="single_roaster", run_id=run_id) to reuse existing run record</constraint>
+    <constraint>Use asyncio.create_task() for fire-and-forget execution - don't await orchestrator call (returns immediately)</constraint>
+    <constraint>Don't await orchestrator call (returns immediately) - run executes in background</constraint>
+    <constraint>Run is tracked in scrape_runs table with run_type="single_roaster" - set via direct table update after run creation</constraint>
+    <constraint>Error handling: Handle errors gracefully (log error, raise ValueError for validation errors, raise DatabaseError for database errors, return run_id even if orchestrator call fails)</constraint>
+    <constraint>Return run_id even if orchestrator call fails (run record created, status will be "fail") - don't block on orchestrator execution</constraint>
+    <constraint>Logging: Use structured JSON logging with get_logger(__name__) from src.utils.logging</constraint>
+    <constraint>Log manual trigger: {"roaster_id": roaster_id, "run_id": run_id, "triggered_by": user_id, "source_id": source_id, "run_type": "single_roaster"} - include context fields when available</constraint>
+    <constraint>User ID: triggered_by field in logs - optional parameter, can be None if not available</constraint>
+    <constraint>Run status visible in dashboard (Epic 6) - run is tracked in scrape_runs table, status updates as run progresses</constraint>
+    <constraint>Module-level logger: _logger = get_logger(__name__) - created at module level</constraint>
+    <constraint>Import required modules: from src.database.rpc_calls import start_scrape_run, from src.database.supabase_client import get_client, from src.utils.logging import get_logger, from src.utils.errors import DatabaseError, import asyncio, from typing import Optional</constraint>
+    <constraint>Orchestrator import: Import ScrapingOrchestrator inside function to avoid circular import (scraping_orchestrator imports from run_manager)</constraint>
+    <constraint>Orchestrator instance: Create orchestrator instance: orchestrator = ScrapingOrchestrator() - create new instance for each trigger</constraint>
+    <constraint>Orchestrator task: Use asyncio.create_task(orchestrator.run_scrape(source_id, run_type="single_roaster", run_id=run_id)) for fire-and-forget execution</constraint>
+    <constraint>Log orchestrator task creation: {"source_id": source_id, "run_type": "single_roaster", "run_id": run_id, "roaster_id": roaster_id} - log before creating task</constraint>
+    <constraint>Handle missing roaster_id: Log error, raise ValueError - input validation</constraint>
+    <constraint>Handle missing source_id (roaster not found): Log error, raise ValueError - database query validation</constraint>
+    <constraint>Handle orchestrator call failure: Log error, return run_id anyway (doesn't block) - wrap in try/except, log error, continue</constraint>
+    <constraint>Comprehensive docstring: Include purpose, parameters, return type, examples, error handling notes, async execution notes - implemented with full documentation</constraint>
+    <constraint>Testing: Comprehensive test suite in tests/unit/test_run_manager_manual_trigger.py with 20 tests covering all acceptance criteria - all tests passing</constraint>
+    <constraint>Test mocking: Use mocking for all dependencies (Supabase client, orchestrator, RPC calls, asyncio.create_task) - comprehensive mocking in test suite</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="trigger_manual_run" kind="function signature" signature="async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str" path="src/orchestrator/run_manager.py" />
+    <interface name="ScrapingOrchestrator.run_scrape" kind="method signature" signature="async def run_scrape(self, source_id: str, run_type: str, run_id: Optional[str] = None) -> Dict" path="src/orchestrator/scraping_orchestrator.py" />
+    <interface name="start_scrape_run" kind="function signature" signature="def start_scrape_run(source_id: str) -> str" path="src/database/rpc_calls.py" />
+    <interface name="get_client" kind="function signature" signature="def get_client() -> Client" path="src/database/supabase_client.py" />
+    <interface name="get_logger" kind="function signature" signature="def get_logger(name: str) -> Logger" path="src/utils/logging.py" />
+    <interface name="DatabaseError" kind="exception class" signature="class DatabaseError(Exception)" path="src/utils/errors.py" />
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest for testing with pytest-asyncio for async test support. Tests should be in tests/unit/test_run_manager_manual_trigger.py. Use mocking for all dependencies: Supabase client, orchestrator, RPC calls, asyncio.create_task. Follow existing test patterns: use pytest fixtures for sample data, use unittest.mock for mocking, use @pytest.mark.asyncio for async tests, test all acceptance criteria, test error scenarios, test async execution, test logging, test input validation, test database queries, test orchestrator integration. Comprehensive test coverage with 20 tests covering all acceptance criteria. All tests passing.
+    </standards>
+    <locations>
+      tests/unit/test_run_manager_manual_trigger.py
+    </locations>
+    <ideas>
+      <idea ac="AC1">✅ Test trigger_manual_run method structure: function exists, async function signature, returns str, imports correct modules, logger created - IMPLEMENTED</idea>
+      <idea ac="AC1">✅ Test product_sources query: queries product_sources table with roaster_id, extracts source_id from response, handles empty response (raises ValueError), handles database errors - IMPLEMENTED</idea>
+      <idea ac="AC1">✅ Test run_id retrieval: calls start_scrape_run with source_id, gets run_id from RPC response, validates run_id is not None or empty, returns run_id - IMPLEMENTED</idea>
+      <idea ac="AC1">✅ Test manual trigger logging: logs manual trigger with roaster_id, run_id, triggered_by fields, uses structured JSON logging format - IMPLEMENTED</idea>
+      <idea ac="AC2">✅ Test orchestrator call: creates orchestrator instance, calls orchestrator.run_scrape with source_id, run_type="single_roaster", and run_id parameter, uses asyncio.create_task() for fire-and-forget execution - IMPLEMENTED</idea>
+      <idea ac="AC2">✅ Test async execution: doesn't await orchestrator call, returns run_id immediately, orchestrator task created in background - IMPLEMENTED</idea>
+      <idea ac="AC2">✅ Test run_type tracking: run is tracked in scrape_runs table with run_type="single_roaster" (via direct table update after run creation) - IMPLEMENTED</idea>
+      <idea ac="AC3">✅ Test roaster_id validation: validates roaster_id is not None (raises ValueError), validates roaster_id is not empty (raises ValueError), logs validation errors with context - IMPLEMENTED</idea>
+      <idea ac="AC3">✅ Test source_id validation: validates source_id exists in database (raises ValueError if not found), logs validation errors with context, handles empty response from database query - IMPLEMENTED</idea>
+      <idea ac="AC4">✅ Test missing roaster_id handling: handles missing roaster_id (logs error, raises ValueError), doesn't proceed with orchestrator call - IMPLEMENTED</idea>
+      <idea ac="AC4">✅ Test missing source_id handling: handles missing source_id (roaster not found) - logs error, raises ValueError, doesn't proceed with orchestrator call - IMPLEMENTED</idea>
+      <idea ac="AC4">✅ Test orchestrator call failure: handles orchestrator call failure (logs error, returns error message, doesn't block), returns run_id even if orchestrator call fails (run record created, status will be "fail") - IMPLEMENTED</idea>
+      <idea ac="AC4">✅ Test edge cases: handles all edge cases gracefully (validates inputs before orchestrator call, handles database errors, handles orchestrator errors) - IMPLEMENTED</idea>
+      <idea ac="AC5">✅ Test async execution: function executes run asynchronously (doesn't block), function returns run_id immediately, run executes in background via asyncio.create_task() - IMPLEMENTED</idea>
+      <idea ac="AC5">✅ Test run status visibility: run status visible in dashboard (Epic 6) - run is tracked in scrape_runs table (integration test or mock verification) - IMPLEMENTED</idea>
+      <idea ac="AC6">✅ Test logging: logs manual trigger with all context fields (roaster_id, run_id, triggered_by, source_id, run_type), uses structured logging with get_logger(__name__), includes context fields when available, logs errors for validation failures, uses structured JSON logging format - IMPLEMENTED</idea>
+      <idea ac="AC1,AC2,AC3,AC4,AC5,AC6">✅ Test comprehensive workflow: Test complete manual trigger workflow from roaster_id input to run_id return, verify all steps executed in correct order, verify error handling at each step, verify logging at each step - IMPLEMENTED</idea>
+    </ideas>
+  </tests>
+</story-context>

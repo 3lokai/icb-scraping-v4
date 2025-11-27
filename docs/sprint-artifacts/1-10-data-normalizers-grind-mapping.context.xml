@@ -1,0 +1,149 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>10</storyId>
+    <title>Data Normalizers - Grind Mapping</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-10-data-normalizers-grind-mapping.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>brewing method data (stored as grind at variant level) to be mapped to enum values consistently</iWant>
+    <soThat>products can be filtered and compared by grind/brewing method type</soThat>
+    <tasks>
+      <task id="1" description="Create normalizers module structure">
+        <subtask>Verify src/extractors/normalizers.py exists (already exists from Story 1.9)</subtask>
+        <subtask>Import Optional from typing module</subtask>
+        <subtask>Import get_logger from src.utils.logging (already imported)</subtask>
+        <subtask>Verify module-level logger exists: _logger = get_logger(__name__) (already exists)</subtask>
+      </task>
+      <task id="2" description="Implement normalize_grind() function">
+        <subtask>Define function signature: def normalize_grind(grind_value: Optional[str]) -&gt; Optional[str]:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, return type, exceptions</subtask>
+        <subtask>Validate input types: grind_value is str or None (raises TypeError if not)</subtask>
+        <subtask>Handle None and empty string: Return None if grind_value is None, Return None if grind_value is empty string after stripping</subtask>
+        <subtask>Handle multiple methods separated by "/": Split input by "/" if separator found, Take first method and normalize it, Log warning when multiple methods detected (for future enhancement)</subtask>
+        <subtask>Normalize input string: Strip leading/trailing whitespace, Convert to lowercase for matching, Handle hyphens, spaces, and different capitalizations</subtask>
+        <subtask>Create mapping dictionary: Reference grind_enum from docs/db/enums.md for exact enum values, Create comprehensive mapping for all variations (whole, filter, espresso, omni, turkish, moka pot, cold_brew, aeropress, channi, coffee filter, french press, south indian filter, pour over, syphon, other)</subtask>
+        <subtask>Implement normalization logic: Normalize input (lowercase, strip whitespace, handle hyphens), Check mapping dictionary for match, Return mapped enum value if found</subtask>
+        <subtask>Handle unrecognized values: Log warning at WARNING level with grind value, Return None (graceful degradation)</subtask>
+        <subtask>Return normalized enum value or None</subtask>
+      </task>
+      <task id="3" description="Update extractors package exports">
+        <subtask>Update src/extractors/__init__.py to export normalize_grind</subtask>
+        <subtask>Add to __all__ list: __all__ = [..., "normalize_grind"]</subtask>
+        <subtask>Verify imports work: from src.extractors import normalize_grind</subtask>
+      </task>
+      <task id="4" description="Testing">
+        <subtask>Create test file tests/unit/test_normalizers_grind.py</subtask>
+        <subtask>Test that function can be imported</subtask>
+        <subtask>Test normalize_grind() with None input (returns None)</subtask>
+        <subtask>Test normalize_grind() with empty string (returns None)</subtask>
+        <subtask>Test normalize_grind() with Shopify format variations: "Whole Beans", "whole bean", "whole-bean", "wholebean" -&gt; "whole", "Espresso", "espresso" -&gt; "espresso", "Mokapot", "Moka Pot", "moka pot" -&gt; "moka pot", "Inverted Aeropress / Pourover" -&gt; "aeropress" (take first method), "South Indian Filter", "south indian filter" -&gt; "south indian filter", "Chemex" -&gt; "pour over", "Aeropress", "aeropress" -&gt; "aeropress", "Drip Machine", "drip" -&gt; "filter", "Cold Brew / Channi / French Press" -&gt; "cold_brew" (take first method)</subtask>
+        <subtask>Test normalize_grind() with WooCommerce format (kebab-case): "aero-press" -&gt; "aeropress", "cold-brew" -&gt; "cold_brew", "espresso" -&gt; "espresso", "french-press" -&gt; "french press", "mocha-pot" -&gt; "moka pot"</subtask>
+        <subtask>Test normalize_grind() with common variations: "filter", "filter grind", "drip", "drip grind" -&gt; "filter", "coffee filter", "coffee filter grind" -&gt; "coffee filter", "home espresso", "commercial espresso" -&gt; "espresso", "omni", "omni grind", "universal", "multi-purpose" -&gt; "omni", "turkish", "turkish grind", "turksh" (typo) -&gt; "turkish", "pour over", "pour over grind", "pourover", "v60", "chemex" -&gt; "pour over", "syphon", "syphon grind", "siphon", "vacuum" -&gt; "syphon", "channi", "channi grind" -&gt; "channi", "other", "custom", "specialty" -&gt; "other"</subtask>
+        <subtask>Test normalize_grind() handles whitespace and punctuation variations</subtask>
+        <subtask>Test normalize_grind() validates input types (raises TypeError for invalid types)</subtask>
+        <subtask>Test normalize_grind() handles multiple methods separated by "/" (splits and takes first)</subtask>
+        <subtask>Test normalize_grind() handles unrecognized values (logs warning, returns None)</subtask>
+        <subtask>Test normalize_grind() case-insensitive matching</subtask>
+        <subtask>Test error messages include parameter names and expected types</subtask>
+        <subtask>Test with actual sample data from samples/shopify/ and samples/woocommerce/ directories (if available)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given brewing method/grind data from platform variant APIs, when I normalize the grind value, then src/extractors/normalizers.py contains: Function normalize_grind(grind_value: Optional[str]) -&gt; Optional[str] that maps platform brewing method/grind values to grind_enum values, Maps to enum values: "whole", "filter", "espresso", "omni", "other", "turkish", "moka pot", "cold_brew", "aeropress", "channi", "coffee filter", "french press", "south indian filter", "pour over", "syphon", Handles multiple methods separated by "/": If input contains "/", split and take first method (e.g., "Cold Brew / Channi / French Press" -&gt; "cold_brew", "Inverted Aeropress / Pourover" -&gt; "aeropress"), Handles Shopify format (title case, spaces): "Whole Beans", "whole bean", "whole-bean", "wholebean" -&gt; "whole", "Espresso", "espresso" -&gt; "espresso", "Mokapot", "Moka Pot", "moka pot" -&gt; "moka pot", "Inverted Aeropress / Pourover" -&gt; "aeropress" (take first method), "South Indian Filter", "south indian filter" -&gt; "south indian filter", "Chemex" -&gt; "pour over" (Chemex is a pour over method), "Aeropress", "aeropress" -&gt; "aeropress", "Drip Machine", "drip" -&gt; "filter", "Cold Brew / Channi / French Press" -&gt; "cold_brew" (take first method), Handles WooCommerce format (kebab-case): "aero-press" -&gt; "aeropress", "cold-brew" -&gt; "cold_brew", "espresso" -&gt; "espresso", "french-press" -&gt; "french press", "mocha-pot" -&gt; "moka pot", Handles common variations: "filter", "filter grind", "drip", "drip grind" -&gt; "filter", "coffee filter", "coffee filter grind" -&gt; "coffee filter" (prefer when input contains "coffee filter"), "home espresso", "commercial espresso" -&gt; "espresso" (all espresso variants map to single value), "omni", "omni grind", "universal", "multi-purpose" -&gt; "omni", "turkish", "turkish grind", "turksh" (typo) -&gt; "turkish", "pour over", "pour over grind", "pourover", "v60", "chemex" -&gt; "pour over", "syphon", "syphon grind", "siphon", "vacuum" -&gt; "syphon", "channi", "channi grind" -&gt; "channi", "other", "custom", "specialty" -&gt; "other", Case-insensitive matching, Handles None input: returns None, Handles empty string: returns None, Returns normalized enum value (string) or None, Logs warnings for unrecognized grind values (but returns None instead of failing)</criterion>
+    <criterion id="AC2">Function handles whitespace and punctuation variations: Strips leading/trailing whitespace before processing, Handles hyphens, spaces, and different capitalizations, Converts kebab-case to appropriate format (e.g., "aero-press" -&gt; "aeropress", "cold-brew" -&gt; "cold_brew")</criterion>
+    <criterion id="AC3">Function has proper type hints: Signature: normalize_grind(grind_value: Optional[str]) -&gt; Optional[str], Import Optional from typing module, Type hints are correct and complete</criterion>
+    <criterion id="AC4">Function can be imported: from src.extractors.normalizers import normalize_grind</criterion>
+    <criterion id="AC5">Function validates input is string or None: Raises TypeError if grind_value is not str or None, Error messages include parameter name and expected type</criterion>
+    <criterion id="AC6">Function handles multiple methods separated by "/": Splits input by "/" if separator found, Takes first method and normalizes it, Logs warning when multiple methods detected (for future enhancement), Example: "Cold Brew / Channi / French Press" -&gt; normalize "Cold Brew" -&gt; "cold_brew"</criterion>
+    <criterion id="AC7">Function handles unrecognized values gracefully: Returns None for unrecognized values (doesn't fail), Uses get_logger() from src.utils.logging, Logs at WARNING level with grind value in message, Structured logging with extra fields (grind_value)</criterion>
+    <criterion id="AC8">Function maps to exact enum values from database schema: References grind_enum from docs/db/enums.md, Maps to exact enum values as they appear in database (e.g., "whole" not "whole_bean", "turkish" not "turksh"), Consolidates variants: all espresso variants -&gt; "espresso", all aeropress variants -&gt; "aeropress", all moka variants -&gt; "moka pot", all cold brew variants -&gt; "cold_brew"</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="AC1.14-Grind-Normalizer">
+        <snippet>Grind normalizer maps grind values to enum (whole, filter, espresso, omni, other, turkish, moka pot, cold_brew, aeropress, channi, coffee filter, french press, south indian filter, pour over, syphon), handles variations (hyphens, spaces, case), returns None for unrecognized values, case-insensitive matching. Function normalize_grind(grind_value: Optional[str]) -&gt; Optional[str] maps grind value to enum. Handles: Shopify format (title case, spaces), WooCommerce format (kebab-case), common variations, multiple methods separated by "/" (split and take first).</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.10">
+        <snippet>Story 1.10 requirements: Function normalize_grind(grind_value: Optional[str]) -&gt; Optional[str] that maps platform brewing method/grind values to grind_enum values, Maps to enum values: "whole", "filter", "espresso", "omni", "other", "turkish", "moka pot", "cold_brew", "aeropress", "channi", "coffee filter", "french press", "south indian filter", "pour over", "syphon", Handles multiple methods separated by "/": If input contains "/", split and take first method, Handles Shopify format (title case, spaces): "Whole Beans" -&gt; "whole", "Espresso" -&gt; "espresso", "Mokapot" -&gt; "moka pot", "Inverted Aeropress / Pourover" -&gt; "aeropress", "Chemex" -&gt; "pour over", "Drip Machine" -&gt; "filter", Handles WooCommerce format (kebab-case): "aero-press" -&gt; "aeropress", "cold-brew" -&gt; "cold_brew", "french-press" -&gt; "french press", "mocha-pot" -&gt; "moka pot", Handles common variations: "filter", "drip" -&gt; "filter", "coffee filter" -&gt; "coffee filter", "home espresso", "commercial espresso" -&gt; "espresso", "omni", "universal" -&gt; "omni", "turkish", "turksh" -&gt; "turkish", "pour over", "pourover", "v60", "chemex" -&gt; "pour over", "syphon", "siphon" -&gt; "syphon", Case-insensitive matching, Handles None input: returns None, Handles empty string: returns None, Returns normalized enum value (string) or None, Logs warnings for unrecognized grind values (but returns None instead of failing).</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-10-data-normalizers-grind-mapping.md" title="Story Draft" section="Dev Notes">
+        <snippet>Architecture patterns: Normalization Pattern - Function normalizes platform-specific data formats to consistent internal format (grind enum values). Error Handling - Use TypeError for invalid input types, return None for unrecognized values (graceful degradation). Structured Logging - Use get_logger() with structured context fields for warnings. Type Safety - Use type hints (Optional[str], -&gt; Optional[str]) for better code clarity. Input Validation - Validate inputs before processing (types, None/empty handling). Graceful Degradation - Log warnings for unrecognized values but don't fail (return None).</snippet>
+      </doc>
+      <doc path="docs/db/enums.md" title="Database Enums" section="Grind-Enum">
+        <snippet>Grind enum values: "whole", "filter", "espresso", "omni", "other", "turkish", "moka pot", "cold_brew", "aeropress", "channi", "coffee filter", "french press", "south indian filter", "pour over", "syphon". Migration notes: As of migration 003_consolidate_grind_enum.sql, overlapping values were consolidated: moka -&gt; moka pot, cold brew -&gt; cold_brew, home espresso -&gt; espresso, commercial espresso -&gt; espresso, inverted aeropress -&gt; aeropress. Usage: Used in variants table to specify grind type for coffee variants, and in coffees table for default_grind.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-9-data-normalizers-weight-conversion.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Error handling pattern - Validate inputs, raise appropriate exceptions (TypeError for types), return None for unrecognized values. Logging pattern - Use structured logging with context fields. Type hints - Use Optional, Union, Dict, etc. from typing module. Test structure - Create comprehensive test suite covering all acceptance criteria. Module organization - Add new normalization function to existing normalizers.py module.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/extractors/normalizers.py" kind="module" symbol="normalizers" lines="1-135" reason="Normalization utilities module. Already exists from Story 1.9 with normalize_weight() function. Add normalize_grind() function here following same patterns: input validation, error handling, logging, type hints. Module-level logger already exists: _logger = get_logger(__name__)." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_weight" lines="16-133" reason="Example normalization function from Story 1.9. normalize_grind() should follow same patterns: input validation (TypeError for types), error handling (return None for unrecognized values), structured logging (use _logger.warning() with extra fields), type hints (Optional[str] -&gt; Optional[str]), docstring format." />
+      <artifact path="src/extractors/__init__.py" kind="module" symbol="extractors" lines="1-5" reason="Extractors package initialization file. Currently exports normalize_weight. Should export normalize_grind function after implementation. Update __all__ list: __all__ = ["normalize_weight", "normalize_grind"]." />
+      <artifact path="src/utils/logging.py" kind="module" symbol="logging" lines="162-197" reason="get_logger() function for structured logging. normalize_grind() should use get_logger(__name__) for module-level logger (already exists in normalizers.py). Use _logger.warning() for unrecognized grind values with structured context fields." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Logger factory function. normalize_grind() should use existing module-level logger: _logger = get_logger(__name__). Use _logger.warning() for unrecognized grind values with extra fields: extra={"grind_value": grind_value}." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError" lines="13-31" reason="Base exception class. normalize_grind() should use TypeError for invalid input types (not str or None) and return None for unrecognized values (graceful degradation). Consistent with Story 1.9 approach." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="typing" version="stdlib" reason="Optional type hint for grind_value parameter: Optional[str] -&gt; Optional[str]" />
+        <package name="re" version="stdlib" reason="Optional: Regex module for parsing multiple methods separated by '/' if needed, though string split() is sufficient" />
+      </python>
+      <internal>
+        <module name="src.utils.logging" symbol="get_logger" reason="Structured logging utility. normalize_grind() should use existing module-level logger: _logger = get_logger(__name__). Use _logger.warning() for unrecognized grind values with structured context fields." />
+        <module name="src.extractors.normalizers" symbol="normalize_weight" reason="Reference implementation. normalize_grind() should follow same patterns: input validation, error handling, logging, type hints, docstring format." />
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="architecture">Normalization Pattern: Function normalizes platform-specific data formats to consistent internal format (grind enum values). Follows Data Normalization layer architecture from tech-spec.</constraint>
+    <constraint type="error-handling">Error Handling: Use TypeError for invalid input types (not str or None), return None for unrecognized values (graceful degradation). Consistent with Story 1.9 error handling patterns.</constraint>
+    <constraint type="logging">Structured Logging: Use get_logger() with structured context fields for warnings. Log at WARNING level for unrecognized grind values. Use extra fields: extra={"grind_value": grind_value}.</constraint>
+    <constraint type="type-safety">Type Safety: Use type hints (Optional[str] -&gt; Optional[str]) for better code clarity. Import Optional from typing module.</constraint>
+    <constraint type="validation">Input Validation: Validate inputs before processing (types, None/empty handling). Fail-fast approach for types, graceful for values.</constraint>
+    <constraint type="graceful-degradation">Graceful Degradation: Log warnings for unrecognized grind values but don't fail (return None). Consistent with Story 1.9 approach.</constraint>
+    <constraint type="location">File Location: src/extractors/normalizers.py matches architecture specification (Data Normalization layer). File exists from Story 1.9, add normalize_grind() function here.</constraint>
+    <constraint type="naming">Naming Conventions: Follow existing patterns (snake_case functions, descriptive names). Consistent with established conventions from Stories 1.1-1.9.</constraint>
+    <constraint type="testing">Testing Standards: Comprehensive test coverage (all acceptance criteria). Use pytest framework. Follow same thoroughness as Story 1.9 (35/35 tests passing).</constraint>
+    <constraint type="enum-mapping">Enum Mapping: Map to exact enum values from docs/db/enums.md. Important consolidations: all espresso variants -&gt; "espresso", all aeropress variants -&gt; "aeropress", all moka variants -&gt; "moka pot", all cold brew variants -&gt; "cold_brew". Reference migration 003_consolidate_grind_enum.sql for consolidated values.</constraint>
+    <constraint type="multiple-methods">Multiple Methods Handling: Some platforms combine multiple methods with "/" separator (e.g., "Cold Brew / Channi / French Press"). Split by "/" and take first method. Log warning when multiple methods detected (for future enhancement to handle all methods).</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="normalize_grind" kind="function" signature="normalize_grind(grind_value: Optional[str]) -&gt; Optional[str]" path="src/extractors/normalizers.py">
+      <description>Maps platform brewing method/grind values to grind_enum values. Handles Shopify format (title case, spaces), WooCommerce format (kebab-case), common variations, multiple methods separated by "/" (splits and takes first). Maps to enum values: "whole", "filter", "espresso", "omni", "other", "turkish", "moka pot", "cold_brew", "aeropress", "channi", "coffee filter", "french press", "south indian filter", "pour over", "syphon". Returns normalized enum value (string) or None. Handles None input: returns None. Handles empty string: returns None. Case-insensitive matching. Logs warnings for unrecognized grind values (but returns None instead of failing). Raises TypeError for invalid input types (not str or None).</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py">
+      <description>Logger factory function for structured logging. normalize_grind() should use existing module-level logger: _logger = get_logger(__name__). Use _logger.warning() for unrecognized grind values with structured context fields: extra={"grind_value": grind_value}.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest framework for unit testing. Follow comprehensive test coverage pattern from Story 1.9 (35/35 tests passing). Test all acceptance criteria, edge cases, error handling, and logging. Test file location: tests/unit/test_normalizers_grind.py. Use pytest fixtures for common test data. Test structure: Test imports, Test success cases (all enum values, Shopify format, WooCommerce format, common variations), Test validation (type errors), Test edge cases (None, empty string, unrecognized values, multiple methods), Test logging (warnings for unrecognized values).</standards>
+    <locations>
+      <location>tests/unit/test_normalizers_grind.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1">Test normalize_grind() with all enum values: "whole", "filter", "espresso", "omni", "other", "turkish", "moka pot", "cold_brew", "aeropress", "channi", "coffee filter", "french press", "south indian filter", "pour over", "syphon". Test Shopify format: "Whole Beans" -&gt; "whole", "Espresso" -&gt; "espresso", "Mokapot" -&gt; "moka pot", "Inverted Aeropress / Pourover" -&gt; "aeropress", "South Indian Filter" -&gt; "south indian filter", "Chemex" -&gt; "pour over", "Aeropress" -&gt; "aeropress", "Drip Machine" -&gt; "filter", "Cold Brew / Channi / French Press" -&gt; "cold_brew". Test WooCommerce format: "aero-press" -&gt; "aeropress", "cold-brew" -&gt; "cold_brew", "espresso" -&gt; "espresso", "french-press" -&gt; "french press", "mocha-pot" -&gt; "moka pot". Test common variations: "filter", "filter grind", "drip", "drip grind" -&gt; "filter", "coffee filter" -&gt; "coffee filter", "home espresso", "commercial espresso" -&gt; "espresso", "omni", "omni grind", "universal", "multi-purpose" -&gt; "omni", "turkish", "turkish grind", "turksh" -&gt; "turkish", "pour over", "pour over grind", "pourover", "v60", "chemex" -&gt; "pour over", "syphon", "syphon grind", "siphon", "vacuum" -&gt; "syphon", "channi", "channi grind" -&gt; "channi", "other", "custom", "specialty" -&gt; "other". Test case-insensitive matching. Test None input returns None. Test empty string returns None.</test>
+      <test ac="AC2">Test whitespace handling: "  whole  " -&gt; "whole", " filter " -&gt; "filter", " espresso " -&gt; "espresso". Test hyphen handling: "aero-press" -&gt; "aeropress", "cold-brew" -&gt; "cold_brew", "french-press" -&gt; "french press", "mocha-pot" -&gt; "moka pot". Test capitalization variations: "WHOLE", "Whole", "whole", "wHoLe" -&gt; "whole".</test>
+      <test ac="AC3">Test function signature has proper type hints: Optional[str] for grind_value parameter, -&gt; Optional[str] for return type. Test Optional is imported from typing module.</test>
+      <test ac="AC4">Test function can be imported: from src.extractors.normalizers import normalize_grind. Test package export: from src.extractors import normalize_grind.</test>
+      <test ac="AC5">Test TypeError for invalid grind_value types: normalize_grind([]), normalize_grind({}), normalize_grind(123), normalize_grind(True). Test error messages include parameter name and expected type.</test>
+      <test ac="AC6">Test multiple methods separated by "/": "Cold Brew / Channi / French Press" -&gt; "cold_brew" (takes first), "Inverted Aeropress / Pourover" -&gt; "aeropress" (takes first), "filter / espresso" -&gt; "filter" (takes first). Test warning is logged when multiple methods detected.</test>
+      <test ac="AC7">Test logging for unrecognized values: normalize_grind("invalid_grind") logs WARNING level message with grind value. Test return value for unrecognized values: Returns None (doesn't fail). Verify get_logger() is used from src.utils.logging. Verify structured logging with extra fields: extra={"grind_value": grind_value}.</test>
+      <test ac="AC8">Test exact enum value mapping: "whole" (not "whole_bean"), "turkish" (not "turksh"), "moka pot" (not "moka"), "cold_brew" (not "cold brew"), "espresso" (consolidated from "home espresso" and "commercial espresso"), "aeropress" (consolidated from "inverted aeropress"). Verify references grind_enum from docs/db/enums.md.</test>
+    </ideas>
+  </tests>
+</story-context>
+

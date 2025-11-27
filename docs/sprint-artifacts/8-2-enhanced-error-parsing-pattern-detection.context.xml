@@ -1,0 +1,279 @@
+<story-context id="8-2-enhanced-error-parsing-pattern-detection" v="1.0">
+  <metadata>
+    <epicId>8</epicId>
+    <storyId>2</storyId>
+    <title>Enhanced Error Parsing & Pattern Detection</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/8-2-enhanced-error-parsing-pattern-detection.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>enhanced error parsing with automatic pattern detection</iWant>
+    <soThat>I can quickly identify error patterns, categorize errors more accurately, and resolve issues faster</soThat>
+    <tasks>
+      <task id="1" description="Create pattern rules YAML configuration file">
+        <subtask>Create `dashboard/config/error_patterns.yaml` file</subtask>
+        <subtask>Define pattern structure: `patterns.api`, `patterns.parse`, `patterns.validation`, `patterns.database`, `patterns.network`</subtask>
+        <subtask>Add pattern definitions with name, keywords, category, severity, retryable flag</subtask>
+        <subtask>Test YAML file structure and syntax</subtask>
+        <subtask>Document pattern rule format</subtask>
+      </task>
+      <task id="2" description="Implement pattern rules loader function">
+        <subtask>Create `load_pattern_rules() -> Dict[str, Any]` function in `dashboard/pages/errors.py`</subtask>
+        <subtask>Load pattern rules from `dashboard/config/error_patterns.yaml`</subtask>
+        <subtask>Cache rules in `st.session_state` for performance</subtask>
+        <subtask>Handle missing YAML file gracefully (default patterns, error logging)</subtask>
+        <subtask>Test pattern rules loading and caching</subtask>
+      </task>
+      <task id="3" description="Implement pattern detection function">
+        <subtask>Create `detect_error_pattern(error_message: str, pattern_rules: Dict[str, Any]) -> Dict[str, Any]` function</subtask>
+        <subtask>Normalize error message (remove timestamps, IDs, case-insensitive)</subtask>
+        <subtask>Match against pattern keywords (priority order: more specific first)</subtask>
+        <subtask>Return pattern detection result: `pattern`, `category`, `severity`, `retryable`</subtask>
+        <subtask>Handle no match case (default pattern)</subtask>
+        <subtask>Test pattern detection with various error messages</subtask>
+      </task>
+      <task id="4" description="Implement enhanced error parsing function">
+        <subtask>Create `enhance_error_parsing(validation_errors: Any, pattern_rules: Dict[str, Any]) -> List[Dict[str, Any]]` function</subtask>
+        <subtask>Parse `validation_errors` JSON field (existing parsing logic from Story 6.4)</subtask>
+        <subtask>For each error, call `detect_error_pattern()` to add pattern metadata</subtask>
+        <subtask>Add pattern, category, severity, retryable fields to error object</subtask>
+        <subtask>Normalize error message for grouping</subtask>
+        <subtask>Test enhanced error parsing with sample errors</subtask>
+      </task>
+      <task id="5" description="Implement pattern summary calculation function">
+        <subtask>Create `calculate_pattern_summary(errors: List[Dict[str, Any]]) -> Dict[str, Any]` function</subtask>
+        <subtask>Group errors by category, pattern, severity</subtask>
+        <subtask>Calculate counts for each group</subtask>
+        <subtask>Return summary dictionary: `by_category`, `by_pattern`, `by_severity`</subtask>
+        <subtask>Test pattern summary calculation</subtask>
+      </task>
+      <task id="6" description="Implement pattern summary display">
+        <subtask>Create `render_pattern_summary(pattern_summary: Dict[str, Any]) -> None` function</subtask>
+        <subtask>Display pattern summary at top of errors page</subtask>
+        <subtask>Show counts by category with pattern breakdown</subtask>
+        <subtask>Make pattern links clickable (filter errors by pattern)</subtask>
+        <subtask>Update pattern summary based on current filters</subtask>
+        <subtask>Show trends (e.g., "API Errors increased 50% in last hour") - optional</subtask>
+        <subtask>Test pattern summary display</subtask>
+      </task>
+      <task id="7" description="Enhance error display with pattern badges">
+        <subtask>Add pattern badge to error display (using StatusBadge component)</subtask>
+        <subtask>Add severity badge to error display (using StatusBadge component)</subtask>
+        <subtask>Update error type badge to show detected category</subtask>
+        <subtask>Color code badges appropriately (Critical=red, Error=orange, Warning=yellow)</subtask>
+        <subtask>Test enhanced error display</subtask>
+      </task>
+      <task id="8" description="Add pattern-based filters to filter bar">
+        <subtask>Add "Error Pattern" filter to FilterBar component configuration</subtask>
+        <subtask>Multi-select dropdown with detected patterns</subtask>
+        <subtask>Show pattern counts in filter options (e.g., "Connection Timeout (8)")</subtask>
+        <subtask>Add "Error Severity" filter to FilterBar component configuration</subtask>
+        <subtask>Multi-select dropdown (Critical, Error, Warning)</subtask>
+        <subtask>Integrate filters with existing filter logic</subtask>
+        <subtask>Test pattern-based filtering</subtask>
+      </task>
+      <task id="9" description="Enhance error grouping with pattern-based grouping">
+        <subtask>Update error grouping logic to group by normalized message pattern</subtask>
+        <subtask>Group by error type (same category)</subtask>
+        <subtask>Group by roaster (same roaster)</subtask>
+        <subtask>Group by time window (within 1 hour)</subtask>
+        <subtask>Integrate with existing grouping options (Type, Roaster)</subtask>
+        <subtask>Test enhanced error grouping</subtask>
+      </task>
+      <task id="10" description="Integrate enhanced parsing into errors page">
+        <subtask>Update `fetch_errors()` function to use enhanced error parsing</subtask>
+        <subtask>Load pattern rules at page initialization</subtask>
+        <subtask>Apply pattern detection to all errors</subtask>
+        <subtask>Display pattern summary at top of page</subtask>
+        <subtask>Update error display with pattern badges</subtask>
+        <subtask>Update filter bar with pattern-based filters</subtask>
+        <subtask>Update error grouping with pattern-based grouping</subtask>
+        <subtask>Test complete integration</subtask>
+      </task>
+      <task id="11" description="Test enhanced error parsing end-to-end">
+        <subtask>Test pattern detection with various error types</subtask>
+        <subtask>Test pattern rules loading and caching</subtask>
+        <subtask>Test pattern summary calculation and display</subtask>
+        <subtask>Test pattern-based filtering</subtask>
+        <subtask>Test enhanced error grouping</subtask>
+        <subtask>Test performance (<500ms per 100 errors)</subtask>
+        <subtask>Test graceful handling of missing YAML file</subtask>
+        <subtask>Test backward compatibility with existing errors</subtask>
+        <subtask>Test pattern detection accuracy</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given dashboard is running and errors exist in `scrape_artifacts.validation_errors`, when I view the errors page, then enhanced error parsing detects patterns, categorizes errors, assigns severity levels: Pattern Detection: Automatically detect common error patterns (API errors, Parse errors, Validation errors, Database errors, Network errors); Error Categorization: Automatically categorize errors into types (API Error, Parse Error, Validation Error, Database Error, Network Error, System Error); Error Severity: Automatically assign severity levels (Critical, Error, Warning); Pattern detection uses configurable YAML rules from `dashboard/config/error_patterns.yaml`; Pattern matching is case-insensitive; More specific patterns checked first (priority order)</criterion>
+    <criterion id="AC2">Given error parsing is enhanced, when errors are displayed, then error type badge shows detected category, severity badge shows detected severity, pattern badge shows detected pattern: Error type badge shows detected category (API, Parse, Validation, Database, Network, System); Error severity badge shows detected severity (Critical, Error, Warning); Error pattern badge shows detected pattern (e.g., "Connection Timeout", "JSON Decode", "Enum Mismatch"); Badges use StatusBadge component with appropriate color coding</criterion>
+    <criterion id="AC3">Given pattern rules are configured in `dashboard/config/error_patterns.yaml`, when errors are parsed, then pattern detection uses configurable rules for matching: Pattern rules stored in YAML file with structure: `patterns.api`, `patterns.parse`, `patterns.validation`, `patterns.database`, `patterns.network`; Each pattern has: `name`, `keywords` (list), `category`, `severity`, `retryable` flag; Pattern rules loaded at page initialization, cached in session state for performance; Pattern rules are configurable (can add new patterns without code changes)</criterion>
+    <criterion id="AC4">Given errors are parsed, when pattern summary is displayed, then pattern summary shows counts by category, pattern, severity with clickable filter links: Pattern summary displayed at top of errors page; Shows counts by category: "API Errors: 15 (Connection timeout: 8, Rate limit: 4, Server error: 3)"; Shows counts by pattern: "Parse Errors: 8 (JSON decode: 5, Missing field: 3)"; Shows counts by severity: "Validation Errors: 12 (Enum mismatch: 7, Type error: 5)"; Clickable pattern links filter errors by pattern; Pattern counts update based on current filters; Pattern summary shows trends (e.g., "API Errors increased 50% in last hour")</criterion>
+    <criterion id="AC5">Given errors are parsed, when I filter by error pattern or severity, then errors are filtered by detected pattern and severity: Add "Error Pattern" filter to filter bar (multi-select dropdown with detected patterns); Add "Error Severity" filter to filter bar (multi-select dropdown: Critical, Error, Warning); Pattern filter shows pattern counts (e.g., "Connection Timeout (8)"); Filters work with existing filters (date range, roaster, error type); Filter persistence in session state and URL parameters</criterion>
+    <criterion id="AC6">Given errors are parsed, when similar errors are grouped, then errors are grouped by normalized message pattern, error type, roaster, time window: Group by normalized error message pattern (remove timestamps, IDs, case-insensitive); Group by error type (same category); Group by roaster (same roaster); Group by time window (within 1 hour); Grouping works with existing grouping options (Type, Roaster)</criterion>
+    <criterion id="AC7">Given pattern rules file is missing, when errors are parsed, then default patterns are used and error is logged: Graceful handling when YAML file is missing; Default patterns used as fallback; Error logged for debugging; User sees warning message (optional)</criterion>
+    <criterion id="AC8">Given error parsing is enhanced, when errors are displayed, then error message shows human-readable description (not raw exception): Error message converted from technical exceptions to human-readable format; Uses existing `format_error_message()` function from Story 6.4; Pattern detection enhances message with pattern context</criterion>
+    <criterion id="AC9">Given error parsing is enhanced, when errors are displayed, then error context shows what was happening when error occurred: Error context extracted from `validation_errors.context` field; Context displayed in expandable error details; Context shows operation (extraction, validation, storage)</criterion>
+    <criterion id="AC10">Given pattern detection is implemented, when errors are parsed, then pattern detection performance is acceptable (<500ms per 100 errors): Pattern detection runs on error data fetch (cached results); Pattern rules cached in session state (load once per session); Performance acceptable for ~200 roasters with 2000-3000 products; No special optimization required</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <artifact>
+        <path>docs/sprint-artifacts/tech-spec-epic-8.md</path>
+        <title>Epic 8 Technical Specification: Audit Trail & Enhanced Error Parsing</title>
+        <section>Story 8.2 Acceptance Criteria (AC1-AC10), Error Pattern Rules Schema, Enhanced Error Parsing Functions, Pattern Detection Process</section>
+        <snippet>Epic 8 provides comprehensive audit trail viewing and reporting capabilities, plus enhanced error parsing with automatic pattern detection. Story 8.2 extends Epic 6's error tracking page with intelligent error categorization to improve operational troubleshooting efficiency. Pattern detection uses configurable YAML rules from `dashboard/config/error_patterns.yaml` for easy maintenance. Pattern matching is case-insensitive with priority order (more specific patterns checked first).</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/6-4-error-tracking-page.md</path>
+        <title>Story 6.4: Error Tracking Page</title>
+        <section>Error Parsing Implementation, Error Display Patterns, Filter Bar Configuration, Error Grouping</section>
+        <snippet>Story 6.4 implements error tracking page with `parse_validation_errors()` function at lines 123-162 in `dashboard/pages/errors.py`. Existing `format_error_message()` function converts technical exceptions to human-readable format. Error display uses StatusBadge component with color coding. FilterBar component already configured with error-specific filters. Error grouping by Type and Roaster implemented. Session state patterns for filter persistence established.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/8-1-audit-trail-viewing-reporting.md</path>
+        <title>Story 8.1: Audit Trail Viewing & Reporting Page</title>
+        <section>FilterBar Component Usage, Session State Patterns, Component Reuse Patterns</section>
+        <snippet>Story 8.1 demonstrates FilterBar component usage with multi-select, searchable dropdowns, date range filters. Session state patterns for caching filter options and filter persistence. Component reuse patterns for StatusBadge and ExpandableTableRow components. Error handling patterns for graceful handling when configuration files are missing.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification: Monitoring & Operations Dashboard</title>
+        <section>Dashboard Structure, Component Library (FilterBar, StatusBadge), Filter Patterns, Error Parsing Patterns</section>
+        <snippet>Epic 6 establishes dashboard structure with component library including FilterBar, StatusBadge, and ExpandableTableRow components. Filter patterns include session state persistence and URL parameter synchronization. Error parsing patterns established in Story 6.4 with `parse_validation_errors()` function. Component library provides reusable UI components following design system patterns.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/epics.md</path>
+        <title>Epics Document</title>
+        <section>Story 8.2</section>
+        <snippet>Story 8.2 definition with acceptance criteria and technical notes. Enhanced error parsing with automatic pattern detection for operations team members. Pattern detection uses configurable YAML rules for easy maintenance. Error categorization and severity assignment for faster troubleshooting.</snippet>
+      </artifact>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/pages/errors.py</path>
+        <kind>page</kind>
+        <symbol>parse_validation_errors, format_error_message, fetch_errors</symbol>
+        <lines>123-230, 254-405</lines>
+        <reason>Existing error parsing implementation from Story 6.4. `parse_validation_errors()` function at lines 123-162 parses `validation_errors` JSON field. `format_error_message()` function at lines 165-230 converts technical exceptions to human-readable format. `fetch_errors()` function at lines 254-405 fetches errors from `scrape_artifacts` table. Enhance these functions with pattern detection logic. Add `load_pattern_rules()`, `detect_error_pattern()`, `enhance_error_parsing()`, and `calculate_pattern_summary()` functions.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/filter_bar.py</path>
+        <kind>component</kind>
+        <symbol>FilterBar</symbol>
+        <lines>1-257</lines>
+        <reason>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider, searchable_select), Apply/Reset buttons, active filter count badge. Enhanced with date range selection (tuple of dates) and searchable_select with 300ms debouncing. Add "Error Pattern" and "Error Severity" filters to filter bar configuration for pattern-based filtering.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-70</lines>
+        <reason>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for pattern, category, and severity badges in enhanced error display. Color code badges appropriately (Critical=red, Error=orange, Warning=yellow).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow, render_skeleton_table</symbol>
+        <lines>1-85</lines>
+        <reason>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced with styling (light gray background #F5F5F5, 24px padding). render_skeleton_table utility for loading states. Error display already uses custom inline expandable rows (better UX than ExpandableTableRow for table rows).</reason>
+      </artifact>
+      <artifact>
+        <path>src/utils/logging.py</path>
+        <kind>utility</kind>
+        <symbol>get_logger</symbol>
+        <lines>1-50</lines>
+        <reason>Structured logging utility with `get_logger(__name__)` function. Use for logging pattern detection results, pattern rules loading errors, and debugging information. Log format: Structured JSON logs with timestamp, level, module, message, context.</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>database</kind>
+        <symbol>get_client</symbol>
+        <lines>1-100</lines>
+        <reason>Supabase client for database queries. Use `get_client()` to access Supabase client for querying `scrape_artifacts` table. Error data stored in `scrape_artifacts.validation_errors` JSON field. Pattern detection runs on error data fetched from database.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Dashboard framework. Already included in requirements.txt from Story 1.1. Use `st.session_state` for caching pattern rules and filter persistence. Use `st.cache_data` for error data caching.</package>
+        <package name="supabase" version=">=2.0.0">Supabase Python client for database operations. Already included in requirements.txt from Story 1.1. Use `get_client()` from `src.database.supabase_client` to query `scrape_artifacts` table.</package>
+        <package name="pyyaml" version=">=6.0.0">YAML parsing for pattern rules configuration. Already included in requirements.txt from Epic 1. Use `yaml.safe_load()` to load pattern rules from `dashboard/config/error_patterns.yaml` file.</package>
+        <package name="pandas" version=">=2.0.0">Data manipulation for CSV export (optional, can use built-in CSV module). Already included in requirements.txt if present.</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Dashboard Pages: Enhance existing `dashboard/pages/errors.py` - add pattern detection functions. Do not create new page, extend existing errors page.</constraint>
+    <constraint>Configuration Files: Create `dashboard/config/error_patterns.yaml` - new configuration file for pattern rules. Must follow YAML structure defined in tech spec: `patterns.api`, `patterns.parse`, `patterns.validation`, `patterns.database`, `patterns.network`.</constraint>
+    <constraint>Component Imports: Import StatusBadge from `dashboard.components.status_badge` - reuse for pattern badges. Import FilterBar from `dashboard.components.filter_bar` - enhance with pattern and severity filters.</constraint>
+    <constraint>YAML Parsing: Use `pyyaml` package (already in requirements.txt from Epic 1) for YAML parsing. Handle missing YAML file gracefully with default patterns and error logging.</constraint>
+    <constraint>Logging: Use `get_logger(__name__)` from `src.utils.logging` for structured logging. Log pattern detection results, pattern rules loading errors, and debugging information.</constraint>
+    <constraint>Performance: Pattern detection must be acceptable (<500ms per 100 errors). Cache pattern rules in session state (load once per session). Pattern detection runs on error data fetch (cached results).</constraint>
+    <constraint>Backward Compatibility: Enhanced parsing must work with existing errors. Do not break existing error display functionality. Pattern detection is additive enhancement.</constraint>
+    <constraint>Pattern Matching: Case-insensitive keyword matching. More specific patterns checked first (priority order). Pattern name used for display and grouping.</constraint>
+    <constraint>Error Message Formatting: Use existing `format_error_message()` function from Story 6.4. Pattern detection enhances message with pattern context but does not replace human-readable formatting.</constraint>
+    <constraint>Filter Integration: Pattern and severity filters must work with existing filters (date range, roaster, error type). Filter persistence in session state and URL parameters.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>parse_validation_errors</name>
+      <kind>function</kind>
+      <signature>def parse_validation_errors(validation_errors: Any) -> List[Dict[str, Any]]</signature>
+      <path>dashboard/pages/errors.py</path>
+      <description>Existing error parsing function from Story 6.4. Parses `validation_errors` JSON field (can be dict, list, or string) to extract structured error data: `error_type`, `message`, `context`, `traceback`, `timestamp`, `run_id`, `product_id`. Enhance this function with pattern detection logic by calling `detect_error_pattern()` for each error and adding pattern metadata.</description>
+    </interface>
+    <interface>
+      <name>format_error_message</name>
+      <kind>function</kind>
+      <signature>def format_error_message(message: str) -> str</signature>
+      <path>dashboard/pages/errors.py</path>
+      <description>Existing error message formatting function from Story 6.4. Converts technical exceptions to human-readable format. Reuse for enhanced parsing. Pattern detection enhances message with pattern context but does not replace human-readable formatting.</description>
+    </interface>
+    <interface>
+      <name>fetch_errors</name>
+      <kind>function</kind>
+      <signature>@st.cache_data(ttl=60) def fetch_errors(date_start: Optional[datetime] = None, date_end: Optional[datetime] = None, error_levels: Optional[List[str]] = None, roaster_ids: Optional[List[str]] = None, error_types: Optional[List[str]] = None, show_resolved: bool = False, sort_column: str = "created_at", sort_desc: bool = True, limit: int = 1000, offset: int = 0) -> Tuple[List[Dict[str, Any]], int]</signature>
+      <path>dashboard/pages/errors.py</path>
+      <description>Existing error fetching function from Story 6.4. Fetches errors from `scrape_artifacts` table where `validation_status = 'invalid' OR validation_errors IS NOT NULL`. Cached with `@st.cache_data(ttl=60)`. Update to use enhanced error parsing with pattern detection. Add pattern and severity filter parameters.</description>
+    </interface>
+    <interface>
+      <name>FilterBar</name>
+      <kind>component function</kind>
+      <signature>def FilterBar(filters: List[Dict[str, Any]], onApply: Optional[Callable[[Dict[str, Any]], None]] = None, onReset: Optional[Callable[[], None]] = None) -> Dict[str, Any]</signature>
+      <path>dashboard/components/filter_bar.py</path>
+      <description>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider, searchable_select), Apply/Reset buttons, active filter count badge. Enhanced with date range selection (tuple of dates) and searchable_select with 300ms debouncing. Add "Error Pattern" filter (multi-select dropdown with detected patterns) and "Error Severity" filter (multi-select dropdown: Critical, Error, Warning) to filter bar configuration.</description>
+    </interface>
+    <interface>
+      <name>StatusBadge</name>
+      <kind>component function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+      <description>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for pattern, category, and severity badges in enhanced error display. Color code badges appropriately (Critical=red, Error=orange, Warning=yellow).</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Manual testing of enhanced error parsing functionality. Test pattern detection with various error types, pattern rules loading and caching, pattern summary calculation and display, pattern-based filtering, enhanced error grouping, performance (<500ms per 100 errors), graceful handling of missing YAML file, backward compatibility with existing errors, and pattern detection accuracy. No automated unit tests required for this story (as per project standards).</standards>
+    <locations>Manual testing in `dashboard/pages/errors.py`. Test with real error data from `scrape_artifacts` table. Test pattern rules YAML file at `dashboard/config/error_patterns.yaml`.</locations>
+    <ideas>
+      <idea ac="AC1">Test pattern detection with various error messages: API errors (connection timeout, rate limit, server error), Parse errors (JSON decode, missing field), Validation errors (enum mismatch, type error), Database errors (foreign key constraint, unique constraint), Network errors (connection refused, connection reset). Verify pattern, category, severity, and retryable flags are correctly assigned.</idea>
+      <idea ac="AC2">Test error badges display: Error type badge shows detected category, severity badge shows detected severity, pattern badge shows detected pattern. Verify StatusBadge component used with appropriate color coding (Critical=red, Error=orange, Warning=yellow).</idea>
+      <idea ac="AC3">Test pattern rules loading: Load pattern rules from `dashboard/config/error_patterns.yaml` at page initialization, cache in session state for performance, verify configurable rules structure (`patterns.api`, `patterns.parse`, `patterns.validation`, `patterns.database`, `patterns.network`).</idea>
+      <idea ac="AC4">Test pattern summary display: Pattern summary shows counts by category, pattern, severity with clickable filter links. Verify pattern counts update based on current filters. Test clickable pattern links filter errors by pattern.</idea>
+      <idea ac="AC5">Test pattern-based filtering: Add "Error Pattern" filter (multi-select dropdown with detected patterns) and "Error Severity" filter (multi-select dropdown: Critical, Error, Warning) to filter bar. Verify filters work with existing filters (date range, roaster, error type). Test filter persistence in session state and URL parameters.</idea>
+      <idea ac="AC6">Test enhanced error grouping: Group errors by normalized message pattern (remove timestamps, IDs, case-insensitive), group by error type (same category), group by roaster (same roaster), group by time window (within 1 hour). Verify grouping works with existing grouping options (Type, Roaster).</idea>
+      <idea ac="AC7">Test graceful handling of missing YAML file: Remove or rename `dashboard/config/error_patterns.yaml` file, verify default patterns used as fallback, verify error logged for debugging, verify user sees warning message (optional).</idea>
+      <idea ac="AC8">Test human-readable error messages: Verify error message converted from technical exceptions to human-readable format using existing `format_error_message()` function from Story 6.4. Verify pattern detection enhances message with pattern context.</idea>
+      <idea ac="AC9">Test error context display: Verify error context extracted from `validation_errors.context` field, displayed in expandable error details, shows operation (extraction, validation, storage).</idea>
+      <idea ac="AC10">Test pattern detection performance: Measure pattern detection time for 100 errors, verify performance acceptable (<500ms per 100 errors), verify pattern rules cached in session state (load once per session), verify pattern detection runs on error data fetch (cached results).</idea>
+    </ideas>
+  </tests>
+</story-context>
+

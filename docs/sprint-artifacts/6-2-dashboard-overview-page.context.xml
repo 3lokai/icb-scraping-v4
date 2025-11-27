@@ -1,0 +1,242 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>2</storyId>
+    <title>Dashboard Overview Page</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-2-dashboard-overview-page.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>to see system overview metrics</iWant>
+    <soThat>I can monitor system health at a glance</soThat>
+    <tasks>
+      - Task 1: Implement metrics data fetching (AC: #1, #5, #6)
+      - Task 2: Implement MetricCard component enhancements (AC: #1)
+      - Task 3: Implement metrics cards display (AC: #1, #9)
+      - Task 4: Implement recent runs table (AC: #2, #5)
+      - Task 5: Implement quick actions section (AC: #3)
+      - Task 6: Implement system status section (AC: #4)
+      - Task 7: Implement auto-refresh functionality (AC: #6)
+      - Task 8: Implement loading states (AC: #7)
+      - Task 9: Implement empty states (AC: #8)
+      - Task 10: Implement responsive design (AC: #1, #9)
+      - Task 11: Test and verify overview page (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Overview page displays key metrics cards (Active Roasters, Active Products, Runs Today, Errors Today) with MetricCard component, trend indicators, and proper styling (white background, 8px border radius, 24px padding, shadow). Layout: 4-column grid on desktop, stacked on mobile.
+    
+    AC2: Overview page displays recent runs table with last 10 runs, columns (Roaster, Status badge, Products Processed, Errors, Time), StatusBadge component for status display, table styling (header semibold gray background, alternating rows, hover highlight), expandable row details using ExpandableTableRow component, sortable by time (newest first).
+    
+    AC3: Overview page displays quick actions section (top right) with "Trigger Manual Run" button (primary blue, 40px height, 12px 24px padding), "View All Runs" link to Runs page, "View Errors" link to Errors page (conditional, only if errors > 0), manual run trigger calls trigger_manual_run() from Epic 5 with loading spinner on button.
+    
+    AC4: Overview page displays system status section with Last Full Cadence date/time, Next Price Cadence date/time, System Health indicator (green/amber/red badge).
+    
+    AC5: Overview page fetches data from Supabase: Active roasters count (SELECT COUNT(*) FROM roasters WHERE status = 'active'), Active products count (SELECT COUNT(*) FROM coffees WHERE status = 'active'), Runs today count (SELECT COUNT(*) FROM scrape_runs WHERE DATE(started_at) = CURRENT_DATE), Errors today count (SELECT COUNT(*) FROM scrape_artifacts WHERE validation_status = 'invalid' AND DATE(created_at) = CURRENT_DATE), Recent runs (SELECT * FROM scrape_runs ORDER BY started_at DESC LIMIT 10) with joins to product_sources and roasters tables.
+    
+    AC6: Overview page implements auto-refresh: Updates every 30 seconds (configurable), metrics cached with @st.cache_data(ttl=300) (5-minute TTL).
+    
+    AC7: Overview page handles loading states: Skeleton screens for metrics cards and table during initial load, loading spinner on "Trigger Manual Run" button during run trigger.
+    
+    AC8: Overview page handles empty states: Friendly message if no runs yet, "Trigger First Run" button, graceful handling of missing data (empty states).
+    
+    AC9: Overview page meets performance requirements: Page loads quickly (<2 seconds), metrics are accurate and up-to-date, page is responsive (mobile shows stacked cards, tablet/desktop shows 4-column grid).
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification</title>
+        <section>Overview Page Design, Component Library Design, Database Integration, Performance Considerations</section>
+        <snippet>Epic 6 builds a Streamlit-based monitoring and operations dashboard. The Overview Page displays key metrics cards (Active Roasters, Active Products, Runs Today, Errors Today), recent runs table with last 10 runs, quick actions section with manual run trigger, and system status section. Data is fetched from Supabase using queries to roasters, coffees, scrape_runs, and scrape_artifacts tables. Metrics are cached with @st.cache_data(ttl=300) for 5-minute TTL. Auto-refresh updates every 30 seconds.</snippet>
+      </doc>
+      <doc>
+        <path>docs/ux-design-specification.md</path>
+        <title>UX Design Specification</title>
+        <section>4.1 Overview Page, 5.1 Metric Card, 5.2 Status Badge, 6.1 Loading States, 6.3 Empty States, 7.2 Responsive Design, 9.2 Caching, 10.1 Streamlit Considerations, 11.2 Performance</section>
+        <snippet>Overview page provides at-a-glance system health with key metrics cards in 4-column grid layout. MetricCard component displays large numbers (32px bold) with descriptive labels, trend indicators (↑/↓ with %), and optional icons. StatusBadge component provides color-coded status badges (Green #43A047 for OK, Amber #FB8C00 for Partial, Red #E53935 for Fail). Card styling: White background #FFFFFF, 8px border radius, 24px padding, shadow 0 2px 4px rgba(0,0,0,0.1). Responsive design: Mobile <768px shows stacked cards, tablet/desktop shows 4-column grid.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 6: Monitoring & Operations Dashboard, Story 6.2: Dashboard Overview Page</section>
+        <snippet>Epic 6 provides operational visibility and control over the scraping system. Story 6.2 implements the dashboard overview page with key metrics cards, recent runs table, quick actions, and system status section. The page displays Active Roasters, Active Products, Runs Today, and Errors Today metrics. Recent runs table shows last 10 runs with columns: Roaster, Status (badge), Products Processed, Errors, Time. Quick actions include "Trigger Manual Run" button that calls trigger_manual_run() from Epic 5.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-1-streamlit-app-structure.md</path>
+        <title>Story 6.1: Streamlit App Structure</title>
+        <section>Implementation Notes, Component Library, Design System</section>
+        <snippet>Dashboard app structure already created with dashboard/pages/overview.py as placeholder. MetricCard, StatusBadge, ExpandableTableRow components exist as placeholders and will be enhanced in Story 6.2. Design system CSS already loaded in main app with color palette, typography, spacing, responsive breakpoints. Streamlit patterns: st.session_state for state, @st.cache_data for caching, query parameters for filters.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Project Structure, Dashboard Layer, Integration Points</section>
+        <snippet>Dashboard layer at dashboard/streamlit_app.py provides main Streamlit app entry point. Page layer at dashboard/pages/ contains individual dashboard pages. Component layer at dashboard/components/ provides reusable UI components. Integration points: Epic 1 provides Supabase client (supabase_client) and RPC functions. Epic 5 provides manual run trigger (trigger_manual_run) and run data from scrape_runs table. Dashboard integrates with Supabase for all data operations and Epic 5 orchestrator for manual run triggers.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/pages/overview.py</path>
+        <kind>page</kind>
+        <symbol>overview page</symbol>
+        <lines>1-40</lines>
+        <reason>Placeholder overview page exists and needs full implementation. Currently displays placeholder metrics cards using st.metric. Will be enhanced to use MetricCard component, fetch data from Supabase, display recent runs table, quick actions, and system status section.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/metrics.py</path>
+        <kind>component</kind>
+        <symbol>MetricCard</symbol>
+        <lines>1-46</lines>
+        <reason>MetricCard component exists as placeholder and needs enhancement. Currently uses st.metric as fallback. Will be enhanced to support full styling (white background, border radius, padding, shadow), color themes (primary, success, warning, error), trend indicators (↑/↓ with percentage), clickable metrics (Errors Today → Errors page), and icon support.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-68</lines>
+        <reason>StatusBadge component already implemented with color-coded status badges. Supports status mappings (OK/Success → Green, Partial/Warning → Amber, Fail/Error → Red), multiple size variants (sm, md, lg), and semantic status mappings. Ready to use for recent runs table status display.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow</symbol>
+        <lines>1-41</lines>
+        <reason>ExpandableTableRow component exists as placeholder and needs enhancement. Currently uses st.expander as fallback. Will be enhanced to support expandable/collapsible row details with smooth animations and custom detail content for recent runs table.</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>service</kind>
+        <symbol>get_client</symbol>
+        <lines>27-78</lines>
+        <reason>Supabase client singleton provides get_client() function to get Supabase client instance. Used for all database queries in overview page: active roasters count, active products count, runs today count, errors today count, and recent runs query with joins to product_sources and roasters tables.</reason>
+      </artifact>
+      <artifact>
+        <path>src/orchestrator/run_manager.py</path>
+        <kind>service</kind>
+        <symbol>trigger_manual_run</symbol>
+        <lines>1808-1857</lines>
+        <reason>Manual run trigger function trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str allows operations team to manually trigger scraping runs for specific roasters. Function queries product_sources table for roaster_id to get source_id, starts run record, triggers orchestrator asynchronously, and returns run_id immediately. Used by "Trigger Manual Run" button in quick actions section.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/streamlit_app.py</path>
+        <kind>app</kind>
+        <symbol>main app</symbol>
+        <lines>1-142</lines>
+        <reason>Main Streamlit app entry point with page routing, sidebar navigation, session state management, error handling, and loading states. Design system CSS already loaded. Provides error boundary wrapper function and loading state management. Overview page integrates with main app structure.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/styles/main.css</path>
+        <kind>stylesheet</kind>
+        <symbol>design system CSS</symbol>
+        <lines>1-349</lines>
+        <reason>Design system CSS file with color palette (Primary Blue #1E88E5, Success Green #43A047, Warning Amber #FB8C00, Error Red #E53935), typography (System font stack, H1 32px, H2 24px, Body 16px), spacing system (8px base unit, card padding 24px), responsive breakpoints (Mobile <768px, Tablet 768-1024px, Desktop >1024px), and component styles (cards, buttons, tables, badges). Already loaded in main app.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Streamlit framework for dashboard UI</package>
+        <package name="supabase" version=">=2.0.0">Supabase client for database queries</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - Use TypeScript strict mode (N/A for Python project)
+    - Prefer server components over client components (N/A for Streamlit)
+    - Use Zustand for complex state, useState for simple state (N/A - use st.session_state for Streamlit)
+    - Follow existing patterns in dashboard/components/
+    - Never use localStorage in artifacts (not supported in Streamlit)
+    - Use proper error boundaries and loading states
+    - Use Supabase client for all database queries (get_client() from src.database.supabase_client)
+    - Use @st.cache_data(ttl=300) for metrics caching (5-minute TTL)
+    - Use st.columns(4) for metric cards grid on desktop, stacked on mobile
+    - Use st.rerun() with time.sleep(30) for auto-refresh (or Streamlit's auto-refresh mechanism)
+    - Use skeleton screens for loading states during initial data fetch
+    - Use StatusBadge component for status display (already implemented)
+    - Use ExpandableTableRow component for run details (needs enhancement)
+    - Format relative time using Python datetime and relativedelta or similar
+    - Calculate system health based on recent errors (last 24 hours)
+    - Query next price cadence from scheduler (Epic 5 integration)
+    - Wrap database queries in try/except blocks, show user-friendly error messages with retry buttons
+    - Use structured logging from src.utils.logging for page-level errors
+    - Follow UX Design Specification for consistent UI/UX (sections 4.1, 5.1, 5.2, 6.1, 6.3, 7.2, 9.2, 10.1, 11.2)
+    - Follow Epic 6 Tech Spec for detailed design and implementation notes
+    - Page load target <2 seconds (UX Spec section 11.2)
+    - Responsive design: Mobile <768px shows stacked cards, tablet/desktop shows 4-column grid
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>Supabase Client</name>
+      <kind>function</kind>
+      <signature>get_client() -> Client</signature>
+      <path>src/database/supabase_client.py</path>
+    </interface>
+    <interface>
+      <name>Manual Run Trigger</name>
+      <kind>async function</kind>
+      <signature>async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str</signature>
+      <path>src/orchestrator/run_manager.py</path>
+    </interface>
+    <interface>
+      <name>MetricCard Component</name>
+      <kind>function</kind>
+      <signature>def MetricCard(value: str | int | float, label: str, trend: Optional[Dict[str, Any]] = None, color: Optional[str] = None, icon: Optional[str] = None) -> None</signature>
+      <path>dashboard/components/metrics.py</path>
+    </interface>
+    <interface>
+      <name>StatusBadge Component</name>
+      <kind>function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+    </interface>
+    <interface>
+      <name>ExpandableTableRow Component</name>
+      <kind>function</kind>
+      <signature>def ExpandableTableRow(row_data: Dict[str, Any], details_component: Optional[Callable[[Dict[str, Any]], None]] = None, is_expanded: bool = False) -> None</signature>
+      <path>dashboard/components/tables.py</path>
+    </interface>
+    <interface>
+      <name>Supabase Query Interface</name>
+      <kind>database query</kind>
+      <signature>client.table('table_name').select('*').eq('field', 'value').execute()</signature>
+      <path>src/database/supabase_client.py</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing of overview page functionality, metrics display, recent runs table, quick actions, system status, auto-refresh, loading states, empty states, responsive design, and performance. Use Streamlit's built-in testing capabilities and manual verification. Test metrics queries return correct data, MetricCard component displays correctly with all props, StatusBadge component displays correct status colors, ExpandableTableRow component expands/collapses correctly, manual run trigger works correctly, auto-refresh updates data every 30 seconds, loading states display correctly, empty states display correctly, responsive design works on different screen sizes, and page load performance meets <2 seconds target.
+    </standards>
+    <locations>
+      Manual testing in dashboard/pages/overview.py. No unit tests required for this story (manual testing only per story notes).
+    </locations>
+    <ideas>
+      AC1: Test metrics cards display correct values (Active Roasters, Active Products, Runs Today, Errors Today), test trend indicators display correctly (↑/↓ with %), test card styling (white background, border radius, padding, shadow), test responsive layout (4-column grid on desktop, stacked on mobile).
+      
+      AC2: Test recent runs table displays last 10 runs, test table columns display correctly (Roaster, Status badge, Products Processed, Errors, Time), test StatusBadge component displays correct status colors (Green for OK, Amber for Partial, Red for Fail), test table styling (header semibold gray background, alternating rows, hover highlight), test expandable row details expand/collapse correctly, test table is sortable by time (newest first).
+      
+      AC3: Test "Trigger Manual Run" button displays correctly (primary blue, 40px height, 12px 24px padding), test manual run trigger calls trigger_manual_run() correctly, test loading spinner displays on button during run trigger, test "View All Runs" link navigates to Runs page, test "View Errors" link navigates to Errors page (conditional, only if errors > 0).
+      
+      AC4: Test system status section displays Last Full Cadence date/time correctly, test system status section displays Next Price Cadence date/time correctly, test System Health indicator displays correctly (green/amber/red badge).
+      
+      AC5: Test active roasters count query returns correct data, test active products count query returns correct data, test runs today count query returns correct data, test errors today count query returns correct data, test recent runs query returns last 10 runs with correct joins to product_sources and roasters tables.
+      
+      AC6: Test auto-refresh updates data every 30 seconds (configurable), test metrics cache respects TTL (5-minute TTL), test @st.cache_data(ttl=300) decorator works correctly.
+      
+      AC7: Test skeleton screens display for metrics cards during initial load, test skeleton screens display for table during initial load, test loading spinner displays on "Trigger Manual Run" button during run trigger.
+      
+      AC8: Test empty state message displays if no runs yet, test "Trigger First Run" button displays in empty state, test missing data is handled gracefully (show 0 or "N/A" for metrics).
+      
+      AC9: Test page loads quickly (<2 seconds), test metrics are accurate and up-to-date, test page is responsive (mobile shows stacked cards, tablet/desktop shows 4-column grid).
+    </ideas>
+  </tests>
+</story-context>
+

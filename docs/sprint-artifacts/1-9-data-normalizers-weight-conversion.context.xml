@@ -1,0 +1,146 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>9</storyId>
+    <title>Data Normalizers - Weight Conversion</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-9-data-normalizers-weight-conversion.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>weight data to be normalized to grams consistently</iWant>
+    <soThat>products can be compared and filtered accurately</soThat>
+    <tasks>
+      <task id="1" description="Create normalizers module structure">
+        <subtask>Verify src/extractors/normalizers.py exists (create if needed)</subtask>
+        <subtask>Import Union from typing module</subtask>
+        <subtask>Import get_logger from src.utils.logging</subtask>
+        <subtask>Verify module-level logger exists: _logger = get_logger(__name__)</subtask>
+        <subtask>Create custom exception NormalizationError in src/utils/errors.py if needed (or use ValueError)</subtask>
+      </task>
+      <task id="2" description="Implement normalize_weight() function">
+        <subtask>Define function signature: def normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, return type, exceptions</subtask>
+        <subtask>Validate input types: weight_value is str, int, or float (raises TypeError if not), unit is str (raises TypeError if not)</subtask>
+        <subtask>Handle string inputs: Use regex or string parsing to extract number and unit from strings like "250g", "1.5kg", "12 oz", Strip whitespace before parsing, Case-insensitive unit matching</subtask>
+        <subtask>Handle numeric inputs: If weight_value is numeric (int/float) and unit is provided, use directly</subtask>
+        <subtask>Handle missing unit: If unit is empty or None, assume grams</subtask>
+        <subtask>Implement conversion logic: Map units to conversion factors: kg → 1000, oz → 28.3495, lb → 453.592, g → 1, Handle unit variations: "gram", "grams", "kilogram", "kilograms", "ounce", "ounces", "pound", "pounds", "lbs", Round to nearest integer for non-gram units</subtask>
+        <subtask>Validate weight value: Check if weight_value is negative (raises ValueError), Check if weight_value is zero (raises ValueError)</subtask>
+        <subtask>Handle unrecognized units: Log warning at WARNING level with unit value, Return None or raise ValueError (epic says "doesn't fail" - should default to grams or return None)</subtask>
+        <subtask>Return integer grams</subtask>
+      </task>
+      <task id="3" description="Update extractors package exports">
+        <subtask>Update src/extractors/__init__.py to export normalize_weight</subtask>
+        <subtask>Add to __all__ list: __all__ = [..., "normalize_weight"]</subtask>
+        <subtask>Verify imports work: from src.extractors import normalize_weight</subtask>
+      </task>
+      <task id="4" description="Testing">
+        <subtask>Create test file tests/unit/test_normalizers_weight.py</subtask>
+        <subtask>Test that function can be imported</subtask>
+        <subtask>Test normalize_weight() with various formats: "250g", "1.5kg", "12 oz", 250, "g", 1.5, "kg"</subtask>
+        <subtask>Test normalize_weight() with all supported units: g, kg, oz, lb, lbs, gram, grams, kilogram, kilograms, ounce, ounces, pound, pounds</subtask>
+        <subtask>Test normalize_weight() conversion rates: kg → *1000, oz → *28.3495, lb → *453.592</subtask>
+        <subtask>Test normalize_weight() handles missing unit (assumes grams)</subtask>
+        <subtask>Test normalize_weight() handles whitespace in strings</subtask>
+        <subtask>Test normalize_weight() handles decimal values (rounds correctly)</subtask>
+        <subtask>Test normalize_weight() validates input types (raises TypeError for invalid types)</subtask>
+        <subtask>Test normalize_weight() validates negative values (raises ValueError)</subtask>
+        <subtask>Test normalize_weight() validates zero values (raises ValueError)</subtask>
+        <subtask>Test normalize_weight() handles unrecognized units (logs warning, returns None or raises ValueError)</subtask>
+        <subtask>Test normalize_weight() case-insensitive unit matching</subtask>
+        <subtask>Test error messages include parameter names and expected types</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given product weight data from platform APIs, when I normalize the weight, then src/extractors/normalizers.py contains: Function normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int that converts weight to grams (integer), Handles units: "g", "kg", "oz", "lb", "lbs", "gram", "grams", "kilogram", "kilograms", "ounce", "ounces", "pound", "pounds", Conversion rates: kg → grams: value * 1000, oz → grams: value * 28.3495 (rounded to nearest integer), lb → grams: value * 453.592 (rounded to nearest integer), g → grams: value (no conversion), Handles string inputs: "250g", "1.5kg", "12 oz" (extracts number and unit), Handles numeric inputs: 250, "g" (separate value and unit), Returns integer grams (rounded), Raises ValueError if unit not recognized, Raises ValueError if weight_value is negative or zero, Logs warnings for unrecognized units (but doesn't fail)</criterion>
+    <criterion id="AC2">Function handles edge cases correctly: Missing unit (assumes grams): If unit is empty or None, assumes grams, Whitespace in strings: Strips whitespace before parsing, Decimal values: Rounds to nearest integer for non-gram units, Input type validation: Validates input types before processing</criterion>
+    <criterion id="AC3">Function has proper type hints: Signature: normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int, Import Union from typing module, Type hints are correct and complete</criterion>
+    <criterion id="AC4">Function can be imported: from src.extractors.normalizers import normalize_weight</criterion>
+    <criterion id="AC5">Function validates input types: Raises TypeError if weight_value is not str, int, or float, Raises TypeError if unit is not str, Error messages include parameter name and expected type</criterion>
+    <criterion id="AC6">Function handles string parsing correctly: Extracts number from strings like "250g", "1.5kg", "12 oz" using regex or string parsing, Case-insensitive unit matching, Handles whitespace between number and unit: "250 g", "1.5 kg"</criterion>
+    <criterion id="AC7">Function handles negative and zero values: Raises ValueError if weight_value is negative, Raises ValueError if weight_value is zero, Error messages indicate that weight must be positive</criterion>
+    <criterion id="AC8">Function logs warnings for unrecognized units: Uses get_logger() from src.utils.logging, Logs at WARNING level with unit value in message, Returns None or raises ValueError based on requirements (epic says "doesn't fail" - should return None or default to grams)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="AC1.13-Weight-Normalizer">
+        <snippet>Weight normalizer converts weights to grams, handles units (g/kg/oz/lb), handles string inputs ("250g", "1.5kg"), returns integer grams, raises ValueError for invalid units. Function normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int converts weight to grams. Handles: g, kg, oz, lb, lbs, gram, grams, kilogram, kilograms, ounce, ounces, pound, pounds. Conversion: kg → *1000, oz → *28.3495, lb → *453.592.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.9">
+        <snippet>Story 1.9 requirements: Function normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int that converts weight to grams (integer), Handles units: "g", "kg", "oz", "lb", "lbs", "gram", "grams", "kilogram", "kilograms", "ounce", "ounces", "pound", "pounds", Conversion rates: kg → grams: value * 1000, oz → grams: value * 28.3495 (rounded to nearest integer), lb → grams: value * 453.592 (rounded to nearest integer), g → grams: value (no conversion), Handles string inputs: "250g", "1.5kg", "12 oz" (extracts number and unit), Handles numeric inputs: 250, "g" (separate value and unit), Returns integer grams (rounded), Raises ValueError if unit not recognized, Raises ValueError if weight_value is negative or zero, Logs warnings for unrecognized units (but doesn't fail).</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-9-data-normalizers-weight-conversion.md" title="Story Draft" section="Dev Notes">
+        <snippet>Architecture patterns: Normalization Pattern - Function normalizes platform-specific data formats to consistent internal format (grams as integer). Error Handling - Use ValueError for invalid inputs (negative, zero, unrecognized units), TypeError for type mismatches. Structured Logging - Use get_logger() with structured context fields for warnings. Type Safety - Use type hints (Union[str, int, float], -&gt; int) for better code clarity. Input Validation - Validate inputs before processing (types, ranges, units). Graceful Degradation - Log warnings for unrecognized units but don't fail (return None or default to grams based on epic requirements).</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-8-rpc-function-wrappers-artifact-storage.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Error handling pattern - Validate inputs, raise appropriate exceptions (TypeError for types, ValueError for values). Logging pattern - Use structured logging with context fields. Type hints - Use Union, Optional, Dict, etc. from typing module. Test structure - Create comprehensive test suite covering all acceptance criteria.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/extractors/__init__.py" kind="module" symbol="extractors" lines="1-3" reason="Extractors package initialization file. Should export normalize_weight function after implementation. Currently empty, needs __all__ list with normalize_weight." />
+      <artifact path="src/utils/logging.py" kind="module" symbol="logging" lines="162-197" reason="get_logger() function for structured logging. normalize_weight() should use get_logger(__name__) for module-level logger. Supports context fields (roaster_id, product_id, run_id) but not required for normalization functions." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Logger factory function. normalize_weight() should create module-level logger: _logger = get_logger(__name__). Use _logger.warning() for unrecognized units." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError" lines="13-31" reason="Base exception class. normalize_weight() should use ValueError for invalid values (negative, zero, unrecognized units) and TypeError for type mismatches. Could create NormalizationError extending ScrapingError if needed, but ValueError/TypeError are sufficient per story requirements." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_variant" lines="373-500" reason="Example function showing error handling pattern: Validate inputs, raise TypeError/ValueError with descriptive messages, use structured logging. normalize_weight() should follow same pattern for input validation and error handling." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="record_artifact" lines="682-829" reason="Example function showing parameter validation pattern: Check types (TypeError), check values (ValueError), include parameter names in error messages. normalize_weight() should validate weight_value type (Union[str, int, float]) and unit type (str) similarly." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="typing" version="stdlib" reason="Union type hint for weight_value parameter: Union[str, int, float]" />
+        <package name="re" version="stdlib" reason="Regex module for parsing string inputs like '250g', '1.5kg', '12 oz' to extract number and unit" />
+        <package name="math" version="stdlib" reason="Optional: Rounding functions if needed for decimal value rounding" />
+      </python>
+      <internal>
+        <module name="src.utils.logging" symbol="get_logger" reason="Structured logging utility. normalize_weight() should use get_logger(__name__) for module-level logger and log warnings for unrecognized units." />
+        <module name="src.utils.errors" symbol="ValueError" reason="Standard Python exception for invalid values. normalize_weight() should raise ValueError for negative/zero weights and unrecognized units. Could use custom NormalizationError if needed, but ValueError is sufficient per story." />
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="architecture">Normalization Pattern: Function normalizes platform-specific data formats to consistent internal format (grams as integer). Follows Data Normalization layer architecture from tech-spec.</constraint>
+    <constraint type="error-handling">Error Handling: Use ValueError for invalid inputs (negative, zero, unrecognized units), TypeError for type mismatches. Consistent with Stories 1.5-1.8 error handling patterns.</constraint>
+    <constraint type="logging">Structured Logging: Use get_logger() with structured context fields for warnings. Log at WARNING level for unrecognized units.</constraint>
+    <constraint type="type-safety">Type Safety: Use type hints (Union[str, int, float], -&gt; int) for better code clarity. Import Union from typing module.</constraint>
+    <constraint type="validation">Input Validation: Validate inputs before processing (types, ranges, units). Fail-fast approach consistent with previous stories.</constraint>
+    <constraint type="graceful-degradation">Graceful Degradation: Log warnings for unrecognized units but don't fail (return None or default to grams based on epic requirements). Epic says "doesn't fail" - should return None or default to grams.</constraint>
+    <constraint type="location">File Location: src/extractors/normalizers.py matches architecture specification (Data Normalization layer). File may exist from previous stories or needs to be created.</constraint>
+    <constraint type="naming">Naming Conventions: Follow existing patterns (snake_case functions, descriptive names). Consistent with established conventions from Stories 1.1-1.8.</constraint>
+    <constraint type="testing">Testing Standards: Comprehensive test coverage (all acceptance criteria). Use pytest framework. Follow same thoroughness as Story 1.8 (19/19 tests passing).</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="normalize_weight" kind="function" signature="normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int" path="src/extractors/normalizers.py">
+      <description>Converts weight to grams (integer). Handles string inputs ("250g", "1.5kg", "12 oz") and numeric inputs (250, "g"). Supports units: g, kg, oz, lb, lbs, gram, grams, kilogram, kilograms, ounce, ounces, pound, pounds. Conversion rates: kg → *1000, oz → *28.3495, lb → *453.592. Returns integer grams (rounded). Raises ValueError for negative/zero weights or unrecognized units. Raises TypeError for invalid input types. Logs warnings for unrecognized units.</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py">
+      <description>Logger factory function for structured logging. normalize_weight() should use get_logger(__name__) for module-level logger. Use _logger.warning() for unrecognized units with unit value in message.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest framework for unit testing. Follow comprehensive test coverage pattern from Story 1.8 (19/19 tests passing). Test all acceptance criteria, edge cases, error handling, and logging. Test file location: tests/unit/test_normalizers_weight.py. Use pytest fixtures for common test data. Test structure: Test imports, Test success cases (all unit types, string parsing, numeric inputs), Test validation (type errors, value errors), Test edge cases (missing unit, whitespace, decimals, negative, zero), Test logging (warnings for unrecognized units).</standards>
+    <locations>
+      <location>tests/unit/test_normalizers_weight.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1">Test normalize_weight() with all supported units: "g", "kg", "oz", "lb", "lbs", "gram", "grams", "kilogram", "kilograms", "ounce", "ounces", "pound", "pounds. Test conversion rates: kg → *1000, oz → *28.3495, lb → *453.592. Test string inputs: "250g", "1.5kg", "12 oz". Test numeric inputs: 250, "g", 1.5, "kg". Verify returns integer grams (rounded).</test>
+      <test ac="AC2">Test missing unit (assumes grams): normalize_weight(250, ""), normalize_weight(250, None). Test whitespace in strings: " 250g ", "1.5 kg", " 12 oz ". Test decimal values: normalize_weight(1.5, "kg") should round to 1500 grams. Test input type validation before processing.</test>
+      <test ac="AC3">Test function signature has proper type hints: Union[str, int, float] for weight_value, str for unit, -&gt; int for return type. Test Union is imported from typing module.</test>
+      <test ac="AC4">Test function can be imported: from src.extractors.normalizers import normalize_weight. Test package export: from src.extractors import normalize_weight.</test>
+      <test ac="AC5">Test TypeError for invalid weight_value types: normalize_weight([], "g"), normalize_weight({}, "g"), normalize_weight(None, "g"). Test TypeError for invalid unit types: normalize_weight(250, 123), normalize_weight(250, []). Test error messages include parameter name and expected type.</test>
+      <test ac="AC6">Test string parsing: "250g" → 250, "1.5kg" → 1500, "12 oz" → 340 (rounded), "250 g" → 250, "1.5 kg" → 1500. Test case-insensitive unit matching: "250G", "1.5KG", "12 OZ". Test regex or string parsing extracts number and unit correctly.</test>
+      <test ac="AC7">Test ValueError for negative weights: normalize_weight(-100, "g") raises ValueError with message indicating weight must be positive. Test ValueError for zero weights: normalize_weight(0, "g") raises ValueError with message indicating weight must be positive.</test>
+      <test ac="AC8">Test logging for unrecognized units: normalize_weight(250, "invalid_unit") logs WARNING level message with unit value. Test return value for unrecognized units: Returns None or raises ValueError based on epic requirements (epic says "doesn't fail" - should return None or default to grams). Verify get_logger() is used from src.utils.logging.</test>
+    </ideas>
+  </tests>
+</story-context>
+

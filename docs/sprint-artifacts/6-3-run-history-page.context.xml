@@ -1,0 +1,275 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>3</storyId>
+    <title>Run History Page</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-3-run-history-page.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>to view run history and details</iWant>
+    <soThat>I can troubleshoot issues</soThat>
+    <tasks>
+      - Task 1: Implement FilterBar component (AC: #1, #6)
+      - Task 2: Implement runs data fetching (AC: #2, #9)
+      - Task 3: Implement runs table display (AC: #2, #10)
+      - Task 4: Implement expandable row details (AC: #3)
+      - Task 5: Implement pagination (AC: #4)
+      - Task 6: Implement export functionality (AC: #5)
+      - Task 7: Implement filter persistence (AC: #6)
+      - Task 8: Implement loading states (AC: #7)
+      - Task 9: Implement empty states (AC: #8)
+      - Task 10: Implement responsive design (AC: #10)
+      - Task 11: Test and verify runs page (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Runs page displays filter bar (using FilterBar component, UX Spec section 5.4) with Date Range (date picker, default: Last 7 days), Status (multi-select dropdown: OK, Partial, Fail, uses StatusBadge colors), Roaster (searchable dropdown, filters as you type, debounced 300ms, UX Spec section 9.1), Run Type (multi-select: Full Cadence, Price Cadence, Manual, Single Roaster), Apply/Reset buttons on right, active filters show count badge, horizontal layout, wraps on mobile (UX Spec section 7.2).
+    
+    AC2: Runs page displays runs table with columns (Run ID link, Roaster link, Type badge, Status badge, Products Processed, Coffee Products, Non-Coffee Filtered, Errors Count, Warnings Count, Started At, Duration), table styling (header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal), sortable columns (click header to sort), data fetched from scrape_runs table with joins to product_sources and roasters, sorting by date (newest first) by default.
+    
+    AC3: Runs page supports expandable row details (using ExpandableTableRow component, UX Spec section 5.3) with chevron icon (▶ collapsed, ▼ expanded), smooth animation, expanded section (light gray background #F5F5F5, 24px padding, indented content), details include (start/finish timestamps ISO format, duration formatted "2h 30m", statistics from stats_json field: Products discovered, processed, non-coffee filtered, errors, warnings, links: "View Artifacts", "View Logs", "View Errors" buttons).
+    
+    AC4: Runs page implements pagination with 50 items per page (UX Spec section 9.1), uses st.pagination or manual with session state, stores page number in st.session_state.
+    
+    AC5: Runs page provides export functionality with "Export CSV" button (top right) for filtered results, exports all filtered runs with all columns, CSV includes run details and statistics.
+    
+    AC6: Runs page filters persist in session state and URL with filters stored in st.session_state (UX Spec section 10.1), filters persisted in URL query parameters (shareable URLs), filters restore on page reload.
+    
+    AC7: Runs page handles loading states with skeleton table during data fetch (UX Spec section 6.1), loading spinner during filter application.
+    
+    AC8: Runs page handles empty states with "No runs match your filters" message with clear filters button (UX Spec section 6.3), graceful handling when no runs exist.
+    
+    AC9: Runs page meets performance requirements with page loads quickly (<3 seconds, UX Spec section 11.2), handles large datasets efficiently (pagination, lazy loading), caching (cache filter options, stale-while-revalidate for table data with @st.cache_data(ttl=300), UX Spec section 9.2).
+    
+    AC10: Runs page is responsive with horizontal scroll on mobile, card layout alternative (UX Spec section 7.2), table adapts to screen size, filter bar wraps on mobile.
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification</title>
+        <section>Run History Page Design, Component Library Design, Database Integration, Performance Considerations, Error Handling</section>
+        <snippet>Epic 6 builds a Streamlit-based monitoring and operations dashboard. The Run History Page displays filterable run history table with columns (Run ID, Roaster, Type, Status, Products Processed, Coffee Products, Non-Coffee Filtered, Errors, Warnings, Started At, Duration), filter bar (date range, status, roaster, run type filters), expandable row details (start/finish timestamps, duration, statistics, action links), pagination (50 items per page), export functionality (export filtered results as CSV), filter persistence (st.session_state and URL query parameters). Data is fetched from scrape_runs table with joins to product_sources and roasters tables. Statistics extracted from stats_json field (JSON structure: products_discovered, products_processed, non_coffee_filtered, errors, warnings).</snippet>
+      </doc>
+      <doc>
+        <path>docs/ux-design-specification.md</path>
+        <title>UX Design Specification</title>
+        <section>4.2 Runs Page, 5.3 Expandable Row, 5.4 Filter Bar, 6.1 Loading States, 6.3 Empty States, 7.2 Responsive Design, 9.1 Performance, 9.2 Caching, 10.1 Streamlit Considerations, 11.2 Performance</section>
+        <snippet>Runs page provides detailed view of all scraping runs with filters and statistics. FilterBar component provides consistent filtering interface with horizontal layout, multiple filter types (select, multiselect, date, search, slider), Apply/Reset buttons, active filter count badge. ExpandableTableRow component shows details inline without navigation with chevron icon (▶ collapsed, ▼ expanded), smooth animation, expanded section (light gray background, 24px padding, indented content). Table styling: Header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal. Responsive design: Mobile <768px shows horizontal scroll or card layout, tablet/desktop shows full table. Performance: Page load target <3 seconds, caching with @st.cache_data(ttl=300), pagination 50 items per page.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>Epic Breakdown</title>
+        <section>Epic 6: Monitoring & Operations Dashboard, Story 6.3: Run History Page</section>
+        <snippet>Epic 6 provides operational visibility and control over the scraping system. Story 6.3 implements the run history page with filterable run history table, expandable row details, pagination, export functionality, and filter persistence. The page displays runs from scrape_runs table with joins to product_sources and roasters tables. Statistics extracted from stats_json field. Filters include date range (default: Last 7 days), status (OK, Partial, Fail), roaster (searchable), run type (Full Cadence, Price Cadence, Manual, Single Roaster). Pagination: 50 items per page. Export: CSV export of filtered results.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-2-dashboard-overview-page.md</path>
+        <title>Story 6.2: Dashboard Overview Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.2 established patterns for querying scrape_runs table with joins to product_sources and roasters tables. Statistics stored in stats_json field (JSON structure) - extract using json.loads() or similar. Session state patterns: Use st.session_state for filters and pagination. Caching patterns: Use @st.cache_data(ttl=300) for data caching (5-minute TTL). Loading states: Skeleton table component available in tables.py. Empty states: Pattern established for empty states with clear filters button. Responsive design: CSS already includes responsive breakpoints. Database schema notes: scrape_runs table uses stats_json field for statistics (not stats), roasters table uses is_active (boolean) not status field. Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets, remove key parameter from st.expander() for compatibility with older Streamlit versions.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-1-streamlit-app-structure.md</path>
+        <title>Story 6.1: Streamlit App Structure</title>
+        <section>Implementation Notes, Component Library, Design System</section>
+        <snippet>Dashboard app structure already created with dashboard/pages/runs.py as placeholder. FilterBar component exists in dashboard/components/filter_bar.py with full implementation. ExpandableTableRow and StatusBadge components exist. Design system CSS already loaded in main app with color palette, typography, spacing, responsive breakpoints. Streamlit patterns: st.session_state for state, @st.cache_data for caching, query parameters for filters (UX Spec section 10.1). Error handling pattern: Error boundary wrapper function available in main app - wrap page functions in try/except blocks.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/database-schema-review.md</path>
+        <title>Database Schema Review</title>
+        <section>Existing Schema Coverage, Key Features Supported</section>
+        <snippet>Database schema includes scrape_runs table with run tracking, status, and stats_json field for statistics. scrape_runs table includes fields: id (UUID), source_id (UUID foreign key to product_sources.id), roaster_id (UUID foreign key to roasters.id via product_sources), run_type (enum: full_cadence, price_cadence, single_roaster, manual), status (enum: ok, partial, fail), started_at (timestamp), finished_at (timestamp nullable), stats_json (JSON object with statistics: products_found, coffee_products, non_coffee_filtered, price_updates, errors, warnings). Query pattern: Get recent runs with roaster info using scrape_runs table with joins to product_sources and roasters tables.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-5.md</path>
+        <title>Epic 5 Technical Specification</title>
+        <section>Run Management, Statistics Storage</section>
+        <snippet>Epic 5 provides orchestration and scheduling for scraping runs. Run lifecycle management via RPC functions - run data available in scrape_runs table. Statistics stored in stats_json field as JSON (products_discovered, products_processed, non_coffee_filtered, errors, warnings). Run types: full_cadence, price_cadence, single_roaster, manual. Run status: ok, partial, fail. Run data includes: run_id, source_id, roaster_id, run_type, status, started_at, finished_at, stats_json.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/pages/runs.py</path>
+        <kind>page</kind>
+        <symbol>runs page</symbol>
+        <lines>1-36</lines>
+        <reason>Runs page placeholder exists and needs full implementation. Currently displays placeholder content and basic filter placeholders. Will be enhanced to use FilterBar component, fetch runs data from Supabase, display runs table with expandable row details, implement pagination, export functionality, filter persistence, loading states, empty states, and responsive design.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/filter_bar.py</path>
+        <kind>component</kind>
+        <symbol>FilterBar</symbol>
+        <lines>1-149</lines>
+        <reason>FilterBar component already implemented with full functionality. Supports multiple filter types (select, multiselect, date, search, slider), horizontal layout with filters side-by-side, Apply/Reset buttons, active filter count badge, filters wrap on smaller screens. Ready to use for runs page filter bar with date range, status, roaster, and run type filters.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow</symbol>
+        <lines>1-51</lines>
+        <reason>ExpandableTableRow component exists and needs enhancement for runs page. Currently uses st.expander as fallback. Will be enhanced to support expandable/collapsible row details with smooth animations, chevron icon (▶ collapsed, ▼ expanded), expanded section with light gray background #F5F5F5, 24px padding, indented content for run details (start/finish timestamps, duration, statistics, action links).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-68</lines>
+        <reason>StatusBadge component already implemented with color-coded status badges. Supports status mappings (OK/Success → Green #43A047, Partial/Warning → Amber #FB8C00, Fail/Error → Red #E53935), multiple size variants (sm, md, lg), and semantic status mappings. Ready to use for runs table status and type display.</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>service</kind>
+        <symbol>get_client</symbol>
+        <lines>27-78</lines>
+        <reason>Supabase client singleton provides get_client() function to get Supabase client instance. Used for all database queries in runs page: fetch runs from scrape_runs table with joins to product_sources and roasters tables, extract statistics from stats_json field, filter runs by date range, status, roaster, run type, sort runs by date (newest first), paginate results (50 items per page).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/overview.py</path>
+        <kind>page</kind>
+        <symbol>overview page</symbol>
+        <lines>523-588</lines>
+        <reason>Overview page implementation provides reference patterns for runs page. Shows how to query scrape_runs table with joins to product_sources and roasters tables, extract statistics from stats_json field, display runs table with StatusBadge components, use ExpandableTableRow component for run details, format relative time, handle empty states. Can reuse similar patterns for runs page implementation.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/streamlit_app.py</path>
+        <kind>app</kind>
+        <symbol>main app</symbol>
+        <lines>1-142</lines>
+        <reason>Main Streamlit app entry point with page routing, sidebar navigation, session state management, error handling, and loading states. Design system CSS already loaded. Provides error boundary wrapper function and loading state management. Runs page integrates with main app structure. Session state initialization includes filter persistence patterns for URL query parameters.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/styles/main.css</path>
+        <kind>stylesheet</kind>
+        <symbol>design system CSS</symbol>
+        <lines>1-431</lines>
+        <reason>Design system CSS file with color palette (Primary Blue #1E88E5, Success Green #43A047, Warning Amber #FB8C00, Error Red #E53935), typography (System font stack, H1 32px, H2 24px, Body 16px), spacing system (8px base unit, card padding 24px), responsive breakpoints (Mobile <768px, Tablet 768-1024px, Desktop >1024px), and component styles (cards, buttons, tables, badges). Table styling includes header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal. Already loaded in main app.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Streamlit framework for dashboard UI, session state, caching, pagination, download button</package>
+        <package name="supabase" version=">=2.0.0">Supabase client for database queries to scrape_runs, product_sources, and roasters tables</package>
+        <package name="pandas" version=">=2.0.0">Data manipulation for CSV export functionality</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    - Use TypeScript strict mode (N/A for Python project)
+    - Prefer server components over client components (N/A - use Streamlit server-side rendering)
+    - Use Zustand for complex state, useState for simple state (N/A - use st.session_state for Streamlit)
+    - Follow existing patterns in dashboard/components/ and dashboard/pages/
+    - Never use localStorage in artifacts (not supported in Streamlit)
+    - Use proper error boundaries and loading states
+    - Use Supabase client for all database queries (get_client() from src.database.supabase_client)
+    - Use @st.cache_data(ttl=300) for runs data caching (5-minute TTL)
+    - Use FilterBar component for filter bar (already implemented in dashboard/components/filter_bar.py)
+    - Use ExpandableTableRow component for expandable row details (needs enhancement in dashboard/components/tables.py)
+    - Use StatusBadge component for status and type display (already implemented)
+    - Extract statistics from stats_json field (JSON structure: products_discovered, products_processed, non_coffee_filtered, errors, warnings)
+    - Format duration from start/finish timestamps (e.g., "2h 30m")
+    - Format timestamps (relative or absolute)
+    - Use st.pagination or manual pagination with buttons (50 items per page)
+    - Use st.download_button for CSV export
+    - Store filters in st.session_state and URL query parameters for shareable URLs
+    - Use skeleton table component from tables.py for loading states
+    - Handle empty states with "No runs match your filters" message and clear filters button
+    - Page load target <3 seconds (UX Spec section 11.2)
+    - Responsive design: Mobile <768px shows horizontal scroll or card layout, tablet/desktop shows full table
+    - Filter bar wraps on mobile (UX Spec section 7.2)
+    - Join scrape_runs → product_sources → roasters for roaster names
+    - Sort by date (newest first) by default
+    - Make Run ID and Roaster clickable (links)
+    - Use debounced search for roaster filter (300ms, UX Spec section 9.1)
+    - Wrap database queries in try/except blocks, show user-friendly error messages with retry buttons
+    - Use structured logging from src.utils.logging for page-level errors
+    - Follow UX Design Specification for consistent UI/UX (sections 4.2, 5.3, 5.4, 6.1, 6.3, 7.2, 9.1, 9.2, 10.1, 11.2)
+    - Follow Epic 6 Tech Spec for detailed design and implementation notes
+    - Database schema notes: scrape_runs table uses stats_json field (not stats), roasters table uses is_active (boolean) not status field
+    - Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets, remove key parameter from st.expander() for compatibility with older Streamlit versions
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>Supabase Client</name>
+      <kind>function</kind>
+      <signature>get_client() -> Client</signature>
+      <path>src/database/supabase_client.py</path>
+    </interface>
+    <interface>
+      <name>FilterBar Component</name>
+      <kind>function</kind>
+      <signature>def FilterBar(filters: List[Dict[str, Any]], onApply: Optional[Callable[[Dict[str, Any]], None]] = None, onReset: Optional[Callable[[], None]] = None) -> Dict[str, Any]</signature>
+      <path>dashboard/components/filter_bar.py</path>
+    </interface>
+    <interface>
+      <name>ExpandableTableRow Component</name>
+      <kind>function</kind>
+      <signature>def ExpandableTableRow(row_data: Dict[str, Any], details_component: Optional[Callable[[Dict[str, Any]], None]] = None, is_expanded: bool = False) -> None</signature>
+      <path>dashboard/components/tables.py</path>
+    </interface>
+    <interface>
+      <name>StatusBadge Component</name>
+      <kind>function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+    </interface>
+    <interface>
+      <name>Supabase Query Interface</name>
+      <kind>database query</kind>
+      <signature>client.table('scrape_runs').select('*, product_sources(roasters(*))').eq('field', 'value').order('started_at', desc=True).execute()</signature>
+      <path>src/database/supabase_client.py</path>
+    </interface>
+    <interface>
+      <name>Streamlit Pagination</name>
+      <kind>component</kind>
+      <signature>st.pagination(label: str, page: int, total_pages: int, on_change: Optional[Callable] = None, key: Optional[str] = None)</signature>
+      <path>streamlit library</path>
+    </interface>
+    <interface>
+      <name>Streamlit Download Button</name>
+      <kind>component</kind>
+      <signature>st.download_button(label: str, data: bytes | str, file_name: Optional[str] = None, mime: Optional[str] = None, key: Optional[str] = None)</signature>
+      <path>streamlit library</path>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing of runs page functionality, filter bar, runs table, expandable rows, pagination, export, filter persistence, loading states, empty states, responsive design, and performance. Use Streamlit's built-in testing capabilities and manual verification. Test filter bar works correctly (date range, status, roaster, run type), runs table displays filtered runs, expandable rows show/hide details, pagination works correctly (50 items per page), export generates correct CSV, filter persistence (session state, URL parameters), loading states display correctly, empty states display correctly, responsive design works on different screen sizes, and page load performance meets <3 seconds target.
+    </standards>
+    <locations>
+      Manual testing in dashboard/pages/runs.py. No unit tests required for this story (manual testing only per story notes).
+    </locations>
+    <ideas>
+      AC1: Test filter bar displays correctly (date range picker with default Last 7 days, status multi-select dropdown with OK/Partial/Fail options, roaster searchable dropdown with debounced 300ms search, run type multi-select with Full Cadence/Price Cadence/Manual/Single Roaster options), test Apply/Reset buttons work correctly, test active filters show count badge, test horizontal layout wraps on mobile.
+      
+      AC2: Test runs table displays filtered runs with correct columns (Run ID link, Roaster link, Type badge, Status badge, Products Processed, Coffee Products, Non-Coffee Filtered, Errors Count, Warnings Count, Started At, Duration), test table styling (header semibold gray background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal), test sortable columns (click header to sort), test data fetched from scrape_runs table with joins to product_sources and roasters, test sorting by date (newest first) by default.
+      
+      AC3: Test expandable row details expand/collapse correctly with chevron icon (▶ collapsed, ▼ expanded), test smooth animation, test expanded section displays correctly (light gray background #F5F5F5, 24px padding, indented content), test details include start/finish timestamps (ISO format), duration (formatted "2h 30m"), statistics from stats_json field (Products discovered, processed, non-coffee filtered, errors, warnings), test action links ("View Artifacts", "View Logs", "View Errors" buttons).
+      
+      AC4: Test pagination works correctly (50 items per page), test page number stored in st.session_state, test st.pagination or manual pagination with buttons works correctly, test total pages calculated from filtered results.
+      
+      AC5: Test "Export CSV" button displays correctly (top right), test export generates correct CSV from filtered results, test CSV includes all columns (Run ID, Roaster, Type, Status, Products Processed, Coffee Products, Non-Coffee Filtered, Errors, Warnings, Started At, Duration), test CSV includes run details (from expandable rows).
+      
+      AC6: Test filters persist in session state (st.session_state), test filters persist in URL query parameters (shareable URLs), test filters restore on page reload, test URL updates when filters change.
+      
+      AC7: Test skeleton table displays during data fetch, test loading spinner displays during filter application, test skeleton table component from tables.py works correctly.
+      
+      AC8: Test empty state message displays "No runs match your filters" with clear filters button, test graceful handling when no runs exist, test clear filters button works correctly.
+      
+      AC9: Test page loads quickly (<3 seconds), test handles large datasets efficiently (pagination, lazy loading), test caching works correctly (cache filter options, stale-while-revalidate for table data with @st.cache_data(ttl=300)).
+      
+      AC10: Test responsive design works on different screen sizes (mobile <768px shows horizontal scroll or card layout, tablet/desktop shows full table), test table adapts to screen size, test filter bar wraps on mobile.
+    </ideas>
+  </tests>
+</story-context>
+

@@ -1,0 +1,330 @@
+<story-context id="7-2-price-only-runs-skip-image-processing" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>2</storyId>
+    <title>Price-Only Runs Skip Image Processing</title>
+    <status>done</status>
+    <generatedAt>2025-01-28</generatedAt>
+    <completedAt>2025-01-28</completedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-2-price-only-runs-skip-image-processing.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>price cadence runs to skip image processing entirely</iWant>
+    <soThat>price-only runs complete faster without unnecessary image processing overhead</soThat>
+    <tasks>
+      <task id="1" description="Verify orchestrator-level guard (AC: #1)">
+        <subtask>Review `src/orchestrator/scraping_orchestrator.py` `_process_product()` method (around line 718)</subtask>
+        <subtask>Verify guard condition: `if run_type != "price_cadence":` wraps `associate_images()` call</subtask>
+        <subtask>Verify guard is at correct location (before `associate_images()` call, after variant creation)</subtask>
+        <subtask>Verify guard prevents `associate_images()` call during price cadence runs</subtask>
+        <subtask>Add skip logging if not present: `"Skipping image processing for price-only run"` with context: `{"run_id": run_id, "run_type": "price_cadence"}`</subtask>
+        <subtask>Verify orchestrator continues processing other steps (variants, prices, flavor notes) even when images are skipped</subtask>
+      </task>
+      <task id="2" description="Verify associate_images() guard (AC: #2)">
+        <subtask>Review `src/orchestrator/run_manager.py` `associate_images()` function (around line 1308)</subtask>
+        <subtask>Verify early return: `if run_type == "price_cadence": return []`</subtask>
+        <subtask>Verify skip logging: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`</subtask>
+        <subtask>Verify no ImageKit client calls made when run_type is price_cadence</subtask>
+        <subtask>Verify no database queries made when run_type is price_cadence</subtask>
+        <subtask>Verify function returns quickly (no processing overhead)</subtask>
+      </task>
+      <task id="3" description="Verify process_images_for_coffee() guard (AC: #3)">
+        <subtask>Review `src/imagekit/imagekit_client.py` `process_images_for_coffee()` method (around line 305)</subtask>
+        <subtask>Verify early return: `if run_type == "price_cadence": return []`</subtask>
+        <subtask>Verify skip logging: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`</subtask>
+        <subtask>Verify no ImageKit API calls made when run_type is price_cadence</subtask>
+        <subtask>Verify no database queries made when run_type is price_cadence</subtask>
+        <subtask>Verify method returns quickly (no processing overhead)</subtask>
+      </task>
+      <task id="4" description="Add comprehensive logging for skip operations (AC: #1, #2, #3, #5)">
+        <subtask>Ensure orchestrator logs skip: `"Skipping image processing for price-only run"` with context: `{"run_id": run_id, "run_type": "price_cadence"}`</subtask>
+        <subtask>Ensure `associate_images()` logs skip: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`</subtask>
+        <subtask>Ensure `process_images_for_coffee()` logs skip: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`</subtask>
+        <subtask>Verify all skip logs use structured logging: `get_logger(__name__)` from `src.utils.logging`</subtask>
+        <subtask>Verify logs clearly indicate images skipped for price-only runs</subtask>
+      </task>
+      <task id="5" description="Create unit tests for orchestrator guard (AC: #6)">
+        <subtask>Create test in `tests/unit/test_scraping_orchestrator.py` or appropriate test file</subtask>
+        <subtask>Test orchestrator guard skips `associate_images()` call for price cadence runs</subtask>
+        <subtask>Mock `associate_images()` function and verify it's not called when `run_type == "price_cadence"`</subtask>
+        <subtask>Verify skip logging is called with correct context</subtask>
+        <subtask>Test orchestrator continues processing other steps (variants, prices, flavor notes) even when images are skipped</subtask>
+        <subtask>Test orchestrator processes images normally for full cadence runs</subtask>
+      </task>
+      <task id="6" description="Create unit tests for associate_images() guard (AC: #6)">
+        <subtask>Create test in `tests/unit/test_run_manager.py` or appropriate test file</subtask>
+        <subtask>Test `associate_images()` returns empty list immediately for price cadence runs</subtask>
+        <subtask>Mock ImageKit client and verify it's not called when `run_type == "price_cadence"`</subtask>
+        <subtask>Mock database queries and verify they're not called when `run_type == "price_cadence"`</subtask>
+        <subtask>Verify skip logging is called with correct context</subtask>
+        <subtask>Test function returns quickly (no processing overhead)</subtask>
+        <subtask>Test function processes images normally for full cadence runs</subtask>
+      </task>
+      <task id="7" description="Create unit tests for process_images_for_coffee() guard (AC: #6)">
+        <subtask>Review existing tests in `tests/unit/test_imagekit_client.py`</subtask>
+        <subtask>Verify test exists for price cadence run (returns empty list)</subtask>
+        <subtask>If test doesn't exist, add test: `test_process_images_for_coffee_price_cadence_skips_processing()`</subtask>
+        <subtask>Mock ImageKit API calls and verify they're not called when `run_type == "price_cadence"`</subtask>
+        <subtask>Mock database queries and verify they're not called when `run_type == "price_cadence"`</subtask>
+        <subtask>Verify skip logging is called with correct context</subtask>
+        <subtask>Test method returns quickly (no processing overhead)</subtask>
+        <subtask>Test method processes images normally for full cadence runs</subtask>
+      </task>
+      <task id="8" description="Create integration test for price-only run (AC: #6)">
+        <subtask>Create test in `tests/integration/test_price_cadence_skip_images.py` or appropriate test file</subtask>
+        <subtask>Test full price-only run skips image processing entirely</subtask>
+        <subtask>Mock ImageKit API calls and verify they're not called during price cadence run</subtask>
+        <subtask>Mock database queries for image deduplication and verify they're not called</subtask>
+        <subtask>Verify orchestrator completes price cadence run without image processing</subtask>
+        <subtask>Verify logs indicate images skipped for price-only run</subtask>
+        <subtask>Measure performance: verify price cadence run completes faster (no image processing overhead)</subtask>
+      </task>
+      <task id="9" description="Verify performance improvements (AC: #5)">
+        <subtask>Run price cadence run and measure execution time</subtask>
+        <subtask>Compare execution time with and without image processing (if possible)</subtask>
+        <subtask>Verify price cadence runs complete in &lt;2 hours (no image processing overhead)</subtask>
+        <subtask>Verify no ImageKit API calls made during price cadence runs (check logs)</subtask>
+        <subtask>Verify no database queries for image deduplication during price cadence runs (check logs)</subtask>
+        <subtask>Document performance improvements in completion notes</subtask>
+      </task>
+      <task id="10" description="Update documentation (AC: #1, #2, #3, #5)">
+        <subtask>Document orchestrator guard in code comments</subtask>
+        <subtask>Document `associate_images()` guard in function docstring</subtask>
+        <subtask>Document `process_images_for_coffee()` guard in method docstring</subtask>
+        <subtask>Update README or architecture docs if needed to explain price cadence optimization</subtask>
+        <subtask>Document performance improvements (price cadence runs complete faster)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given a price cadence run is executing (`run_type = 'price_cadence'`), when the orchestrator processes products, then image processing is skipped at orchestrator level: Check `run_type != 'price_cadence'` before calling `associate_images()` function in `src/orchestrator/scraping_orchestrator.py`. Skip entire image association step in orchestrator (Story 4.5). Guard condition: `if run_type != "price_cadence":` wraps `associate_images()` call. Log skip operation: `"Skipping image processing for price-only run"` with context: `{"run_id": run_id, "run_type": "price_cadence"}`. No `associate_images()` function call made during price cadence runs.</criterion>
+    <criterion id="AC2">Given `associate_images()` is called (should not happen for price cadence), when run_type is checked, then function skips processing: Function checks `run_type` parameter - if `"price_cadence"`, returns empty list immediately. Early return: `if run_type == "price_cadence": return []`. Log skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. No ImageKit client calls made. No database queries for image deduplication made.</criterion>
+    <criterion id="AC3">Given `process_images_for_coffee()` is called (should not happen for price cadence), when run_type is checked, then method skips processing: Method checks `run_type` parameter - if `"price_cadence"`, returns empty list immediately. Early return: `if run_type == "price_cadence": return []`. Log skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. No ImageKit API calls made. No database queries for image deduplication made.</criterion>
+    <criterion id="AC4">Given guards are in place, when I verify guards prevent image upload calls, then: Orchestrator guard prevents `associate_images()` call during price cadence runs. `associate_images()` guard prevents ImageKit client calls during price cadence runs. `process_images_for_coffee()` guard prevents ImageKit API calls during price cadence runs. All guards log skip operations with appropriate context.</criterion>
+    <criterion id="AC5">Given price cadence run executes, when I verify performance, then: Price cadence runs complete faster (no image processing overhead). No ImageKit API calls made during price cadence runs. No database queries for image deduplication during price cadence runs. Target: Price cadence runs complete in &lt;2 hours (no image processing overhead). Logs clearly indicate images skipped for price-only runs.</criterion>
+    <criterion id="AC6">Given guards are implemented, when I run tests, then: Unit test verifies orchestrator guard skips `associate_images()` call for price cadence runs. Unit test verifies `associate_images()` returns empty list immediately for price cadence runs. Unit test verifies `process_images_for_coffee()` returns empty list immediately for price cadence runs. Integration test verifies full price-only run skips image processing entirely. Test asserts image upload function not called during price-only run. Test verifies no ImageKit API calls made during price cadence runs. Test verifies no database queries for image deduplication during price cadence runs.</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-7.md</path>
+        <title>Epic Technical Specification: Image Handling &amp; ImageKit Integration</title>
+        <section>Complete Epic 7 technical specification with detailed design, data models, API interfaces, workflows, and acceptance criteria</section>
+        <snippet>Epic 7 integrates ImageKit CDN for product image upload, storage, and delivery. This epic handles image processing during full cadence runs, implements URL-based deduplication to avoid re-uploading existing images, and skips image processing entirely during price-only runs for performance optimization. Key sections: Story 7.2 Acceptance Criteria, Run Type Guard Implementation, Performance Considerations, Price-Only Run Performance</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/7-1-imagekit-upload-integration.md</path>
+        <title>Story 7.1: ImageKit Upload Integration</title>
+        <section>ImageKit client implementation with run type guard in `process_images_for_coffee()` method</section>
+        <snippet>Story 7.1 already implemented run type guard in `process_images_for_coffee()` method - checks `run_type == "price_cadence"` and returns empty list immediately. Integration Point: Story 7.1's `process_images_for_coffee()` method is called by `associate_images()` function from Story 4.5. Guard Pattern: Early return pattern used: `if run_type == "price_cadence": return []` with logging. Logging Pattern: Use structured logging via `get_logger(__name__)` from `src.utils.logging` for all logging operations.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/4-5-image-association.md</path>
+        <title>Story 4.5: Image Association</title>
+        <section>Image association workflow that calls ImageKit client, run type guard implementation</section>
+        <snippet>Story 4.5 created `associate_images()` function in `src/orchestrator/run_manager.py` that already handles image processing. Run Type Parameter: `associate_images()` function already accepts `run_type` parameter and has guard logic. Integration Point: Orchestrator calls `associate_images()` during product processing (Story 5.1). Guard Implementation: Function checks `run_type == "price_cadence"` and returns empty list immediately with logging.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/5-1-scraping-orchestrator-core-logic.md</path>
+        <title>Story 5.1: Scraping Orchestrator Core Logic</title>
+        <section>Orchestrator implementation with run type guard before image association</section>
+        <snippet>Story 5.1's orchestrator already has guard at line 718: `if run_type != "price_cadence":` before calling `associate_images()`. Run Type Source: Orchestrator gets `run_type` from `scrape_runs` table. Product Processing: Image association happens during product processing phase (after variant creation, before flavor notes). Guard Location: Guard is in `_process_product()` method, wraps `associate_images()` call.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/5-3-price-cadence-optimization.md</path>
+        <title>Story 5.3: Price Cadence Optimization</title>
+        <section>Price cadence run optimization context</section>
+        <snippet>Price cadence runs are optimized to skip expensive operations (HTML fetching, classification, LLM extraction, image processing). Only update prices for existing products. Missing products are ignored (not marked discontinued). Performance target: Price cadence runs complete in &lt;2 hours (no image processing overhead).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>src/orchestrator/scraping_orchestrator.py</path>
+        <title>Scraping Orchestrator - Product Processing</title>
+        <section>_process_product() method with orchestrator-level guard (lines 717-726)</section>
+        <snippet>Orchestrator guard at line 718: `if run_type != "price_cadence":` wraps `associate_images()` call. Guard prevents `associate_images()` call during price cadence runs. Guard is located after variant creation (line 708) and before flavor notes association (line 728). Guard should log skip operation: `"Skipping image processing for price-only run"` with context: `{"run_id": run_id, "run_type": "price_cadence"}`. Orchestrator continues processing other steps (variants, prices, flavor notes) even when images are skipped.</snippet>
+      </file>
+      <file>
+        <path>src/orchestrator/run_manager.py</path>
+        <title>Run Manager - Image Association Function</title>
+        <section>associate_images() function with run type guard (lines 1217-1318)</section>
+        <snippet>Function `associate_images()` already has guard at line 1308: `if run_type == "price_cadence": return []`. Guard checks run_type parameter and returns empty list immediately for price cadence runs. Guard logs skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. Guard prevents ImageKit client calls and database queries when run_type is price_cadence. Function returns quickly (no processing overhead) for price cadence runs.</snippet>
+      </file>
+      <file>
+        <path>src/imagekit/imagekit_client.py</path>
+        <title>ImageKit Client - Image Processing Method</title>
+        <section>process_images_for_coffee() method with run type guard (lines 232-314)</section>
+        <snippet>Method `process_images_for_coffee()` already has guard at line 305: `if run_type == "price_cadence": return []`. Guard checks run_type parameter and returns empty list immediately for price cadence runs. Guard logs skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. Guard prevents ImageKit API calls and database queries when run_type is price_cadence. Method returns quickly (no processing overhead) for price cadence runs.</snippet>
+      </file>
+      <file>
+        <path>src/utils/logging.py</path>
+        <title>Structured Logging Utility</title>
+        <section>get_logger() function</section>
+        <snippet>Structured JSON logging utility provides `get_logger(__name__)` function for module-level loggers. Used throughout codebase for structured logging with context fields (roaster_id, coffee_id, run_id, etc.). This story will use this logging utility for all skip operation logging.</snippet>
+      </file>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="pytest" version=">=7.0.0">Testing framework for unit and integration tests. Use pytest-asyncio for async test support. Use pytest-mock for mocking ImageKit client, Supabase client, and RPC calls.</package>
+        <package name="pytest-asyncio" version=">=0.21.0">Async test support for pytest. Required for testing async functions like `associate_images()` and `process_images_for_coffee()`.</package>
+        <package name="pytest-mock" version=">=3.10.0">Mocking library for pytest. Used for mocking ImageKit client, database queries, and RPC calls in tests.</package>
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Guard Verification</type>
+      <description>Guards are already implemented in code - this story verifies they work correctly and adds comprehensive tests. No code changes required unless guards are missing or incomplete.</description>
+    </constraint>
+    <constraint>
+      <type>Orchestrator Guard</type>
+      <description>Orchestrator guard must be at line 718 in `_process_product()` method, wrapping `associate_images()` call. Guard condition: `if run_type != "price_cadence":`. Guard must log skip operation with context: `{"run_id": run_id, "run_type": "price_cadence"}`.</description>
+    </constraint>
+    <constraint>
+      <type>associate_images() Guard</type>
+      <description>Function guard must be at line 1308 in `associate_images()` function, early return: `if run_type == "price_cadence": return []`. Guard must log skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. Guard must prevent ImageKit client calls and database queries.</description>
+    </constraint>
+    <constraint>
+      <type>process_images_for_coffee() Guard</type>
+      <description>Method guard must be at line 305 in `process_images_for_coffee()` method, early return: `if run_type == "price_cadence": return []`. Guard must log skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. Guard must prevent ImageKit API calls and database queries.</description>
+    </constraint>
+    <constraint>
+      <type>Logging</type>
+      <description>Structured JSON logging enables better log aggregation and analysis in production. Must use `get_logger(__name__)` from `src.utils.logging`. Must include context fields: coffee_id, run_id, run_type, action, etc.</description>
+    </constraint>
+    <constraint>
+      <type>Performance</type>
+      <description>Price cadence runs must complete in &lt;2 hours (no image processing overhead). No ImageKit API calls made during price cadence runs. No database queries for image deduplication during price cadence runs.</description>
+    </constraint>
+    <constraint>
+      <type>Testing</type>
+      <description>Comprehensive test coverage required: Unit tests for each guard, integration test for full price-only run, performance verification. Use pytest framework with pytest-asyncio for async tests, pytest-mock for mocking.</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>ScrapingOrchestrator</name>
+      <location>src/orchestrator/scraping_orchestrator.py</location>
+      <description>Scraping orchestrator that coordinates the complete scraping workflow</description>
+      <methods>
+        <method>
+          <name>async _process_product(product: Product, roaster_id: str, run_id: str, run_type: str, platform: str, stats: Dict) -> None</name>
+          <description>Process a single product through the workflow. Includes orchestrator-level guard that skips image processing for price cadence runs. Guard condition: `if run_type != "price_cadence":` wraps `associate_images()` call at line 718. Guard logs skip operation: `"Skipping image processing for price-only run"` with context: `{"run_id": run_id, "run_type": "price_cadence"}`.</description>
+          <parameters>
+            <parameter name="product" type="Product">Product dataclass instance from adapter</parameter>
+            <parameter name="roaster_id" type="str">Roaster ID (UUID string)</parameter>
+            <parameter name="run_id" type="str">Run ID (UUID string)</parameter>
+            <parameter name="run_type" type="str">Run type string ("full_cadence", "price_cadence", "single_roaster", "manual")</parameter>
+            <parameter name="platform" type="str">Platform identifier</parameter>
+            <parameter name="stats" type="Dict">Statistics dictionary (modified in-place)</parameter>
+          </parameters>
+          <returns>None</returns>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>associate_images</name>
+      <location>src/orchestrator/run_manager.py</location>
+      <description>Image association function that processes images for coffee records</description>
+      <methods>
+        <method>
+          <name>async associate_images(coffee_id: str, images: List[str], run_type: str) -> List[str]</name>
+          <description>Associate images with a coffee record. Includes run type guard that skips processing for price cadence runs. Guard condition: `if run_type == "price_cadence": return []` at line 1308. Guard logs skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. Guard prevents ImageKit client calls and database queries when run_type is price_cadence.</description>
+          <parameters>
+            <parameter name="coffee_id" type="str">Coffee ID (UUID string) for image association</parameter>
+            <parameter name="images" type="List[str]">List of image URLs (strings) from product data</parameter>
+            <parameter name="run_type" type="str">Run type string ("price_cadence" or "full_cadence")</parameter>
+          </parameters>
+          <returns>List[str]: List of image_ids (UUID strings) for created/updated images. Empty list if run_type is "price_cadence" or no images provided.</returns>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>ImageKitClient</name>
+      <location>src/imagekit/imagekit_client.py</location>
+      <description>ImageKit CDN client for uploading and processing product images</description>
+      <methods>
+        <method>
+          <name>async process_images_for_coffee(coffee_id: str, image_urls: List[str], run_type: str) -> List[str]</name>
+          <description>Process images for a coffee record during full cadence runs. Includes run type guard that skips processing for price cadence runs. Guard condition: `if run_type == "price_cadence": return []` at line 305. Guard logs skip message: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. Guard prevents ImageKit API calls and database queries when run_type is price_cadence.</description>
+          <parameters>
+            <parameter name="coffee_id" type="str">UUID of coffee record</parameter>
+            <parameter name="image_urls" type="List[str]">List of image URLs from platform API</parameter>
+            <parameter name="run_type" type="str">Run type string ("full_cadence", "price_cadence", "single_roaster", "manual")</parameter>
+          </parameters>
+          <returns>List[str]: List of image_ids (UUID strings) for created/updated image records. Empty list if run_type is "price_cadence" or no images provided.</returns>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>get_logger</name>
+      <location>src/utils/logging.py</location>
+      <description>Structured JSON logging utility for module-level loggers</description>
+      <methods>
+        <method>
+          <name>get_logger(name: str) -> Logger</name>
+          <description>Get module-level logger for structured JSON logging. Used throughout codebase for structured logging with context fields (roaster_id, coffee_id, run_id, etc.).</description>
+          <parameters>
+            <parameter name="name" type="str">Module name (typically `__name__`)</parameter>
+          </parameters>
+          <returns>Logger: Structured JSON logger instance</returns>
+        </method>
+      </methods>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework for unit and integration testing. Unit tests in `tests/unit/` directory test individual functions and classes. Integration tests in `tests/integration/` directory test component interactions. Mock data and test fixtures in `tests/fixtures/`. Use pytest-asyncio for async test support. Use pytest-mock for mocking ImageKit client, Supabase client, and RPC calls. Follow existing test patterns when available.
+    </standards>
+    <locations>
+      <location>tests/unit/test_scraping_orchestrator.py</location>
+      <location>tests/unit/test_run_manager.py</location>
+      <location>tests/unit/test_imagekit_client.py</location>
+      <location>tests/integration/test_price_cadence_skip_images.py</location>
+      <location>tests/fixtures/</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test orchestrator guard skips `associate_images()` call for price cadence runs</idea>
+      <idea ac="AC1">Test orchestrator guard allows `associate_images()` call for full cadence runs</idea>
+      <idea ac="AC1">Test orchestrator guard logs skip operation with correct context</idea>
+      <idea ac="AC1">Test orchestrator continues processing other steps (variants, prices, flavor notes) even when images are skipped</idea>
+      <idea ac="AC2">Test `associate_images()` returns empty list immediately for price cadence runs</idea>
+      <idea ac="AC2">Test `associate_images()` processes images normally for full cadence runs</idea>
+      <idea ac="AC2">Test `associate_images()` guard prevents ImageKit client calls when run_type is price_cadence</idea>
+      <idea ac="AC2">Test `associate_images()` guard prevents database queries when run_type is price_cadence</idea>
+      <idea ac="AC2">Test `associate_images()` guard logs skip message with correct context</idea>
+      <idea ac="AC2">Test `associate_images()` returns quickly (no processing overhead) for price cadence runs</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` returns empty list immediately for price cadence runs</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` processes images normally for full cadence runs</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` guard prevents ImageKit API calls when run_type is price_cadence</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` guard prevents database queries when run_type is price_cadence</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` guard logs skip message with correct context</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` returns quickly (no processing overhead) for price cadence runs</idea>
+      <idea ac="AC4">Test orchestrator guard prevents `associate_images()` call during price cadence runs</idea>
+      <idea ac="AC4">Test `associate_images()` guard prevents ImageKit client calls during price cadence runs</idea>
+      <idea ac="AC4">Test `process_images_for_coffee()` guard prevents ImageKit API calls during price cadence runs</idea>
+      <idea ac="AC4">Test all guards log skip operations with appropriate context</idea>
+      <idea ac="AC5">Test price cadence runs complete faster (no image processing overhead)</idea>
+      <idea ac="AC5">Test no ImageKit API calls made during price cadence runs</idea>
+      <idea ac="AC5">Test no database queries for image deduplication during price cadence runs</idea>
+      <idea ac="AC5">Test price cadence runs complete in &lt;2 hours (no image processing overhead)</idea>
+      <idea ac="AC5">Test logs clearly indicate images skipped for price-only runs</idea>
+      <idea ac="AC6">Test unit test verifies orchestrator guard skips `associate_images()` call for price cadence runs</idea>
+      <idea ac="AC6">Test unit test verifies `associate_images()` returns empty list immediately for price cadence runs</idea>
+      <idea ac="AC6">Test unit test verifies `process_images_for_coffee()` returns empty list immediately for price cadence runs</idea>
+      <idea ac="AC6">Test integration test verifies full price-only run skips image processing entirely</idea>
+      <idea ac="AC6">Test asserts image upload function not called during price-only run</idea>
+      <idea ac="AC6">Test verifies no ImageKit API calls made during price cadence runs</idea>
+      <idea ac="AC6">Test verifies no database queries for image deduplication during price cadence runs</idea>
+    </ideas>
+  </tests>
+</story-context>
+

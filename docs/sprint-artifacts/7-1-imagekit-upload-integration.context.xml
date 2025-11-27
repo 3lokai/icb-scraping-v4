@@ -1,0 +1,380 @@
+<story-context id="7-1-imagekit-upload-integration" v="1.0">
+  <metadata>
+    <epicId>7</epicId>
+    <storyId>1</storyId>
+    <title>ImageKit Upload Integration</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-27</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/7-1-imagekit-upload-integration.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>product images uploaded to ImageKit CDN</iWant>
+    <soThat>images are served from a reliable CDN with better performance</soThat>
+    <tasks>
+      <task id="1" description="Create ImageKit client module structure">
+        <subtask>Create `src/imagekit/` directory if it doesn't exist</subtask>
+        <subtask>Create `src/imagekit/__init__.py` file</subtask>
+        <subtask>Create `src/imagekit/imagekit_client.py` file</subtask>
+        <subtask>Add type hints: `from typing import Optional, List`</subtask>
+        <subtask>Import required modules: `from imagekitio import ImageKit`, `import os`, `import asyncio`</subtask>
+        <subtask>Import logging: `from src.utils.logging import get_logger`</subtask>
+        <subtask>Create module-level logger: `_logger = get_logger(__name__)`</subtask>
+      </task>
+      <task id="2" description="Implement ImageKitClient class initialization">
+        <subtask>Create `class ImageKitClient` with `__init__` method</subtask>
+        <subtask>Read environment variables: `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`</subtask>
+        <subtask>Validate all environment variables are present (raises ValueError with clear message if missing)</subtask>
+        <subtask>Initialize ImageKit client: `ImageKit(private_key=..., public_key=..., url_endpoint=...)` (parameter order: private_key, public_key, url_endpoint)</subtask>
+        <subtask>Note: ImageKit SDK initialization is synchronous - wrap with `asyncio.to_thread()` if needed for async context</subtask>
+        <subtask>Store client instance as instance variable</subtask>
+        <subtask>Log initialization: `{"action": "imagekit_client_initialized", "url_endpoint": url_endpoint}`</subtask>
+        <subtask>Handle initialization errors gracefully</subtask>
+      </task>
+      <task id="3" description="Implement upload_image_from_url method">
+        <subtask>Create `async def upload_image_from_url(image_url: str) -> Optional[str]` method</subtask>
+        <subtask>Add comprehensive docstring with purpose, parameters, return type, examples</subtask>
+        <subtask>Validate image_url is not None or empty (returns None if invalid, logs warning)</subtask>
+        <subtask>Implement retry logic: 3 attempts with exponential backoff (1s, 2s, 4s)</subtask>
+        <subtask>For each attempt: Wrap ImageKit SDK call with `asyncio.to_thread()` or `asyncio.get_event_loop().run_in_executor()` for async execution</subtask>
+        <subtask>Call ImageKit `upload_file(file=url, file_name=...)` with URL string (no local download - SDK handles fetching from URL)</subtask>
+        <subtask>Extract CDN URL from response: `response.url` or `response['url']` (response object structure: `{'fileId': '...', 'name': '...', 'url': 'https://ik.imagekit.io/...', ...}`)</subtask>
+        <subtask>Handle rate limits: wait and retry if rate limited</subtask>
+        <subtask>Handle API errors: retry with exponential backoff</subtask>
+        <subtask>Handle network errors: retry with exponential backoff</subtask>
+        <subtask>Handle invalid URLs: log error, return None (don't retry)</subtask>
+        <subtask>Log upload attempts: `{"image_url": url, "success": success, "imagekit_url": imagekit_url, "attempt": attempt_number}`</subtask>
+        <subtask>Return `imagekit_url` on success, `None` on failure (doesn't raise exception)</subtask>
+      </task>
+      <task id="4" description="Implement process_images_for_coffee method structure">
+        <subtask>Create `async def process_images_for_coffee(coffee_id: str, image_urls: List[str], run_type: str) -> List[str]` method</subtask>
+        <subtask>Add comprehensive docstring with purpose, parameters, return type, examples</subtask>
+        <subtask>Import required modules: `from src.database.supabase_client import get_client`, `from src.database.rpc_calls import upsert_coffee_image`</subtask>
+        <subtask>Validate inputs: coffee_id, image_urls, run_type (raises ValueError if invalid)</subtask>
+        <subtask>Check run_type: If `"price_cadence"`, return empty list immediately, log skip message</subtask>
+        <subtask>Handle empty image list: Return empty list, log info message</subtask>
+      </task>
+      <task id="5" description="Implement run type check and skip logic">
+        <subtask>Validate run_type parameter is not None (raises ValueError if invalid)</subtask>
+        <subtask>If `run_type == "price_cadence"`: Return empty list immediately, log: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`</subtask>
+        <subtask>If `run_type == "full_cadence"`: Continue with image processing</subtask>
+        <subtask>Log run type check: `{"run_type": run_type, "coffee_id": coffee_id}`</subtask>
+      </task>
+      <task id="6" description="Implement URL-based deduplication check">
+        <subtask>For each image URL, query database: `SELECT imagekit_url FROM coffee_images WHERE coffee_id = ? AND url = ? LIMIT 1`</subtask>
+        <subtask>Use Supabase client: `get_client().table("coffee_images").select("imagekit_url").eq("coffee_id", coffee_id).eq("url", image_url).limit(1).execute()`</subtask>
+        <subtask>If `imagekit_url` exists and is not None: Reuse existing CDN URL (no upload needed)</subtask>
+        <subtask>If `imagekit_url` is NULL or not found: Proceed with ImageKit upload</subtask>
+        <subtask>Log deduplication check: `{"coffee_id": coffee_id, "url": url, "imagekit_url_exists": bool}`</subtask>
+        <subtask>Handle database query errors gracefully (assume no existing imagekit_url, proceed with upload)</subtask>
+      </task>
+      <task id="7" description="Implement ImageKit upload integration">
+        <subtask>For each image URL that needs upload: Call `upload_image_from_url(image_url)` method</subtask>
+        <subtask>If upload succeeds: Store `imagekit_url` (CDN URL)</subtask>
+        <subtask>If upload fails: Use `None` for `imagekit_url` (fallback to original URL)</subtask>
+        <subtask>Always store original `url` even if ImageKit upload fails</subtask>
+        <subtask>Log upload result: `{"coffee_id": coffee_id, "url": url, "imagekit_url": imagekit_url if successful else None, "upload_success": bool}`</subtask>
+        <subtask>Handle upload errors gracefully (log error, continue with next image)</subtask>
+      </task>
+      <task id="8" description="Implement RPC function call for image storage">
+        <subtask>For each image URL: Prepare image data dictionary with required: `p_coffee_id` (coffee_id), `p_url` (original image URL)</subtask>
+        <subtask>Prepare image data dictionary with optional: `p_imagekit_url` (CDN URL or None), `p_alt_text` (empty string), `p_is_primary` (True for first image), `p_sort_order` (index)</subtask>
+        <subtask>Call `upsert_coffee_image(image_data)` from `src.database.rpc_calls`</subtask>
+        <subtask>Collect `imagekit_url` (or original URL if upload failed) in result list</subtask>
+        <subtask>Handle RPC call failure: Log error with context, continue with next image (don't stop processing)</subtask>
+        <subtask>Log RPC call: `{"coffee_id": coffee_id, "url": url, "imagekit_url": imagekit_url}`</subtask>
+      </task>
+      <task id="9" description="Implement error handling and logging">
+        <subtask>Handle all errors gracefully: Log error, continue with next image (don't block scraping)</subtask>
+        <subtask>Use structured logging: `get_logger(__name__)` from `src.utils.logging`</subtask>
+        <subtask>Log deduplication checks, upload attempts, skip operations, errors with context</subtask>
+        <subtask>Log summary: `{"coffee_id": coffee_id, "images_processed": count, "images_uploaded": count, "images_reused": count, "images_failed": count}`</subtask>
+        <subtask>Include context fields when available (coffee_id, run_id, roaster_id)</subtask>
+      </task>
+      <task id="10" description="Create comprehensive test suite">
+        <subtask>Create `tests/unit/test_imagekit_client.py` file</subtask>
+        <subtask>Test ImageKitClient initialization (success, missing env vars)</subtask>
+        <subtask>Test `upload_image_from_url()` success case</subtask>
+        <subtask>Test `upload_image_from_url()` failure case (returns None)</subtask>
+        <subtask>Test `upload_image_from_url()` retry logic (3 attempts with exponential backoff)</subtask>
+        <subtask>Test `upload_image_from_url()` rate limit handling</subtask>
+        <subtask>Test `process_images_for_coffee()` with full cadence run</subtask>
+        <subtask>Test `process_images_for_coffee()` with price cadence run (returns empty list)</subtask>
+        <subtask>Test `process_images_for_coffee()` deduplication (reuses existing imagekit_url)</subtask>
+        <subtask>Test `process_images_for_coffee()` fallback (uses original URL on upload failure)</subtask>
+        <subtask>Test error handling (database errors, ImageKit errors, RPC errors)</subtask>
+        <subtask>Use pytest for testing</subtask>
+        <subtask>Use pytest-asyncio for async test support</subtask>
+        <subtask>Use mocking for ImageKit client, Supabase client, and RPC calls</subtask>
+      </task>
+      <task id="11" description="Update requirements.txt with ImageKit dependency">
+        <subtask>Add `imagekitio>=2.0.0` to `requirements.txt`</subtask>
+        <subtask>Document ImageKit dependency in README if needed</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given ImageKit credentials are configured via environment variables, when I initialize the ImageKit client, then `src/imagekit/imagekit_client.py` contains: Class: `ImageKitClient` that initializes ImageKit client using environment variables: `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`. Initialization uses `imagekitio` Python library: `ImageKit(public_key=..., private_key=..., url_endpoint=...)`. Handles missing environment variables gracefully (raises ValueError with clear message). Logs initialization: `{"action": "imagekit_client_initialized", "url_endpoint": url_endpoint}`</criterion>
+    <criterion id="AC2">Given an image URL is available, when I upload an image to ImageKit CDN, then `ImageKitClient` contains: Method: `async upload_image_from_url(image_url: str) -> Optional[str]` that: Uploads image from URL to ImageKit CDN (no local download required). Returns `imagekit_url` (CDN URL) on success. Returns `None` on failure (doesn't raise exception). Handles API errors: retries up to 3 times with exponential backoff (1s, 2s, 4s). Handles rate limits: waits and retries if rate limited. Logs upload attempts: `{"image_url": url, "success": success, "imagekit_url": imagekit_url, "attempt": attempt_number}`</criterion>
+    <criterion id="AC3">Given a coffee record and image URLs are available, when I process images for a coffee during a full cadence run, then `ImageKitClient` contains: Method: `async process_images_for_coffee(coffee_id: str, image_urls: List[str], run_type: str) -> List[str]` that: Checks `run_type` - if `"price_cadence"`, skips processing entirely (returns empty list, logs skip message). For each image URL: Queries database: `SELECT imagekit_url FROM coffee_images WHERE coffee_id = ? AND url = ? LIMIT 1`. If `imagekit_url` exists: Skip upload, reuse existing `imagekit_url`. If `imagekit_url` doesn't exist: Upload to ImageKit via `upload_image_from_url()`. If upload succeeds: Store `imagekit_url`. If upload fails: Use original `url` (fallback). Calls `rpc_upsert_coffee_image(p_coffee_id=coffee_id, p_url=image_url, p_imagekit_url=imagekit_url)` where `imagekit_url` is CDN URL or None. Returns list of `imagekit_url`s (or original URLs if upload failed). Handles errors gracefully: Log error, continue with next image (don't block scraping)</criterion>
+    <criterion id="AC4">Given image processing is called, when I check run type, then: Function only processes images during full cadence runs (`run_type != 'price_cadence'`). If `run_type == 'price_cadence'`: Returns empty list immediately, logs: `{"coffee_id": coffee_id, "run_type": "price_cadence", "action": "skipped"}`. If `run_type == 'full_cadence'`: Continues with image processing</criterion>
+    <criterion id="AC5">Given image URLs are processed, when I check for existing ImageKit URLs, then: Function checks database before uploading (URL-based deduplication). For each image URL, queries: `SELECT imagekit_url FROM coffee_images WHERE coffee_id = ? AND url = ? LIMIT 1`. If `imagekit_url` exists: Reuses existing CDN URL (no upload needed). Logs deduplication check: `{"coffee_id": coffee_id, "url": url, "imagekit_url_exists": bool}`</criterion>
+    <criterion id="AC6">Given ImageKit upload is needed, when I upload to ImageKit CDN, then: Function handles upload failures gracefully (fallback to original URL). If upload succeeds: Stores `imagekit_url` in database. If upload fails: Uses original `url` (fallback), continues processing. Always stores original `url` even if ImageKit upload fails. Logs upload result: `{"coffee_id": coffee_id, "url": url, "imagekit_url": imagekit_url if successful else None, "upload_success": bool}`</criterion>
+    <criterion id="AC7">Given transient failures occur during upload, when I retry upload, then: Function uses retry logic for transient failures. Retries up to 3 times with exponential backoff (1s, 2s, 4s). Handles rate limits: waits and retries if rate limited. Logs retry attempts: `{"image_url": url, "attempt": attempt_number, "max_attempts": 3, "retry_delay": delay_seconds}`</criterion>
+    <criterion id="AC8">Given image processing completes, when I log operations, then: Function logs all operations with context. Logs deduplication checks, upload attempts, skip operations, errors. Uses structured logging: `get_logger(__name__)` from `src.utils.logging`. Logs summary: `{"coffee_id": coffee_id, "images_processed": count, "images_uploaded": count, "images_reused": count, "images_failed": count}`</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-7.md</path>
+        <title>Epic Technical Specification: Image Handling & ImageKit Integration</title>
+        <section>Complete Epic 7 technical specification with detailed design, data models, API interfaces, workflows, and acceptance criteria</section>
+        <snippet>Epic 7 integrates ImageKit CDN for product image upload, storage, and delivery. This epic handles image processing during full cadence runs, implements URL-based deduplication to avoid re-uploading existing images, and skips image processing entirely during price-only runs for performance optimization. Key sections: Story 7.1 Acceptance Criteria, ImageKit Client Configuration, Image Upload Method, Image Processing Method, Error Handling, Performance Considerations</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/4-5-image-association.md</path>
+        <title>Story 4.5: Image Association</title>
+        <section>Image association workflow that will call ImageKit client, RPC function usage patterns, error handling patterns, logging patterns</section>
+        <snippet>Story 4.5 created `associate_images()` function in `src/orchestrator/run_manager.py` that already handles image processing. This story (7.1) creates the ImageKit client that Story 4.5 will call. Integration Point: Story 4.5's `associate_images()` function currently has a placeholder for ImageKit upload (line 20: "Uploads to ImageKit CDN via `ImageKitClient.upload_image_from_url()` (Epic 7, Story 7.1)"). This story implements that integration. RPC Function: Use `upsert_coffee_image()` from `src.database.rpc_calls` module. Database Schema: `coffee_images` table has `imagekit_url` field (nullable) that stores CDN URL. Error Handling Pattern: Story 4.5 shows graceful error handling - log errors, continue with next image, don't block scraping. Apply same pattern here.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture</title>
+        <section>Project Structure, Technology Stack Details</section>
+        <snippet>Provides complete project structure diagram, Python 3.11+ initialization steps, dependency installation instructions. Defines modular, layered architecture pattern with clear separation of concerns. ImageKit listed as Image CDN technology for Epic 7. Project structure includes `src/imagekit/` directory for ImageKit client module.</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>ICB Scraping System v4 - Epic Breakdown</title>
+        <section>Epic 7: Image Handling & ImageKit Integration, Story 7.1</section>
+        <snippet>Epic 7 integrates ImageKit CDN for product image upload, storage, and delivery. Story 7.1 establishes ImageKit client with initialization from environment variables, upload from URL method, and image processing method. Includes acceptance criteria for ImageKit client initialization, upload functionality, image processing, run type checking, deduplication, error handling, and logging.</snippet>
+      </doc>
+      <doc>
+        <path>https://imagekit.io/docs/integration/python</path>
+        <title>ImageKit Python SDK Documentation</title>
+        <section>Upload File from URL, Client Initialization, Error Handling</section>
+        <snippet>ImageKit Python SDK (`imagekitio`) supports uploading files directly from URL using `upload_file(file=url, file_name=...)` method. No local download required - SDK handles fetching from URL internally. Client initialization: `ImageKit(private_key=..., public_key=..., url_endpoint=...)`. Upload response contains `url` field with CDN URL: `response.url` or `response['url']`. Response structure: `{'fileId': '...', 'name': '...', 'url': 'https://ik.imagekit.io/...', 'filePath': '...', ...}`. SDK methods are synchronous - wrap with `asyncio.to_thread()` for async execution. Error handling: SDK raises exceptions on errors - catch and handle appropriately (retry logic, rate limits, network errors).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>src/orchestrator/run_manager.py</path>
+        <title>Run Manager - Image Association Function</title>
+        <section>associate_images() method (lines 1217-1560)</section>
+        <snippet>Existing `associate_images()` function in `src/orchestrator/run_manager.py` contains placeholder code that tries to import `ImageKitClient` from `src.imagekit.imagekit_client` (lines 1348-1361). Function handles ImageKit client gracefully if not available (logs warning, continues with original URLs). Function already implements: Run type checking (skips for price_cadence), URL-based deduplication (queries database for existing imagekit_url), ImageKit upload integration (calls `imagekit_client.upload_image_from_url()` if available), RPC function calls (`upsert_coffee_image()` with `p_imagekit_url` parameter), Error handling (graceful fallback to original URLs), Structured logging (all operations logged with context). This story implements the `ImageKitClient` class that this function expects to import.</snippet>
+      </file>
+      <file>
+        <path>src/database/rpc_calls.py</path>
+        <title>RPC Function Wrappers</title>
+        <section>upsert_coffee_image() function (lines 460-530)</section>
+        <snippet>RPC function `upsert_coffee_image()` already supports `p_imagekit_url` parameter (line 486). Function signature accepts image data dictionary with required: `p_coffee_id`, `p_url`, and optional: `p_imagekit_url`, `p_alt`, `p_is_primary`, `p_sort_order`. Function returns `image_id` (UUID string) for created or updated image record. Function raises ValueError for missing required parameters, DatabaseError for RPC call failures. This story will call this RPC function with `p_imagekit_url` populated from ImageKit upload results.</snippet>
+      </file>
+      <file>
+        <path>src/database/supabase_client.py</path>
+        <title>Supabase Client Singleton</title>
+        <section>get_client() function</section>
+        <snippet>Supabase client singleton provides `get_client()` function for database operations. Used for deduplication queries: `get_client().table("coffee_images").select("imagekit_url").eq("coffee_id", coffee_id).eq("url", image_url).limit(1).execute()`. This story will use this client for checking existing ImageKit URLs before uploading.</snippet>
+      </file>
+      <file>
+        <path>src/utils/logging.py</path>
+        <title>Structured Logging Utility</title>
+        <section>get_logger() function</section>
+        <snippet>Structured JSON logging utility provides `get_logger(__name__)` function for module-level loggers. Used throughout codebase for structured logging with context fields (roaster_id, coffee_id, run_id, etc.). This story will use this logging utility for all logging operations.</snippet>
+      </file>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="imagekitio" version=">=2.0.0">ImageKit Python SDK for CDN image upload and delivery. Provides `ImageKit` class for client initialization with `private_key`, `public_key`, and `url_endpoint` parameters. The `upload_file()` method accepts a URL string directly (no local download required) and returns an upload response object with `url` field containing the CDN URL. Response structure: `{'fileId': '...', 'name': '...', 'url': 'https://ik.imagekit.io/...', 'filePath': '...', ...}`. Note: The Python SDK methods are synchronous, so async wrapper functions should use `asyncio.to_thread()` or similar for non-blocking execution.</package>
+        <package name="supabase" version=">=2.0.0">Supabase Python client for database operations (deduplication queries and RPC calls). Already installed from Epic 1.</package>
+        <package name="asyncio" version="built-in">Async/await support for async methods (Python 3.11+ built-in). Required for async `upload_image_from_url()` and `process_images_for_coffee()` methods. Use `asyncio.to_thread()` or `asyncio.get_event_loop().run_in_executor()` to wrap synchronous ImageKit SDK calls in async functions.</package>
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Language Version</type>
+      <description>Python 3.11+ required for native async/await support (required for async ImageKit upload methods)</description>
+    </constraint>
+    <constraint>
+      <type>Package Structure</type>
+      <description>Create `src/imagekit/` directory with `__init__.py` and `imagekit_client.py` files following existing project structure patterns</description>
+    </constraint>
+    <constraint>
+      <type>Environment Variables</type>
+      <description>ImageKit credentials must be configured via environment variables: `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`. Missing variables raise ValueError with clear message.</description>
+    </constraint>
+    <constraint>
+      <type>Error Handling</type>
+      <description>ImageKit upload failures must not raise exceptions - return None and log errors. Image processing errors must not block scraping - log error, continue with next image. Always store original `url` even if ImageKit upload fails.</description>
+    </constraint>
+    <constraint>
+      <type>Retry Logic</type>
+      <description>ImageKit upload must retry up to 3 times with exponential backoff (1s, 2s, 4s) for transient failures. Handle rate limits by waiting and retrying. Don't retry on invalid URLs or permanent failures.</description>
+    </constraint>
+    <constraint>
+      <type>Run Type Guard</type>
+      <description>Image processing must check `run_type` parameter - if `"price_cadence"`, skip processing entirely (return empty list immediately, log skip message). Only process images during full cadence runs.</description>
+    </constraint>
+    <constraint>
+      <type>Deduplication</type>
+      <description>URL-based deduplication: Check database for existing `imagekit_url` before uploading. Query: `SELECT imagekit_url FROM coffee_images WHERE coffee_id = ? AND url = ? LIMIT 1`. If `imagekit_url` exists, reuse existing CDN URL (no upload needed).</description>
+    </constraint>
+    <constraint>
+      <type>Logging</type>
+      <description>Structured JSON logging enables better log aggregation and analysis in production. Must use `get_logger(__name__)` from `src.utils.logging`. Must include context fields: coffee_id, run_id, roaster_id, image_url, imagekit_url, attempt_number, etc.</description>
+    </constraint>
+    <constraint>
+      <type>Integration Pattern</type>
+      <description>ImageKit client must integrate with existing `associate_images()` function in `src/orchestrator/run_manager.py`. Function already has placeholder code that imports `ImageKitClient` - this story implements that class.</description>
+    </constraint>
+    <constraint>
+      <type>RPC Function Integration</type>
+      <description>Must call `upsert_coffee_image()` from `src.database.rpc_calls` with `p_imagekit_url` parameter. RPC function already supports this parameter. Function uses `p_url` (not `p_image_url`) and `p_alt` (not `p_alt_text`) - map accordingly.</description>
+    </constraint>
+    <constraint>
+      <type>Upload Method</type>
+      <description>ImageKit Python SDK supports uploading directly from URL (no local download required). Use `upload_file(file=url, file_name=...)` method where `file` parameter accepts a URL string. The SDK handles fetching from URL internally. Response object contains `url` field with CDN URL: `response.url` or `response['url']`. Don't download images locally before uploading.</description>
+    </constraint>
+    <constraint>
+      <type>Async Wrapper</type>
+      <description>ImageKit Python SDK methods are synchronous. Wrap SDK calls (`upload_file()`, client initialization) with `asyncio.to_thread()` or `asyncio.get_event_loop().run_in_executor()` to make them non-blocking in async functions. Example: `result = await asyncio.to_thread(imagekit.upload_file, file=url, file_name=filename)`</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>ImageKitClient</name>
+      <location>src/imagekit/imagekit_client.py</location>
+      <description>ImageKit CDN client class for uploading images and processing images for coffee records</description>
+      <methods>
+        <method>
+          <name>__init__(self)</name>
+          <description>Initialize ImageKit client using environment variables: `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`. Raises ValueError if any environment variable is missing.</description>
+          <returns>None</returns>
+        </method>
+        <method>
+          <name>async upload_image_from_url(image_url: str) -> Optional[str]</name>
+          <description>Upload image from URL to ImageKit CDN (no local download required). Uses ImageKit SDK `upload_file(file=url, file_name=...)` method. The SDK accepts URL string directly - no local download needed. Returns ImageKit CDN URL from response object's `url` field on success, None on failure. Response structure: `{'fileId': '...', 'name': '...', 'url': 'https://ik.imagekit.io/...', 'filePath': '...', ...}`. Since ImageKit Python SDK is synchronous, wrap SDK calls with `asyncio.to_thread()` or `asyncio.get_event_loop().run_in_executor()` for non-blocking execution. Retries up to 3 times with exponential backoff (1s, 2s, 4s). Handles rate limits, API errors, network errors. Logs all upload attempts.</description>
+          <parameters>
+            <parameter name="image_url" type="str">URL of image to upload</parameter>
+          </parameters>
+          <returns>Optional[str]: ImageKit CDN URL (from response.url) on success, None on failure</returns>
+        </method>
+        <method>
+          <name>async process_images_for_coffee(coffee_id: str, image_urls: List[str], run_type: str) -> List[str]</name>
+          <description>Process images for a coffee record during full cadence runs. Checks run_type - if "price_cadence", skips processing entirely (returns empty list). For each image URL: Checks database for existing imagekit_url (deduplication), uploads to ImageKit if needed, stores imagekit_url via RPC function. Returns list of imagekit_urls (or original URLs if upload failed). Handles errors gracefully (log error, continue with next image).</description>
+          <parameters>
+            <parameter name="coffee_id" type="str">UUID of coffee record</parameter>
+            <parameter name="image_urls" type="List[str]">List of image URLs from platform API</parameter>
+            <parameter name="run_type" type="str">Run type: "full_cadence", "price_cadence", "single_roaster", "manual"</parameter>
+          </parameters>
+          <returns>List[str]: List of imagekit_urls (or original URLs if upload failed)</returns>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>upsert_coffee_image</name>
+      <location>src/database/rpc_calls.py</location>
+      <description>RPC function wrapper for upserting coffee image records with ImageKit CDN URLs</description>
+      <methods>
+        <method>
+          <name>upsert_coffee_image(image_data: Dict) -> str</name>
+          <description>Upsert coffee image record with ImageKit CDN URL. Required parameters: `p_coffee_id`, `p_url`. Optional parameters: `p_imagekit_url`, `p_alt`, `p_is_primary`, `p_sort_order`. Returns image_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC call failures.</description>
+          <parameters>
+            <parameter name="image_data" type="Dict">Dictionary containing image data with keys matching RPC parameter names (e.g., "p_coffee_id", "p_url", "p_imagekit_url", etc.)</parameter>
+          </parameters>
+          <returns>str: image_id (UUID string) for created or updated image record</returns>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>get_client</name>
+      <location>src/database/supabase_client.py</location>
+      <description>Supabase client singleton for database operations</description>
+      <methods>
+        <method>
+          <name>get_client() -> Client</name>
+          <description>Get Supabase client instance for database operations. Used for deduplication queries: `get_client().table("coffee_images").select("imagekit_url").eq("coffee_id", coffee_id).eq("url", image_url).limit(1).execute()`</description>
+          <returns>Client: Supabase client instance</returns>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>get_logger</name>
+      <location>src/utils/logging.py</location>
+      <description>Structured JSON logging utility for module-level loggers</description>
+      <methods>
+        <method>
+          <name>get_logger(name: str) -> Logger</name>
+          <description>Get module-level logger for structured JSON logging. Used throughout codebase for structured logging with context fields (roaster_id, coffee_id, run_id, etc.).</description>
+          <parameters>
+            <parameter name="name" type="str">Module name (typically `__name__`)</parameter>
+          </parameters>
+          <returns>Logger: Structured JSON logger instance</returns>
+        </method>
+      </methods>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework for unit and integration testing. Unit tests in `tests/unit/` directory test individual functions and classes. Integration tests in `tests/integration/` directory test component interactions. Mock data and test fixtures in `tests/fixtures/`. Use pytest-asyncio for async test support. Use pytest-mock for mocking ImageKit client, Supabase client, and RPC calls. Follow existing test patterns when available.
+    </standards>
+    <locations>
+      <location>tests/unit/test_imagekit_client.py</location>
+      <location>tests/integration/test_image_processing.py</location>
+      <location>tests/fixtures/</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test ImageKitClient initialization with all environment variables present (success case)</idea>
+      <idea ac="AC1">Test ImageKitClient initialization with missing IMAGEKIT_PUBLIC_KEY (raises ValueError)</idea>
+      <idea ac="AC1">Test ImageKitClient initialization with missing IMAGEKIT_PRIVATE_KEY (raises ValueError)</idea>
+      <idea ac="AC1">Test ImageKitClient initialization with missing IMAGEKIT_URL_ENDPOINT (raises ValueError)</idea>
+      <idea ac="AC1">Test ImageKitClient initialization logs initialization message with url_endpoint</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` success case (returns imagekit_url)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` failure case (returns None, doesn't raise exception)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` with invalid URL (returns None, logs error, doesn't retry)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` retry logic (3 attempts with exponential backoff: 1s, 2s, 4s)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` rate limit handling (waits and retries if rate limited)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` API error handling (retries with exponential backoff)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` network error handling (retries with exponential backoff)</idea>
+      <idea ac="AC2">Test `upload_image_from_url()` logs upload attempts with success, imagekit_url, attempt_number</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` with full cadence run (processes images normally)</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` with price cadence run (returns empty list immediately, logs skip message)</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` with empty image list (returns empty list, logs info message)</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` deduplication (reuses existing imagekit_url, no upload needed)</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` new image upload (uploads to ImageKit, stores imagekit_url)</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` upload failure fallback (uses original URL, continues processing)</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` RPC function call with imagekit_url</idea>
+      <idea ac="AC3">Test `process_images_for_coffee()` error handling (database errors, ImageKit errors, RPC errors - log error, continue with next image)</idea>
+      <idea ac="AC4">Test run type check: price_cadence returns empty list immediately</idea>
+      <idea ac="AC4">Test run type check: full_cadence continues with image processing</idea>
+      <idea ac="AC4">Test run type check: missing run_type raises ValueError</idea>
+      <idea ac="AC4">Test run type check: logs skip message for price_cadence</idea>
+      <idea ac="AC5">Test deduplication check: existing imagekit_url found (reuses existing CDN URL)</idea>
+      <idea ac="AC5">Test deduplication check: no existing imagekit_url (proceeds with upload)</idea>
+      <idea ac="AC5">Test deduplication check: database query error (assumes no existing imagekit_url, proceeds with upload)</idea>
+      <idea ac="AC5">Test deduplication check: logs deduplication check with imagekit_url_exists boolean</idea>
+      <idea ac="AC6">Test upload success: stores imagekit_url in database</idea>
+      <idea ac="AC6">Test upload failure: uses original URL (fallback), continues processing</idea>
+      <idea ac="AC6">Test upload failure: always stores original url even if ImageKit upload fails</idea>
+      <idea ac="AC6">Test upload result logging: logs upload result with coffee_id, url, imagekit_url, upload_success</idea>
+      <idea ac="AC7">Test retry logic: 3 attempts with exponential backoff (1s, 2s, 4s)</idea>
+      <idea ac="AC7">Test retry logic: rate limit handling (waits and retries if rate limited)</idea>
+      <idea ac="AC7">Test retry logic: logs retry attempts with attempt_number, max_attempts, retry_delay</idea>
+      <idea ac="AC8">Test logging: logs deduplication checks with context</idea>
+      <idea ac="AC8">Test logging: logs upload attempts with context</idea>
+      <idea ac="AC8">Test logging: logs skip operations with context</idea>
+      <idea ac="AC8">Test logging: logs errors with context</idea>
+      <idea ac="AC8">Test logging: logs summary with coffee_id, images_processed, images_uploaded, images_reused, images_failed</idea>
+      <idea ac="AC8">Test logging: uses structured logging with get_logger(__name__)</idea>
+      <idea ac="AC8">Test logging: includes context fields when available (coffee_id, run_id, roaster_id)</idea>
+    </ideas>
+  </tests>
+</story-context>
+

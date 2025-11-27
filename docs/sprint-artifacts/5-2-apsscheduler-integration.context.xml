@@ -1,0 +1,116 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>2</storyId>
+    <title>APScheduler Integration</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-22</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/5-2-apsscheduler-integration.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>APScheduler to run scraping cadences automatically</iWant>
+    <soThat>products are updated on schedule without manual intervention</soThat>
+    <tasks>
+      - Task 1: Create ScraperScheduler class structure (AC: #1)
+      - Task 2: Implement scheduler initialization (AC: #1)
+      - Task 3: Implement cadence setup (AC: #1)
+      - Task 4: Implement job functions (AC: #1, #3, #4)
+      - Task 5: Implement scheduler start/stop methods (AC: #1, #2)
+      - Task 6: Implement error handling (AC: #2, #5)
+      - Task 7: Implement structured logging (AC: #1, #2, #3, #4, #5)
+      - Task 8: Create comprehensive test suite (AC: #1, #2, #3, #4, #5)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    1. AC1: Given APScheduler is installed, when I configure the scheduler, then src/scheduler/scraper_scheduler.py contains ScraperScheduler class with AsyncIOScheduler initialization, setup_cadences() method with monthly and weekly CronTriggers, start() and stop() methods, and async job functions for full_cadence_job and price_cadence_job
+    2. AC2: Given the scheduler is running, when jobs execute, then scheduler runs continuously (daemon process), handles timezone correctly, logs job starts and completions with timestamps, continues running even if jobs fail, job errors are caught and logged, and job execution is non-blocking
+    3. AC3: Given the scheduler queries product sources, when I get active sources, then queries product_sources table using Supabase client, filters for is_active = true, gets source_id for each active source, handles missing sources gracefully, and logs source retrieval
+    4. AC4: Given the scheduler calls the orchestrator, when I trigger jobs, then calls orchestrator.run_scrape(source_id, run_type) for each active source, passes correct run_type (full_cadence for monthly job, price_cadence for weekly job), handles orchestrator errors gracefully, and logs orchestrator calls
+    5. AC5: Given the scheduler handles errors, when errors occur, then job errors are caught and logged with context, errors don't stop scheduler (scheduler continues running), errors don't stop processing of other sources (continues with next source), error logs include job name, error message, source_id, and timestamp, and critical errors (e.g., scheduler initialization failure) are logged and raised
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/epics.md" title="Epic 5: Orchestration & Scheduling" section="Story 5.2" snippet="APScheduler Integration story with acceptance criteria. Use AsyncIOScheduler from APScheduler for async support. CronTrigger for monthly (1st at 2 AM) and weekly (Monday at 3 AM) cadences. Timezone: Use UTC or system timezone consistently. Job execution: Use async executor for non-blocking execution." />
+      <doc path="docs/architecture.md" title="Architecture" section="ADR-006: APScheduler for Task Scheduling" snippet="Decision to use APScheduler for monthly/weekly cadence runs. Rationale: Simple, reliable scheduler, supports cron-style triggers, no external dependencies needed. Implementation: CronTrigger for monthly (1st at 2 AM) and weekly (Monday at 3 AM) cadences, async executor for non-blocking execution, in-memory storage." />
+      <doc path="docs/architecture.md" title="Architecture" section="Technology Stack" snippet="APScheduler: Scheduler: APScheduler 4.0+, Triggers: CronTrigger for monthly/weekly cadences, Executor: AsyncExecutor for non-blocking execution, Storage: In-memory (no persistence needed for simple use case)." />
+      <doc path="docs/sprint-artifacts/5-2-apsscheduler-integration.md" title="Story 5.2 Draft" section="Technical Notes" snippet="Scheduler Configuration: Use AsyncIOScheduler from APScheduler for async support. Configure timezone consistently (UTC recommended). Cron Triggers: Monthly Full Cadence: CronTrigger(day=1, hour=2, minute=0), Weekly Price Cadence: CronTrigger(day_of_week='mon', hour=3, minute=0). Job Execution: Use async executor for non-blocking execution. Jobs should be async functions." />
+      <doc path="docs/sprint-artifacts/5-1-scraping-orchestrator-core-logic.md" title="Story 5.1" section="Dev Notes" snippet="Orchestrator supports run_type='full_cadence', 'price_cadence', 'single_roaster', 'manual' run types. Use run_scrape(source_id, run_type) method. Error handling: Continue on partial failures, log errors, update stats. Logging: Use structured JSON logging with get_logger(__name__)." />
+      <doc path="docs/sprint-artifacts/5-1-scraping-orchestrator-core-logic.context.xml" title="Story 5.1 Context" section="Interfaces" snippet="ScrapingOrchestrator.run_scrape method signature: async def run_scrape(source_id: str, run_type: str) -> Dict. Returns dictionary with run_id, status, and stats. Takes source_id (UUID string) and run_type (full_cadence, price_cadence, single_roaster, manual)." />
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="ScrapingOrchestrator" lines="48-813" reason="Scraping orchestrator class that coordinates the complete scraping workflow. Provides async run_scrape(source_id, run_type) method that scheduler jobs will call. Supports run_type='full_cadence' and 'price_cadence' as required by scheduler." />
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="run_scrape" lines="61-813" reason="Main orchestrator method that scheduler jobs will call. Takes source_id (UUID string) and run_type (full_cadence, price_cadence, single_roaster, manual). Returns dictionary with run_id, status, and stats. Handles complete workflow coordination." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" lines="27-78" reason="Supabase client singleton. Returns configured Supabase client instance for database operations. Use this to query product_sources table for active sources." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" reason="Structured logging utility. Returns logger instance configured for JSON logging format. Use get_logger(__name__) for module-level loggers. Use throughout scheduler for structured logging." />
+      <artifact path="src/scheduler/__init__.py" kind="module" symbol="__init__" reason="Scheduler module directory exists but is empty. Create scraper_scheduler.py in this directory following existing project structure pattern." />
+      <artifact path="requirements.txt" kind="manifest" symbol="apscheduler" lines="12" reason="APScheduler dependency already included in requirements.txt: apscheduler>=4.0.0. No need to add dependency." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="apscheduler" version=">=4.0.0" reason="APScheduler for task scheduling. Already in requirements.txt. Use AsyncIOScheduler from apscheduler.schedulers.asyncio and CronTrigger from apscheduler.triggers.cron." />
+        <package name="asyncio" version="built-in" reason="Python standard library for async/await support. Required for async job functions and AsyncIOScheduler." />
+        <package name="typing" version="built-in" reason="Python standard library for type hints. Use Optional, Dict, List for type annotations." />
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations. Already in requirements.txt. Use get_client() from src.database.supabase_client to query product_sources table." />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>File location: src/scheduler/scraper_scheduler.py</constraint>
+    <constraint>Class name: ScraperScheduler</constraint>
+    <constraint>Use AsyncIOScheduler from apscheduler.schedulers.asyncio (not BackgroundScheduler)</constraint>
+    <constraint>Use CronTrigger from apscheduler.triggers.cron for scheduling</constraint>
+    <constraint>Timezone: Use UTC or system timezone consistently. Recommended: UTC for consistency across deployments</constraint>
+    <constraint>Job functions must be async: async def full_cadence_job() and async def price_cadence_job()</constraint>
+    <constraint>Monthly Full Cadence: CronTrigger(day=1, hour=2, minute=0) - Runs 1st of month at 2 AM</constraint>
+    <constraint>Weekly Price Cadence: CronTrigger(day_of_week='mon', hour=3, minute=0) - Runs Monday at 3 AM</constraint>
+    <constraint>Job execution: Use async executor for non-blocking execution</constraint>
+    <constraint>Error handling: Errors in jobs should not crash the scheduler. Log errors and continue with next source</constraint>
+    <constraint>Product Sources: Query product_sources table for active sources. Note: Story mentions is_active field, but schema may need verification. If field doesn't exist, query all sources or add field.</constraint>
+    <constraint>Orchestrator Integration: Call orchestrator.run_scrape(source_id, run_type) for each active source. Pass correct run_type: 'full_cadence' for monthly job, 'price_cadence' for weekly job</constraint>
+    <constraint>Logging: Use structured JSON logging throughout with get_logger(__name__) from src.utils.logging. Include context fields: job, source_id, run_type, timestamp, etc.</constraint>
+    <constraint>Scheduler lifecycle: Scheduler runs continuously (daemon process). Start with start() method, stop gracefully with stop() method</constraint>
+    <constraint>Critical errors: Scheduler initialization failures should be logged and raised (don't start scheduler if initialization fails)</constraint>
+    <constraint>Job errors: Individual job errors should not stop scheduler or processing of other sources. Log error and continue</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="ScrapingOrchestrator.run_scrape" kind="method signature" signature="async def run_scrape(source_id: str, run_type: str) -> Dict" path="src/orchestrator/scraping_orchestrator.py" />
+    <interface name="get_client" kind="function signature" signature="def get_client() -> Client" path="src/database/supabase_client.py" />
+    <interface name="get_logger" kind="function signature" signature="def get_logger(name: str) -> Logger" path="src/utils/logging.py" />
+    <interface name="AsyncIOScheduler" kind="class" signature="class AsyncIOScheduler" path="apscheduler.schedulers.asyncio" />
+    <interface name="CronTrigger" kind="class" signature="class CronTrigger" path="apscheduler.triggers.cron" />
+    <interface name="product_sources table" kind="database table" signature="table product_sources (id: str, roaster_id: str, base_url: str, products_endpoint: str, platform: str, is_active: bool?)" path="database" />
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest for testing with pytest-asyncio for async test support. Tests should be in tests/unit/test_scraper_scheduler.py. Use mocking for APScheduler, Supabase client, and orchestrator. Follow existing test patterns: use pytest fixtures for sample data, use unittest.mock for mocking, use @pytest.mark.asyncio for async tests, test all acceptance criteria, test error scenarios, test scheduler lifecycle (start/stop), test job scheduling, test timezone handling, test error handling (errors don't crash scheduler), test product source querying, test orchestrator calls with correct run_type.
+    </standards>
+    <locations>
+      tests/unit/test_scraper_scheduler.py
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test ScraperScheduler class structure: class exists, AsyncIOScheduler initialized, setup_cadences method exists, start/stop methods exist, job functions are async</idea>
+      <idea ac="AC1">Test scheduler initialization: AsyncIOScheduler created with correct timezone, async executor configured, logs initialization</idea>
+      <idea ac="AC1">Test cadence setup: Monthly trigger configured correctly (day=1, hour=2, minute=0), weekly trigger configured correctly (day_of_week='mon', hour=3, minute=0), jobs scheduled with correct triggers, logs job scheduling</idea>
+      <idea ac="AC2">Test scheduler start: scheduler.start() called, logs scheduler start with job count, scheduler runs continuously</idea>
+      <idea ac="AC2">Test scheduler stop: scheduler.shutdown() called gracefully, logs scheduler stop</idea>
+      <idea ac="AC2">Test timezone handling: timezone configured correctly (UTC or system timezone), timezone used consistently</idea>
+      <idea ac="AC2">Test job execution: Jobs execute asynchronously, non-blocking execution, logs job starts and completions with timestamps</idea>
+      <idea ac="AC2">Test error handling in jobs: Errors caught and logged, scheduler continues running after job error, processing continues with next source after error</idea>
+      <idea ac="AC3">Test product source querying: Queries product_sources table using Supabase client, filters for is_active = true, gets source_id for each active source, handles missing sources gracefully, logs source retrieval</idea>
+      <idea ac="AC4">Test orchestrator calls: Calls orchestrator.run_scrape(source_id, run_type) for each active source, passes correct run_type ('full_cadence' for monthly job, 'price_cadence' for weekly job), handles orchestrator errors gracefully, logs orchestrator calls</idea>
+      <idea ac="AC5">Test error handling: Job errors caught and logged with context (job name, error message, source_id, timestamp), errors don't stop scheduler, errors don't stop processing of other sources, critical errors (initialization failure) are logged and raised</idea>
+      <idea ac="AC1,AC2">Test scheduler lifecycle: Start scheduler, verify jobs scheduled, stop scheduler gracefully, verify cleanup</idea>
+      <idea ac="AC1,AC3,AC4">Test full_cadence_job: Queries active sources, calls orchestrator with run_type='full_cadence' for each source, handles errors, logs job start and completion</idea>
+      <idea ac="AC1,AC3,AC4">Test price_cadence_job: Queries active sources, calls orchestrator with run_type='price_cadence' for each source, handles errors, logs job start and completion</idea>
+    </ideas>
+  </tests>
+</story-context>
+

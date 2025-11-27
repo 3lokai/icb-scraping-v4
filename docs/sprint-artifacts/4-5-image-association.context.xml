@@ -1,0 +1,213 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>5</storyId>
+    <title>Image Association</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-5-image-association.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>product images to be associated with coffee records</iWant>
+    <soThat>product images are stored correctly</soThat>
+    <tasks>
+      <task id="1" description="Create associate_images method structure (AC: #1, #2, #3, #9)">
+        <subtask>Create async def associate_images(coffee_id: str, images: List[str], run_type: str) -&gt; List[str] method signature</subtask>
+        <subtask>Add comprehensive docstring with purpose, parameters, return type, examples</subtask>
+        <subtask>Add type hints: from typing import Dict, Optional, List, Any</subtask>
+        <subtask>Import required modules: from src.database.rpc_calls import upsert_coffee_image, from src.database.supabase_client import get_client</subtask>
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+        <subtask>Validate inputs: coffee_id, images, run_type (AC: #2, #3)</subtask>
+        <subtask>Handle empty image list: Return empty list, log info message (AC: #3)</subtask>
+        <subtask>Check run_type: Skip processing for price_cadence runs (AC: #2)</subtask>
+      </task>
+      <task id="2" description="Implement run_type check and skip logic (AC: #2)">
+        <subtask>Validate run_type parameter is not None (raises ValueError if invalid)</subtask>
+        <subtask>If run_type == "price_cadence": Return empty list immediately, log skip message</subtask>
+        <subtask>If run_type == "full_cadence": Continue with image processing</subtask>
+        <subtask>Log run type check with context</subtask>
+      </task>
+      <task id="3" description="Implement image URL validation and processing (AC: #3)">
+        <subtask>Validate coffee_id is not None or empty (raises ValueError if invalid)</subtask>
+        <subtask>Validate images is not None (can be empty list, but not None)</subtask>
+        <subtask>Validate images is a list (raises ValueError if invalid)</subtask>
+        <subtask>Validate each image URL is a string and not empty (logs warning for invalid URLs, skips them)</subtask>
+        <subtask>Handle empty image list gracefully: Return empty list, log info message</subtask>
+        <subtask>Log validation errors with context</subtask>
+      </task>
+      <task id="4" description="Implement ImageKit URL deduplication check (AC: #4)">
+        <subtask>For each image URL, query database: SELECT imagekit_url FROM coffee_images WHERE coffee_id = ? AND url = ? LIMIT 1</subtask>
+        <subtask>If imagekit_url exists: Reuse existing CDN URL (no upload needed)</subtask>
+        <subtask>If imagekit_url is NULL or not found: Proceed with ImageKit upload (Epic 7, optional)</subtask>
+        <subtask>Log deduplication check with context</subtask>
+      </task>
+      <task id="5" description="Implement ImageKit CDN upload integration (AC: #5)">
+        <subtask>Check if ImageKitClient is available (Epic 7, Story 7.1 - may not be implemented yet)</subtask>
+        <subtask>If ImageKit client is not available: Log warning, continue with original URL only</subtask>
+        <subtask>If available: Call ImageKitClient.upload_image_from_url() for each image URL</subtask>
+        <subtask>If upload succeeds: Store imagekit_url in image data dictionary</subtask>
+        <subtask>If upload fails: Log warning, continue with original URL only (doesn't fail image association)</subtask>
+        <subtask>Handle ImageKit errors gracefully (doesn't raise exceptions, logs and continues)</subtask>
+        <subtask>Log ImageKit upload with context</subtask>
+      </task>
+      <task id="6" description="Implement image data dictionary preparation (AC: #6, #7)">
+        <subtask>Prepare image data dictionary with required fields: p_coffee_id, p_url</subtask>
+        <subtask>Prepare image data dictionary with optional fields: p_imagekit_url, p_alt_text, p_is_primary, p_sort_order</subtask>
+        <subtask>Map p_alt_text to p_alt for RPC call (RPC uses p_alt, not p_alt_text)</subtask>
+        <subtask>Mark first image as primary: p_is_primary = True for first image, False for others</subtask>
+        <subtask>Set sort order based on image index: p_sort_order = 0, 1, 2, ...</subtask>
+        <subtask>Handle missing fields gracefully (use defaults or None)</subtask>
+      </task>
+      <task id="7" description="Implement RPC call (AC: #6)">
+        <subtask>Call rpc_upsert_coffee_image() from rpc_calls module via rpc_calls.upsert_coffee_image()</subtask>
+        <subtask>Note: RPC function uses p_url (not p_image_url) and p_alt (not p_alt_text) - map accordingly</subtask>
+        <subtask>Pass all required and optional parameters from image data dictionary</subtask>
+        <subtask>Get image_id from RPC response</subtask>
+        <subtask>Validate image_id is not None or empty (raises error if invalid)</subtask>
+        <subtask>Handle RPC call failure: Log error with context, continue with next image (doesn't stop processing)</subtask>
+        <subtask>Log RPC call with context</subtask>
+      </task>
+      <task id="8" description="Implement edge case handling (AC: #8)">
+        <subtask>Handle missing image URLs: Log warning, skip image</subtask>
+        <subtask>Handle invalid image URLs: Log warning, skip invalid URL, continue with next image</subtask>
+        <subtask>Handle ImageKit upload failure: Log warning, continue with original URL only</subtask>
+        <subtask>Handle RPC call failure: Log error with context, continue with next image</subtask>
+        <subtask>Handle missing coffee_id: Log error, raise ValueError</subtask>
+        <subtask>Handle empty image list: Return empty list, log info message</subtask>
+        <subtask>Ensure all edge cases handled gracefully (doesn't raise exceptions for missing optional data, continues processing)</subtask>
+      </task>
+      <task id="9" description="Implement structured logging (AC: #9)">
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+        <subtask>Log image association summary: {"coffee_id": coffee_id, "images_associated": count, "images_skipped": count, "images_failed": count, "imagekit_uploads": count, "total_images": len(images)}</subtask>
+        <subtask>Include context fields when available (roaster_id, run_id, coffee_id)</subtask>
+        <subtask>Log warnings for missing ImageKit URLs</subtask>
+        <subtask>Log errors for RPC failures</subtask>
+        <subtask>Use structured JSON logging format</subtask>
+      </task>
+      <task id="10" description="Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9)">
+        <subtask>Create tests/unit/test_run_manager_image_association.py file</subtask>
+        <subtask>Test run_type check (price_cadence skip, full_cadence processing)</subtask>
+        <subtask>Test image URL validation (missing coffee_id, invalid images, empty list)</subtask>
+        <subtask>Test ImageKit URL deduplication check (existing imagekit_url, new image)</subtask>
+        <subtask>Test ImageKit CDN upload integration (success, failure, client not available)</subtask>
+        <subtask>Test image data dictionary preparation (required fields, optional fields, primary image, sort order)</subtask>
+        <subtask>Test RPC call (successful creation, RPC failure, invalid image_id response)</subtask>
+        <subtask>Test edge cases (missing fields, invalid URLs, ImageKit failures, RPC failures)</subtask>
+        <subtask>Test logging (structured logs, context fields)</subtask>
+        <subtask>Use pytest for testing</subtask>
+        <subtask>Use pytest-asyncio for async test support</subtask>
+        <subtask>Use mocking for RPC calls, Supabase client, and ImageKit client</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given coffee_id and image URLs are available, when I associate images, then src/orchestrator/run_manager.py contains method associate_images() that checks run_type, processes each image URL, checks for existing imagekit_url, uploads to ImageKit if needed, prepares image data dictionary, calls RPC function, gets image_id, returns list of image_ids, handles errors gracefully, logs image association</criterion>
+    <criterion id="AC2">Given run_type is checked, when I associate images, then validates run_type parameter, skips processing for price_cadence runs, continues for full_cadence runs, logs run type check</criterion>
+    <criterion id="AC3">Given image URLs are available, when I process images, then validates coffee_id, validates images list, validates each image URL, handles empty image list gracefully, logs validation errors</criterion>
+    <criterion id="AC4">Given image URLs are processed, when I check for existing ImageKit URLs, then queries database for existing imagekit_url, reuses existing CDN URL if found, proceeds with upload if not found, logs deduplication check</criterion>
+    <criterion id="AC5">Given ImageKit upload is needed, when I upload to ImageKit CDN, then calls ImageKitClient.upload_image_from_url() if available, handles client not available gracefully, stores imagekit_url on success, continues with original URL on failure, handles errors gracefully, logs ImageKit upload</criterion>
+    <criterion id="AC6">Given image data dictionary is prepared, when I call RPC function, then prepares image data dictionary with required and optional fields, maps p_alt_text to p_alt, calls rpc_upsert_coffee_image(), gets image_id from response, validates image_id, handles RPC call failure, logs RPC call</criterion>
+    <criterion id="AC7">Given images are associated, when I mark primary image and sort order, then marks first image as primary, sets sort order based on image index, ensures only one primary image per coffee, logs primary image marking</criterion>
+    <criterion id="AC8">Given image association encounters edge cases, when I handle edge cases, then handles missing image URLs, invalid image URLs, ImageKit upload failure, RPC call failure, missing coffee_id, empty image list, handles all edge cases gracefully</criterion>
+    <criterion id="AC9">Given image association completes, when I log association results, then logs image association summary with counts, uses structured logging, includes context fields, logs warnings and errors, uses structured JSON logging format</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="Image Association">
+        Epic 4 takes extracted enrichments and stores them as normalized coffee records, variants, prices, images, and associations. Story 4.5 handles image association via rpc_upsert_coffee_image(), checking run_type to skip price_cadence runs, checking for existing imagekit_url before uploading, and handling ImageKit integration optionally.
+      </doc>
+      <doc path="docs/epics.md" title="Epic Breakdown" section="Story 4.5: Image Association">
+        Story 4.5 associates product images with coffee records, checking run_type to skip price_cadence runs, processing each image URL, checking for existing imagekit_url, uploading to ImageKit CDN if needed, and calling rpc_upsert_coffee_image() to store image records.
+      </doc>
+      <doc path="docs/sprint-artifacts/4-2-coffee-record-creation.md" title="Story 4.2: Coffee Record Creation" section="Dev Notes">
+        Story 4.2 uses rpc_calls.upsert_coffee() wrapper function pattern, handles errors with ValueError and DatabaseError, uses p_ prefix for parameters, validates response before using, uses structured JSON logging, validates inputs before processing, handles missing fields gracefully with defaults.
+      </doc>
+      <doc path="docs/sprint-artifacts/4-3-variant-record-creation.md" title="Story 4.3: Variant Record Creation" section="Dev Notes">
+        Story 4.3 uses rpc_calls.upsert_variant() wrapper function pattern, handles errors appropriately, uses p_ prefix for parameters, validates response before using, uses structured JSON logging, validates inputs before processing, handles missing fields gracefully with defaults.
+      </doc>
+      <doc path="docs/sprint-artifacts/4-1-variant-data-extraction-normalization.md" title="Story 4.1: Variant Data Extraction Normalization" section="Technical Notes">
+        Story 4.1 normalizes variant data using Epic 1 normalizers, handles platform format differences, validates required fields, handles missing fields gracefully, uses structured logging.
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/run_manager.py" kind="module" symbol="create_coffee_record" lines="77-200" reason="Reference implementation for async method pattern, input validation, RPC call pattern, error handling, structured logging in run_manager.py module"/>
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_coffee_image" lines="470-580" reason="RPC wrapper function for image association - shows required parameters (p_coffee_id, p_url), optional parameters (p_alt, p_sort_order, p_imagekit_url, etc.), parameter name mapping (p_url not p_image_url, p_alt not p_alt_text), error handling pattern, response validation"/>
+      <artifact path="src/database/supabase_client.py" kind="module" symbol="get_client" reason="Supabase client singleton for database queries - needed for deduplication check query"/>
+      <artifact path="src/utils/logging.py" kind="module" symbol="get_logger" reason="Structured logging utility - needed for JSON format logging with context fields"/>
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_coffee" lines="200-300" reason="Reference RPC wrapper pattern - shows error handling, parameter validation, response extraction pattern"/>
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_variant" lines="335-467" reason="Reference RPC wrapper pattern - shows error handling, parameter validation, response extraction pattern"/>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations (RPC calls and deduplication queries)"/>
+        <package name="asyncio" reason="Async/await support (Python 3.11+ built-in)"/>
+        <package name="typing" reason="Type hints (Optional, Dict, List)"/>
+        <package name="imagekitio" version=">=2.0.0" reason="ImageKit CDN integration (Epic 7, optional - may not be implemented yet)"/>
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>RPC Function Pattern: Epic 4 uses RPC functions from Epic 1 for all database operations - associate_images() should call upsert_coffee_image() from rpc_calls module</constraint>
+    <constraint>Run Type Guard: Check run_type parameter - if "price_cadence", skip processing entirely (Epic 7 Story 7.2 requirement)</constraint>
+    <constraint>ImageKit Integration: ImageKit upload is handled in Epic 7 Story 7.1 - Story 4.5 stores image URLs and ImageKit URLs if available</constraint>
+    <constraint>Deduplication: Check database for existing imagekit_url before uploading (URL-based, no hash computation)</constraint>
+    <constraint>Primary Image: First image in list marked as is_primary = true</constraint>
+    <constraint>Sort Order: Use index (0, 1, 2, ...) for sort_order field</constraint>
+    <constraint>Fallback: Always store original url even if ImageKit upload fails</constraint>
+    <constraint>Error Handling Strategy: Handle errors gracefully (log error, continue with next image, don't stop processing on partial failures)</constraint>
+    <constraint>Structured Logging: JSON format logs with context (roaster_id, coffee_id, image_id, url) - use structured logging throughout</constraint>
+    <constraint>Parameter Mapping: RPC function uses p_url (not p_image_url) and p_alt (not p_alt_text) - map accordingly</constraint>
+    <constraint>Type Hints: Use typing module for type hints (Dict, Optional, List, Any)</constraint>
+    <constraint>Async Pattern: Method should be async (async def) to support async/await pattern for database operations</constraint>
+    <constraint>Input Validation: Validate all inputs before processing (coffee_id, images, run_type, required fields)</constraint>
+    <constraint>Response Validation: Validate image_id response from RPC call before using (raises error if invalid)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="upsert_coffee_image" kind="RPC function wrapper" signature="def upsert_coffee_image(image_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      Required parameters: p_coffee_id (UUID string), p_url (string - original image URL)
+      Optional parameters: p_alt (string - alt text, can be empty), p_sort_order (integer), p_imagekit_url (string - CDN URL), p_is_primary (boolean), p_content_hash (string), p_height (integer), p_width (integer), p_source_raw (JSON)
+      Returns: image_id (UUID string)
+      Note: RPC function uses p_url (not p_image_url) and p_alt (not p_alt_text)
+    </interface>
+    <interface name="get_client" kind="function" signature="def get_client() -&gt; Client" path="src/database/supabase_client.py">
+      Returns Supabase client singleton for database queries
+      Used for deduplication check: SELECT imagekit_url FROM coffee_images WHERE coffee_id = ? AND url = ? LIMIT 1
+    </interface>
+    <interface name="ImageKitClient" kind="class" signature="class ImageKitClient" path="src/imagekit/imagekit_client.py">
+      Optional - may not be implemented yet (Epic 7 Story 7.1)
+      Method: async upload_image_from_url(image_url: str) -&gt; Optional[str]
+      Returns imagekit_url on success, None on failure
+      If not available, continue with original URL only
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Test Framework: pytest with pytest-asyncio for async test support. Use pytest-mock for mocking RPC calls, Supabase client, and ImageKit client. Target 80%+ code coverage for associate_images() method. Focus on critical paths (run type check, deduplication, ImageKit upload, RPC call, primary image marking). Test edge cases: missing fields, invalid URLs, ImageKit failures, RPC failures, empty lists. Use structured logging assertions to verify log messages.
+    </standards>
+    <locations>
+      <location>tests/unit/test_run_manager_image_association.py</location>
+    </locations>
+    <ideas>
+      <test id="AC1" criterion="AC1">Test associate_images() method structure: async method signature, processes each image URL, checks for existing imagekit_url, uploads to ImageKit if needed, prepares image data dictionary, calls RPC function, gets image_id, returns list of image_ids, handles errors gracefully, logs image association</test>
+      <test id="AC2" criterion="AC2">Test run_type check: validate run_type parameter, skip processing for price_cadence runs (returns empty list, logs skip message), continue for full_cadence runs, log run type check</test>
+      <test id="AC3" criterion="AC3">Test image URL validation: validate coffee_id (raises ValueError if None or empty), validate images (raises ValueError if None, can be empty list), validate images is list (raises ValueError if invalid), validate each image URL (logs warning for invalid URLs, skips them), handle empty image list gracefully (returns empty list, logs info message)</test>
+      <test id="AC4" criterion="AC4">Test ImageKit URL deduplication: query database for existing imagekit_url, reuse existing CDN URL if found, proceed with upload if not found, log deduplication check</test>
+      <test id="AC5" criterion="AC5">Test ImageKit CDN upload: check if ImageKitClient is available, handle client not available gracefully (log warning, continue with original URL), call upload_image_from_url() if available, store imagekit_url on success, continue with original URL on failure, handle errors gracefully, log ImageKit upload</test>
+      <test id="AC6" criterion="AC6">Test image data dictionary preparation: prepare required fields (p_coffee_id, p_url), prepare optional fields (p_imagekit_url, p_alt_text, p_is_primary, p_sort_order), map p_alt_text to p_alt for RPC call, call rpc_upsert_coffee_image(), get image_id from response, validate image_id, handle RPC call failure, log RPC call</test>
+      <test id="AC7" criterion="AC7">Test primary image and sort order: mark first image as primary (p_is_primary = True), set sort order based on image index (p_sort_order = 0, 1, 2, ...), ensure only one primary image per coffee, log primary image marking</test>
+      <test id="AC8" criterion="AC8">Test edge cases: missing image URLs (log warning, skip), invalid image URLs (log warning, skip), ImageKit upload failure (log warning, continue with original URL), RPC call failure (log error, continue with next image), missing coffee_id (log error, raise ValueError), empty image list (return empty list, log info message)</test>
+      <test id="AC9" criterion="AC9">Test logging: log image association summary with counts (images_associated, images_skipped, images_failed, imagekit_uploads, total_images), use structured logging, include context fields (roaster_id, run_id, coffee_id), log warnings and errors, use structured JSON logging format</test>
+    </ideas>
+  </tests>
+</story-context>
+

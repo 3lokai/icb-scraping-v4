@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context>
+    <metadata>
+        <story-key>2-7-filter-non-coffee-products</story-key>
+        <story-title>Filter Non-Coffee Products</story-title>
+        <epic>Epic 2: HTML Verification & Coffee Classification</epic>
+        <status>done</status>
+        <context-generated-date>2025-01-XX</context-generated-date>
+        <context-workflow>story-context</context-workflow>
+    </metadata>
+
+    <story-summary>
+        <user-story>
+            As a **data team member**,  
+            I want **non-coffee products to be filtered out before expensive processing**,  
+            So that **only coffee products proceed through the pipeline**.
+        </user-story>
+        <execution-order>2</execution-order>
+        <note>Story 2.7 executes SECOND in Epic 2 (after Story 2.3 classification), despite being numbered 2.7. Execution order is determined by prerequisites, not story numbering.</note>
+    </story-summary>
+
+    <epic-context>
+        <epic-title>Epic 2: HTML Verification & Coffee Classification</epic-title>
+        <epic-status>contexted</epic-status>
+        <epic-briefing-path>docs/sprint-artifacts/epic-2-architectural-briefing.md</epic-briefing-path>
+        
+        <critical-architectural-patterns>
+            <pattern name="Early Classification Strategy">
+                <description>
+                    Classification happens BEFORE HTML fetching using API data only.
+                    This reduces HTML scraping costs by 30-50% by filtering non-coffee products early.
+                </description>
+                <workflow>
+                    Product Discovery (Epic 1)
+                        ↓
+                    Early Classification (Story 2.3) - Uses API name/description
+                        ↓
+                    Filter Non-Coffee (Story 2.7) - Skip if is_coffee = false
+                        ↓
+                    HTML Fetching (Story 2.1) - ONLY for coffee products
+                        ↓
+                    Availability Verification (Story 2.4)
+                </workflow>
+                <benefits>
+                    - Reduces HTML scraping costs by 30-50% (filters non-coffee early)
+                    - Faster processing (no HTML fetch for merchandise/accessories)
+                    - Lower LLM costs (classification uses cheaper API data)
+                </benefits>
+            </pattern>
+            
+            <pattern name="Async/Await Pattern">
+                <description>
+                    Epic 2 introduces async/await pattern throughout the scraping pipeline.
+                    All I/O operations (HTML fetching, Storage uploads, LLM calls) use async/await.
+                </description>
+                <requirements>
+                    - Use `async def` for all I/O operations
+                    - Use `asyncio.sleep()` for rate limiting (NOT `time.sleep()`)
+                    - Use `asyncio.gather()` for concurrent operations when appropriate
+                    - All error handlers from Epic 1 must support async
+                </requirements>
+            </pattern>
+        </critical-architectural-patterns>
+        
+        <story-execution-order>
+            <order>
+                <step number="1">Story 2.3 (Classification - Early) - MUST BE FIRST</step>
+                <step number="2">Story 2.7 (Filter Non-Coffee) - MUST BE SECOND</step>
+                <step number="3">Story 2.1 (Crawl4ai Integration) - Requires Story 2.3 complete</step>
+                <step number="4">Story 2.2 (HTML Artifact Storage)</step>
+                <step number="5">Story 2.4 (Availability Verification)</step>
+                <step number="6">Story 2.5 (Cache Integration)</step>
+                <step number="7">Story 2.6 (Store Classification Results)</step>
+            </order>
+            <note>Story numbers do NOT reflect execution order. Prerequisites determine execution order.</note>
+        </story-execution-order>
+    </epic-context>
+
+    <prerequisite-story>
+        <story-key>2-3-coffee-product-classification-early-api-data</story-key>
+        <story-title>Coffee Product Classification - Early (API Data)</story-title>
+        <status>done</status>
+        <story-path>docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md</story-path>
+        
+        <key-implementation>
+            <function-name>classify_coffee_product</function-name>
+            <module-path>src/extractors/llm_extractor.py</module-path>
+            <signature>async def classify_coffee_product(product_name: str, product_description: str, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> Dict</signature>
+            
+            <return-structure>
+                {
+                    "is_coffee": bool,  # True if product is coffee, False otherwise
+                    "confidence": float,  # Confidence score (0.0-1.0)
+                    "reason": str,  # LLM explanation for classification
+                    "success": bool,  # True if classification succeeded, False on error
+                    "error": Optional[str],  # Error message if success is False
+                }
+            </return-structure>
+            
+            <classification-approach>
+                <stage name="Deterministic Classification">
+                    <description>Fast keyword matching for obvious cases (no API call, 50-70% of cases)</description>
+                    <function>_deterministic_classify(product_name, product_description)</function>
+                </stage>
+                <stage name="LLM Classification">
+                    <description>DeepSeek API for ambiguous cases (30-50% of cases)</description>
+                    <api-endpoint>https://api.deepseek.com/v1/chat/completions</api-endpoint>
+                    <model>deepseek-chat</model>
+                </stage>
+            </classification-approach>
+            
+            <key-patterns>
+                <pattern>Error Dictionary Pattern: Returns error dictionaries instead of raising exceptions</pattern>
+                <pattern>Structured Logging: Module-level logger pattern using get_logger(__name__)</pattern>
+                <pattern>Type Hints: Uses Dict, Optional from typing module</pattern>
+                <pattern>Async/Await: Uses async def for I/O operations</pattern>
+            </key-patterns>
+        </key-implementation>
+    </prerequisite-story>
+
+    <architecture-patterns>
+        <pattern name="Filtering Location">
+            <description>
+                Filtering occurs in orchestrator (Epic 5) after classification completes, 
+                but implementation happens in Epic 2. Filtering happens immediately 
+                after classification (Story 2.3), BEFORE HTML fetching (Story 2.1).
+            </description>
+            <critical-timing>
+                - Classification completes (Story 2.3)
+                - Filtering happens (Story 2.7) ← THIS STORY
+                - HTML fetching (Story 2.1) - ONLY for coffee products
+            </critical-timing>
+        </pattern>
+        
+        <pattern name="Non-Coffee Product Handling">
+            <description>
+                Non-coffee products (is_coffee = false) skip:
+                - HTML fetching entirely (cost savings)
+                - LLM extraction (Epic 3) - don't process
+                - Data storage (Epic 4) - don't create coffee record
+            </description>
+            <note>
+                Classification result is still stored (for later use in dashboard/manual override),
+                but product is not processed further.
+            </note>
+        </pattern>
+        
+        <pattern name="Statistics Tracking">
+            <description>
+                Track filtering statistics in scrape_runs.stats_json field.
+                Update via RPC wrapper or direct database update.
+            </description>
+            <statistics-structure>
+                {
+                    "products_discovered": total,
+                    "coffee_products": coffee_count,
+                    "non_coffee_filtered": filtered_count
+                }
+            </statistics-structure>
+        </pattern>
+        
+        <pattern name="Manual Override">
+            <description>
+                Manual override available in dashboard (Epic 6) if classification incorrect.
+                Document capability, implementation in Epic 6.
+            </description>
+            <note>
+                Filtering should respect manual overrides if available (check for override flag).
+            </note>
+        </pattern>
+    </architecture-patterns>
+
+    <code-references>
+        <reference name="Classification Function">
+            <file>src/extractors/llm_extractor.py</file>
+            <function>classify_coffee_product</function>
+            <lines>280-408</lines>
+            <usage>
+                Call this function to get classification result with is_coffee flag.
+                Result structure includes is_coffee boolean for filtering logic.
+            </usage>
+        </reference>
+        
+        <reference name="Logging Infrastructure">
+            <file>src/utils/logging.py</file>
+            <function>get_logger(__name__)</function>
+            <lines>162-197</lines>
+            <usage>
+                Use module-level logger: _logger = get_logger(__name__)
+                Supports structured JSON logging with context fields (roaster_id, product_id, run_id).
+            </usage>
+        </reference>
+        
+        <reference name="RPC Wrappers">
+            <file>src/database/rpc_calls.py</file>
+            <function>finish_scrape_run(run_id, stats, status)</function>
+            <lines>92-150</lines>
+            <usage>
+                Update run statistics via finish_scrape_run() with stats_json containing:
+                {"products_discovered": total, "coffee_products": coffee_count, "non_coffee_filtered": filtered_count}
+            </usage>
+        </reference>
+    </code-references>
+
+    <database-schema>
+        <table name="scrape_runs">
+            <field name="id">UUID - Run ID</field>
+            <field name="stats_json">JSON - Run statistics including filtering counts</field>
+            <field name="status">Enum - Run status (ok, partial, fail)</field>
+            <field name="source_id">UUID - References product_sources.id</field>
+            <note>
+                Update stats_json field with filtering statistics:
+                {"products_discovered": total, "coffee_products": coffee_count, "non_coffee_filtered": filtered_count}
+            </note>
+        </table>
+        
+        <table name="coffees">
+            <field name="is_coffee">Boolean - Coffee classification flag</field>
+            <note>
+                This field is set via rpc_upsert_coffee with p_is_coffee parameter.
+                Non-coffee products (is_coffee = false) should not have coffee records created.
+            </note>
+        </table>
+    </database-schema>
+
+    <integration-points>
+        <integration name="Classification Integration">
+            <source>Story 2.3 - classify_coffee_product()</source>
+            <target>Story 2.7 - filter_coffee_products()</target>
+            <data-flow>
+                Classification result (with is_coffee flag) → Filtering function → Filtered product list
+            </data-flow>
+        </integration>
+        
+        <integration name="Orchestrator Integration">
+            <source>Story 2.7 - filter_coffee_products()</source>
+            <target>Epic 5 - Orchestrator workflow</target>
+            <data-flow>
+                Filtered products (coffee only) → HTML fetching (Story 2.1) → LLM extraction (Epic 3)
+            </data-flow>
+            <note>
+                Filtering happens in orchestrator after classification, before HTML fetching.
+                Non-coffee products skip HTML fetching entirely.
+            </note>
+        </integration>
+        
+        <integration name="Statistics Integration">
+            <source>Story 2.7 - Filtering statistics</source>
+            <target>RPC wrapper - finish_scrape_run()</target>
+            <data-flow>
+                Filtering statistics → stats_json field → finish_scrape_run() → scrape_runs.stats_json
+            </data-flow>
+        </integration>
+    </integration-points>
+
+    <implementation-requirements>
+        <function-signature>
+            <name>filter_coffee_products</name>
+            <signature>async def filter_coffee_products(products: List[Dict], classification_results: Dict[str, Dict]) -> Dict</signature>
+            <return-type>
+                {
+                    "filtered_products": List[Dict],  # Only coffee products
+                    "statistics": {
+                        "products_discovered": int,
+                        "coffee_products": int,
+                        "non_coffee_filtered": int
+                    },
+                    "success": bool,
+                    "error": Optional[str]
+                }
+            </return-type>
+        </function-signature>
+        
+        <location>
+            <option>src/utils/product_filter.py</option>
+            <option>src/orchestrator/filtering.py</option>
+            <note>Create new utility module or add to orchestrator module</note>
+        </location>
+        
+        <error-handling>
+            <requirement>Missing classification results: Log warning, treat as non-coffee or skip</requirement>
+            <requirement>Invalid is_coffee values: Log error, default to non-coffee</requirement>
+            <requirement>Errors during filtering: Don't stop entire run, continue with next product</requirement>
+            <requirement>All errors logged with context (roaster_id, product_id, run_id)</requirement>
+        </error-handling>
+        
+        <logging-requirements>
+            <requirement>Log filtering results: {"run_id": run_id, "filtered_count": count, "coffee_count": count, "product_id": product_id, "is_coffee": is_coffee}</requirement>
+            <requirement>Use structured logging with get_logger(__name__) from src.utils.logging</requirement>
+            <requirement>Include context fields when available (roaster_id, product_id, run_id)</requirement>
+        </logging-requirements>
+    </implementation-requirements>
+
+    <testing-requirements>
+        <test-file>tests/unit/test_product_filtering.py</test-file>
+        <test-cases>
+            <test>Filtering with coffee products (should proceed)</test>
+            <test>Filtering with non-coffee products (should be filtered out)</test>
+            <test>Filtering with missing classification results (should handle gracefully)</test>
+            <test>Filtering with invalid is_coffee values (should handle gracefully)</test>
+            <test>Statistics tracking (counts are accurate)</test>
+            <test>Logging (verify structured logs)</test>
+            <test>Error handling (errors don't stop processing)</test>
+            <test>Async/await pattern</test>
+        </test-cases>
+        <testing-tools>
+            <tool>pytest</tool>
+            <tool>pytest-asyncio</tool>
+            <tool>unittest.mock or pytest-mock</tool>
+        </testing-tools>
+    </testing-requirements>
+
+    <related-documents>
+        <document type="epic-briefing" path="docs/sprint-artifacts/epic-2-architectural-briefing.md">
+            <sections>
+                - Early Classification Strategy
+                - Story Dependencies & Sequencing
+                - Error Handling Patterns
+                - Logging Patterns
+            </sections>
+        </document>
+        
+        <document type="architecture" path="docs/architecture.md">
+            <sections>
+                - Data Flow
+                - Implementation Patterns
+                - Error Handling Patterns
+                - Logging Strategy
+            </sections>
+        </document>
+        
+        <document type="prerequisite-story" path="docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md">
+            <sections>
+                - Dev Notes
+                - Implementation patterns
+                - Testing approach
+            </sections>
+        </document>
+        
+        <document type="epic-definition" path="docs/epics.md">
+            <sections>
+                - Story 2.7: Filter Non-Coffee Products
+                - Epic 2 Summary
+            </sections>
+        </document>
+    </related-documents>
+
+    <key-constraints>
+        <constraint>
+            <name>Timing Constraint</name>
+            <description>Filtering MUST happen immediately after classification (Story 2.3), BEFORE HTML fetching (Story 2.1)</description>
+            <critical>true</critical>
+        </constraint>
+        
+        <constraint>
+            <name>Cost Savings</name>
+            <description>Early filtering reduces HTML scraping costs by 30-50% by preventing expensive HTML scraping of non-coffee products</description>
+        </constraint>
+        
+        <constraint>
+            <name>Async Pattern</name>
+            <description>Function must use async/await pattern (consistent with Epic 2 async patterns)</description>
+        </constraint>
+        
+        <constraint>
+            <name>Error Handling</name>
+            <description>Errors during filtering don't stop the entire run (continue with next product)</description>
+        </constraint>
+    </key-constraints>
+
+</story-context>
+

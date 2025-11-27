@@ -1,0 +1,181 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>6.1</storyId>
+    <title>Streamlit App Structure</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-1-streamlit-app-structure.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>a properly structured Streamlit app</iWant>
+    <soThat>dashboard pages can be organized and maintained</soThat>
+    <tasks>
+      <task id="1" ac="1,4">Create main Streamlit app entry point
+        - Create `dashboard/streamlit_app.py` with main app entry point
+        - Configure Streamlit page routing using `pages/` directory structure
+        - Implement sidebar navigation with page links (UX Spec section 2.1)
+        - Set up session state management for filters and selections
+        - Add error handling wrapper (try/except blocks)
+        - Add loading state management
+        - Configure Streamlit app settings (page title, icon, layout)
+      </task>
+      <task id="2" ac="1,5">Create page structure
+        - Create `dashboard/pages/` directory
+        - Create `dashboard/pages/overview.py` with placeholder content
+        - Create `dashboard/pages/runs.py` with placeholder content
+        - Create `dashboard/pages/roasters.py` with placeholder content
+        - Create `dashboard/pages/errors.py` with placeholder content
+        - Create `dashboard/pages/warnings.py` with placeholder content
+        - Create `dashboard/pages/logs.py` with placeholder content
+        - Ensure all pages are accessible via sidebar navigation
+      </task>
+      <task id="3" ac="2">Implement design system
+        - Create `dashboard/styles/` directory
+        - Create CSS file with color palette (Primary Blue `#1E88E5`, Success Green `#43A047`, Warning Amber `#FB8C00`, Error Red `#E53935`)
+        - Implement typography styles (System font stack, H1 32px, H2 24px, Body 16px)
+        - Implement spacing system (8px base unit, card padding 24px, form field spacing 16px)
+        - Load CSS in main app via `st.markdown()` with `unsafe_allow_html=True` or Streamlit config
+      </task>
+      <task id="4" ac="2,6">Create component library structure
+        - Create `dashboard/components/` directory
+        - Create `dashboard/components/__init__.py` for package structure
+        - Create `dashboard/components/metrics.py` with placeholder/stub for MetricCard component
+        - Create `dashboard/components/tables.py` with placeholder/stub for ExpandableTableRow component
+        - Create `dashboard/components/forms.py` with placeholder/stub for EditFormModal component
+        - Create StatusBadge component (can be in separate file or existing component file)
+        - Create FilterBar component (can be in separate file or existing component file)
+        - Document component library structure and usage patterns
+      </task>
+      <task id="5" ac="3">Configure theme and responsive design
+        - Create `config/theme.py` or use CSS variables for theme configuration (UX Spec section 10.2)
+        - Implement responsive breakpoints (Mobile <768px, Tablet 768-1024px, Desktop >1024px) in CSS (UX Spec section 7.1)
+        - Add accessibility features: Keyboard navigation support, ARIA labels, focus indicators (UX Spec section 8)
+        - Test responsive design on different screen sizes
+      </task>
+      <task id="6" ac="1,4">Implement error handling and loading states
+        - Create error boundary wrapper function for pages
+        - Implement error display with retry buttons (UX Spec section 6.2)
+        - Create loading state utilities (skeleton screens, UX Spec section 6.1)
+        - Add error handling to main app entry point
+        - Test error handling with simulated errors
+      </task>
+      <task id="7" ac="4">Implement Streamlit-specific patterns
+        - Set up `st.session_state` for filters and selections
+        - Implement `@st.cache_data` decorator pattern for data caching
+        - Add query parameter support for filters (shareable URLs)
+        - Document Streamlit patterns used (UX Spec section 10.1)
+      </task>
+      <task id="8" ac="1,4,5,6,7">Test and verify app structure
+        - Test app runs with `streamlit run dashboard/streamlit_app.py`
+        - Verify all pages are accessible via sidebar navigation
+        - Test error handling with simulated errors
+        - Test loading states during data fetching
+        - Verify responsive design on different screen sizes
+        - Test accessibility features (keyboard navigation, ARIA labels)
+        - Verify Streamlit-specific patterns work correctly
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1">Given Streamlit is installed, when I create the dashboard app, then `dashboard/streamlit_app.py` contains: Main app entry point with Streamlit configuration, Page routing using Streamlit `pages/` directory structure, Pages: `overview.py`, `runs.py`, `roasters.py`, `errors.py`, `warnings.py`, `logs.py`, Sidebar navigation with page links (UX Spec section 2.1), Session state management for filters and selections, Error handling and loading states</ac>
+    <ac id="2">Given the dashboard app is created, when I implement the design system, then the following are implemented: Color palette (UX Spec section 3.1): Primary Blue `#1E88E5`, Success Green `#43A047`, Warning Amber `#FB8C00`, Error Red `#E53935`, Typography (UX Spec section 3.2): System font stack, H1 32px, H2 24px, Body 16px, Spacing system (UX Spec section 3.3): 8px base unit, card padding 24px, form field spacing 16px, Component library setup in `dashboard/components/` (UX Spec section 3.4)</ac>
+    <ac id="3">Given the dashboard app is created, when I configure theme and responsive design, then: Theme configuration: Colors defined in `config/theme.py` or CSS variables (UX Spec section 10.2), Responsive breakpoints: Mobile <768px, Tablet 768-1024px, Desktop >1024px (UX Spec section 7.1), Accessibility: Keyboard navigation, ARIA labels, focus indicators (UX Spec section 8)</ac>
+    <ac id="4">Given the dashboard app is created, when I run the app, then: App can be run with `streamlit run dashboard/streamlit_app.py`, Pages are accessible via sidebar navigation, App handles errors gracefully (error boundaries with retry buttons, UX Spec section 6.2), App shows loading states during data fetching (skeleton screens, UX Spec section 6.1), App follows Streamlit-specific patterns (UX Spec section 10.1): `st.session_state` for state, `@st.cache_data` for caching, query parameters for filters</ac>
+    <ac id="5">Given the dashboard app is created, when I create page structure, then all page files exist: `dashboard/pages/overview.py` (placeholder/stub), `dashboard/pages/runs.py` (placeholder/stub), `dashboard/pages/roasters.py` (placeholder/stub), `dashboard/pages/errors.py` (placeholder/stub), `dashboard/pages/warnings.py` (placeholder/stub), `dashboard/pages/logs.py` (placeholder/stub)</ac>
+    <ac id="6">Given the dashboard app is created, when I create component library structure, then component directories and files exist: `dashboard/components/` directory, `dashboard/components/metrics.py` (placeholder/stub for MetricCard component), `dashboard/components/tables.py` (placeholder/stub for ExpandableTableRow component), `dashboard/components/forms.py` (placeholder/stub for EditFormModal component), StatusBadge component (can be in separate file or existing component file), FilterBar component (can be in separate file or existing component file), `dashboard/components/__init__.py` for package structure</ac>
+    <ac id="7">Given the dashboard app is created, when I implement styling, then custom CSS exists: `dashboard/styles/` directory, CSS file implementing UX Spec color palette and typography, CSS loaded in main app via `st.markdown()` with `unsafe_allow_html=True` or Streamlit config</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-6.md" title="Epic 6 Technical Specification" section="Overview, Detailed Design, Component Library Design, Design System Implementation, Integration Points, Error Handling">
+        <snippet>Epic 6 builds a Streamlit-based monitoring and operations dashboard. Dashboard built with Streamlit (Python-native, rapid development). All data fetched from Supabase database. Main app entry point: `dashboard/streamlit_app.py`. Page routing: Use Streamlit's `pages/` directory for automatic routing. Component library: Reusable components (MetricCard, StatusBadge, FilterBar, ExpandableTableRow, EditFormModal). Design system: Color palette, typography, spacing system, responsive breakpoints, accessibility features.</snippet>
+      </doc>
+      <doc path="docs/ux-design-specification.md" title="UX Design Specification" section="Navigation Structure, Visual Design System, Component Specifications, Streamlit-Specific Considerations">
+        <snippet>Complete UX design specification for Streamlit dashboard. Navigation structure with sidebar navigation (section 2.1). Color palette: Primary Blue `#1E88E5`, Success Green `#43A047`, Warning Amber `#FB8C00`, Error Red `#E53935` (section 3.1). Typography: System font stack, H1 32px, H2 24px, Body 16px (section 3.2). Spacing system: 8px base unit, card padding 24px, form field spacing 16px (section 3.3). Responsive breakpoints: Mobile <768px, Tablet 768-1024px, Desktop >1024px (section 7.1). Accessibility: Keyboard navigation, ARIA labels, focus indicators (section 8). Streamlit considerations: `st.session_state` for state, `@st.cache_data` for caching, query parameters for filters (section 10.1).</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/6-1-streamlit-app-structure.md" title="Story 6.1: Streamlit App Structure" section="Story, Acceptance Criteria, Tasks, Technical Notes, Dev Notes">
+        <snippet>Story defines Streamlit app structure requirements. Main app entry point: `dashboard/streamlit_app.py`. Page routing using Streamlit `pages/` directory. Pages: overview.py, runs.py, roasters.py, errors.py, warnings.py, logs.py. Component library structure in `dashboard/components/`. Design system via CSS in `dashboard/styles/`. Error handling wrapper for graceful error display. Loading state utilities for skeleton screens. Streamlit app settings: page title, icon, layout via `st.set_page_config()`.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-1-project-setup-infrastructure.md" title="Story 1.1: Project Setup & Infrastructure" section="Project Structure, Dependencies">
+        <snippet>Dashboard directory structure already created in Story 1.1 - `dashboard/pages/` and `dashboard/components/` subdirectories exist. Streamlit already included in `requirements.txt` from Story 1.1. Logging pattern: Use structured logging with `get_logger(__name__)` from `src.utils.logging` for app-level errors.</snippet>
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="Dashboard Structure">
+        <snippet>Architecture document shows dashboard structure: `dashboard/streamlit_app.py` (main app entry point), `dashboard/pages/` (page files), `dashboard/components/` (reusable components). Integration with Supabase client and RPC functions.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="dashboard/__init__.py" kind="package" symbol="dashboard package" lines="1" reason="Dashboard package structure - confirms dashboard directory exists from Story 1.1"/>
+      <artifact path="dashboard/pages/__init__.py" kind="package" symbol="pages package" lines="1" reason="Pages package structure - confirms pages directory exists"/>
+      <artifact path="dashboard/components/__init__.py" kind="package" symbol="components package" lines="1" reason="Components package structure - confirms components directory exists"/>
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" lines="27-66" reason="Supabase client singleton - dashboard will use `get_client()` for all database queries"/>
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="upsert_coffee, upsert_variant, insert_price" lines="1" reason="RPC function wrappers - will be used in Story 6.6 for manual data correction, referenced in story dependencies"/>
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="trigger_manual_run" lines="1808" reason="Manual run trigger function - will be used in Story 6.2 for manual run triggers from dashboard, referenced in story dependencies"/>
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" lines="1-50" reason="Structured logging utility - dashboard should use `get_logger(__name__)` for app-level errors as specified in Dev Notes"/>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0" reason="Main dashboard framework - already included in requirements.txt from Story 1.1"/>
+        <package name="supabase" version=">=2.0.0" reason="Database client for all dashboard data queries - already included in requirements.txt"/>
+        <package name="python-dotenv" version=">=1.0.0" reason="Environment variable loading - used by Supabase client"/>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use Streamlit's `pages/` directory for automatic routing - files in `dashboard/pages/` automatically become pages</constraint>
+    <constraint>Use `st.session_state` for filters and selections - persists across reruns</constraint>
+    <constraint>Custom CSS in `dashboard/styles/` implementing UX Spec color palette and typography - load via `st.markdown()` with `unsafe_allow_html=True` or Streamlit config</constraint>
+    <constraint>Error handling: Try/except blocks, show error messages with retry buttons (UX Spec section 6.2) - wrap page functions in error handlers</constraint>
+    <constraint>Component library: Create reusable components in `dashboard/components/` (metrics.py, tables.py, forms.py) - components will be implemented in subsequent stories</constraint>
+    <constraint>Theme configuration: Colors defined in `config/theme.py` or CSS variables (UX Spec section 10.2) - centralized theme management</constraint>
+    <constraint>Responsive design: Mobile <768px, Tablet 768-1024px, Desktop >1024px (UX Spec section 7.1) - use CSS media queries</constraint>
+    <constraint>Accessibility: Keyboard navigation, ARIA labels, focus indicators (UX Spec section 8) - ensure all interactive elements are accessible</constraint>
+    <constraint>Streamlit patterns: `st.session_state` for state, `@st.cache_data` for caching, query parameters for filters (UX Spec section 10.1) - follow Streamlit best practices</constraint>
+    <constraint>Logging: Use structured logging from `src.utils.logging` for app-level errors - log format: Structured JSON logs with timestamp, level, module, message, context</constraint>
+    <constraint>Dashboard directory structure already exists from Story 1.1 - need to create `pages/` and `components/` subdirectories if not already present</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Returns singleton Supabase client instance. First call initializes client using SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables, subsequent calls return cached instance. Used for all database queries in dashboard.</description>
+    </interface>
+    <interface name="st.set_page_config" kind="function" signature="st.set_page_config(page_title: str, page_icon: str, layout: str)" path="streamlit library">
+      <description>Streamlit function to configure app settings: page title, icon, layout. Should be called at the start of main app file before any other Streamlit commands.</description>
+    </interface>
+    <interface name="st.session_state" kind="object" signature="st.session_state (dict-like object)" path="streamlit library">
+      <description>Streamlit session state object for storing data that persists across reruns. Use for filters, selections, and other state that should persist during user session.</description>
+    </interface>
+    <interface name="st.cache_data" kind="decorator" signature="@st.cache_data(ttl: int = None)" path="streamlit library">
+      <description>Streamlit decorator for caching data fetching functions. Recommended TTL: 300 seconds (5 minutes) for metrics, 60 seconds (1 minute) for filter options. Prevents redundant database queries.</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: str) -&gt; Logger" path="src/utils/logging.py">
+      <description>Returns structured JSON logger instance. Use for app-level errors in dashboard. Log format includes timestamp, level, module, message, and context fields (roaster_id, product_id, run_id).</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Manual testing of app structure, navigation, error handling, and responsive design. Test on different screen sizes (Mobile <768px, Tablet 768-1024px, Desktop >1024px). Use structured logging for error tracking. Test Streamlit-specific patterns: session state persistence, caching behavior, query parameter handling.</standards>
+    <locations>Manual testing - no automated test framework specified for this story. Test files would be in `tests/` directory if created, but this story focuses on structure only.</locations>
+    <ideas>
+      <test ac="1">Test app entry point: Verify `streamlit run dashboard/streamlit_app.py` starts without errors, verify page title and icon are set correctly, verify layout configuration works</test>
+      <test ac="1">Test page routing: Verify all pages (overview, runs, roasters, errors, warnings, logs) are accessible via sidebar navigation, verify Streamlit automatically detects pages in `pages/` directory</test>
+      <test ac="1,4">Test session state: Verify filters persist across reruns using `st.session_state`, verify selections are maintained when navigating between pages</test>
+      <test ac="1,4">Test error handling: Simulate database connection errors, verify error messages display with retry buttons, verify app doesn't crash on errors</test>
+      <test ac="1,4">Test loading states: Verify skeleton screens or loading indicators appear during data fetching, verify loading states are cleared after data loads</test>
+      <test ac="2">Test design system: Verify color palette is applied correctly (Primary Blue `#1E88E5`, Success Green `#43A047`, Warning Amber `#FB8C00`, Error Red `#E53935`), verify typography styles (H1 32px, H2 24px, Body 16px), verify spacing system (8px base unit, card padding 24px)</test>
+      <test ac="3">Test responsive design: Test on mobile (<768px), tablet (768-1024px), desktop (>1024px), verify breakpoints work correctly, verify layout adapts to screen size</test>
+      <test ac="3">Test accessibility: Verify keyboard navigation works (Tab order, Escape key closes modals), verify ARIA labels are present on interactive elements, verify focus indicators are visible</test>
+      <test ac="4">Test Streamlit patterns: Verify `@st.cache_data` decorator caches data correctly, verify query parameters for filters work (shareable URLs), verify session state persists across reruns</test>
+      <test ac="5">Test page structure: Verify all page files exist (overview.py, runs.py, roasters.py, errors.py, warnings.py, logs.py), verify pages are placeholders/stubs (not fully implemented yet)</test>
+      <test ac="6">Test component library structure: Verify component directories and files exist (metrics.py, tables.py, forms.py), verify `__init__.py` exists for package structure, verify components are placeholders/stubs</test>
+      <test ac="7">Test styling: Verify `dashboard/styles/` directory exists, verify CSS file implements UX Spec color palette and typography, verify CSS loads in main app via `st.markdown()` with `unsafe_allow_html=True`</test>
+    </ideas>
+  </tests>
+</story-context>
+

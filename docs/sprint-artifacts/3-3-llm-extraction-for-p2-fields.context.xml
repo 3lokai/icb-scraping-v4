@@ -1,0 +1,688 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context>
+    <metadata>
+        <story-key>3-3-llm-extraction-for-p2-fields</story-key>
+        <story-title>LLM Extraction for P2 Fields</story-title>
+        <epic>Epic 3: LLM-Based Data Extraction</epic>
+        <status>done</status>
+        <context-generated-date>2025-01-XX</context-generated-date>
+        <context-workflow>story-context</context-workflow>
+    </metadata>
+
+    <story-summary>
+        <user-story>
+            As a **data team member**,  
+            I want **the system to extract P2 fields (crop year, sensory params, brew methods, estates, altitude, harvest window) using LLM fallback extraction**,  
+            So that **optional product attributes are captured when available**.
+        </user-story>
+        <execution-order>3</execution-order>
+        <note>Story 3.3 is the third story in Epic 3, implementing fallback LLM extraction for P2 fields (crop year, sensory params, brew methods, estates, altitude, harvest window). This story follows the same pattern as Stories 3.1 and 3.2 but handles optional fields (many may be None) and includes variant-based brew method extraction.</note>
+    </story-summary>
+
+    <epic-context>
+        <epic-title>Epic 3: LLM-Based Data Extraction</epic-title>
+        <epic-status>contexted</epic-status>
+        <epic-tech-spec-path>docs/sprint-artifacts/tech-spec-epic-3.md</epic-tech-spec-path>
+        
+        <critical-architectural-patterns>
+            <pattern name="Fallback Extraction Strategy">
+                <description>
+                    Epic 3 provides fallback LLM extraction to fill gaps in structured data extraction from HTML content.
+                    Epic 2 performs primary extraction during HTML fetch using Crawl4ai's LLMExtractionStrategy.
+                    Epic 3 checks for existing extraction and only calls LLM for missing fields (cost-effective, targeted).
+                </description>
+                <workflow>
+                    HTML Fetching (Epic 2 Story 2.1) - Primary extraction via Crawl4ai
+                        ↓
+                    Check Existing Extraction (Epic 3 Story 3.3) - Query enrichments table
+                        ↓
+                    Identify Missing Fields - Only extract missing P2 fields
+                        ↓
+                    LLM Fallback Extraction (Epic 3 Story 3.3) - Direct DeepSeek API call
+                        ↓
+                    Merge Results - Preserve existing fields, add missing ones
+                        ↓
+                    Store Enrichments - Update enrichments table
+                </workflow>
+                <benefits>
+                    - Primary extraction happens during fetch (single operation, efficient)
+                    - Fallback only for missing fields (cost-effective, targeted)
+                    - Uses markdown content (token-efficient, 40-60% cost reduction)
+                    - P2 fields are optional - extract when available, None values acceptable
+                </benefits>
+            </pattern>
+            
+            <pattern name="Markdown Usage">
+                <description>
+                    Epic 3 uses markdown content (not raw HTML) from Epic 2 to reduce token costs by 40-60%.
+                    Epic 2 provides markdown from Crawl4ai during HTML fetch.
+                </description>
+                <requirements>
+                    - Use markdown content from Epic 2 (not raw HTML)
+                    - Markdown is token-efficient (40-60% cost reduction)
+                    - First 2000 chars of markdown used for extraction context
+                </requirements>
+            </pattern>
+            
+            <pattern name="Enrichment Storage">
+                <description>
+                    Store enrichments in enrichments table using direct Supabase client calls (not RPC functions, by design).
+                    Internal operations called from Python code.
+                </description>
+                <requirements>
+                    - Use direct Supabase client calls (not RPC functions)
+                    - Store enrichments with artifact_id linking to scrape_artifacts.id
+                    - Set applied = False initially (applied in Epic 4)
+                    - Support gap-filling: Update existing enrichment or store additional enrichment for missing fields
+                </requirements>
+            </pattern>
+            
+            <pattern name="Cache Strategy">
+                <description>
+                    LLM response caching in llm_cache table with 30-day TTL reduces API costs.
+                    Cache key uses markdown content for token efficiency.
+                </description>
+                <cache-key-strategy>
+                    md5(f"{markdown[:2000]}{product_name}{product_description[:500]}".encode()).hexdigest()
+                </cache-key-strategy>
+                <ttl>30 days</ttl>
+            </pattern>
+            
+            <pattern name="Variant-Based Brew Method Extraction">
+                <description>
+                    P2 fields include brew_methods - extract from variant data first (structured, more reliable), then supplement with LLM extraction.
+                    Shopify variants have option2 field with brew methods (e.g., "Espresso", "Mokapot", "Aeropress").
+                    WooCommerce variants have brew methods in variant attributes/options.
+                </description>
+                <requirements>
+                    - Extract brew methods from variant data first (if variants parameter provided)
+                    - Normalize brew method names (e.g., "pourover" → "pour-over", "AeroPress" → "aeropress")
+                    - Filter out non-brew-method values (e.g., "Whole Beans", weight values)
+                    - Merge variant-extracted and LLM-extracted brew methods (deduplicate)
+                    - Handle None/empty variants gracefully (return empty list)
+                </requirements>
+            </pattern>
+            
+            <pattern name="Optional Fields Handling">
+                <description>
+                    P2 fields are optional - many may be None, which is acceptable and expected.
+                    Lower priority than P0/P1 - can be deferred if cost concerns or time constraints.
+                </description>
+                <requirements>
+                    - All P2 fields are optional (None values acceptable)
+                    - No accuracy target (extract when available)
+                    - Lower priority - can skip if cost concerns
+                    - Log when fields are None (expected behavior)
+                </requirements>
+            </pattern>
+        </critical-architectural-patterns>
+        
+        <story-execution-order>
+            <order>
+                <step number="1">Story 3.1 (P0 Fields Fallback) - MUST BE FIRST</step>
+                <step number="2">Story 3.2 (P1 Fields Fallback)</step>
+                <step number="3">Story 3.3 (P2 Fields Fallback) - CURRENT STORY</step>
+                <step number="4">Story 3.4 (Apply Enrichments)</step>
+            </order>
+            <note>Story 3.3 implements fallback extraction for P2 fields (crop year, sensory params, brew methods, estates, altitude, harvest window) - optional fields that are extracted when available. Many fields may be None, which is acceptable.</note>
+        </story-execution-order>
+    </epic-context>
+
+    <prerequisite-story>
+        <story-key>3-2-llm-extraction-for-p1-fields</story-key>
+        <story-title>LLM Extraction for P1 Fields</story-title>
+        <status>done</status>
+        <story-path>docs/sprint-artifacts/3-2-llm-extraction-for-p1-fields.md</story-path>
+        
+        <key-implementation>
+            <function-name>extract_p1_fields_fallback</function-name>
+            <module-path>src/extractors/llm_extractor.py</module-path>
+            <signature>async def extract_p1_fields_fallback(markdown: str, product_name: str, product_description: str, artifact_id: str, existing_extraction: Optional[Dict] = None, roaster_id: Optional[str] = None, run_id: Optional[str] = None) -> Dict</signature>
+            
+            <return-structure>
+                {
+                    "flavor_notes": Optional[List[str]],
+                    "regions": Optional[List[str]],
+                    "tags": Optional[List[str]],
+                    "roast_style": Optional[str],
+                    "confidence": float,
+                    "raw_response": str,
+                    "success": bool,
+                    "error": Optional[str]
+                }
+            </return-structure>
+            
+            <key-patterns>
+                <pattern>Fallback Extraction Pattern: Checks existing extraction first, identifies missing fields, only extracts missing fields via direct LLM call</pattern>
+                <pattern>Cache Manager Pattern: _check_cache_p1() and _store_cache_p1() methods for cache management</pattern>
+                <pattern>Enrichment Storage: _store_enrichment() method stores enrichments using direct Supabase client - REUSE this method</pattern>
+                <pattern>Error Dictionary Pattern: Returns error dictionaries instead of raising exceptions</pattern>
+                <pattern>Structured Logging: Module-level logger pattern using get_logger(__name__)</pattern>
+                <pattern>Gap-Filling Logic: Merges fallback extraction with existing extraction (preserves existing, adds missing)</pattern>
+                <pattern>Markdown Usage: Uses markdown content (not raw HTML) from Epic 2</pattern>
+            </key-patterns>
+            
+            <note>
+                Story 3.3 should follow the same pattern as Stories 3.1 and 3.2 but adapt for P2 fields:
+                - P2 fields are optional (many may be None) - handle None values gracefully
+                - Brew methods: Extract from variant data first (structured, more reliable), then supplement with LLM extraction
+                - No enum validation required (P2 fields are free-form)
+                - Lower priority - can be deferred if cost concerns
+            </note>
+        </key-implementation>
+    </prerequisite-story>
+
+    <architecture-patterns>
+        <pattern name="Gap-Filling Logic">
+            <description>
+                Identify missing fields from existing extraction, only extract missing fields via direct LLM call.
+                Merge fallback with existing extraction (preserve existing fields, add missing ones).
+            </description>
+            <workflow>
+                1. Check existing extraction from Epic 2 in enrichments table
+                2. Parse llm_result JSON to get existing fields
+                3. Identify missing fields: ["crop_year", "harvest_window", "sensory_params", "brew_methods", "estates", "altitude"] where value is None or empty list/dict
+                4. If all fields present: Return existing extraction, skip LLM call
+                5. If some fields missing: Extract only missing fields via direct LLM call
+                6. Merge fallback extraction with existing extraction
+            </workflow>
+        </pattern>
+        
+        <pattern name="Variant-Based Brew Method Extraction">
+            <description>
+                Extract brew methods from variant data first (structured, more reliable), then supplement with LLM extraction from descriptions.
+                Merge variant-extracted and LLM-extracted brew methods (deduplicate).
+            </description>
+            <workflow>
+                1. If variants parameter provided: Extract brew methods from variants using _extract_brew_methods_from_variants()
+                   - Shopify: Extract from option2 field (e.g., "Espresso", "Mokapot", "Aeropress")
+                   - WooCommerce: Extract from variant attributes/options
+                2. Normalize brew method names (e.g., "pourover" → "pour-over", "AeroPress" → "aeropress")
+                3. Filter out non-brew-method values (e.g., "Whole Beans", weight values)
+                4. If existing extraction found: Only use LLM to extract additional brew methods not in variants
+                5. Merge variant-extracted and LLM-extracted brew methods (deduplicate)
+            </workflow>
+        </pattern>
+        
+        <pattern name="Optional Fields Handling">
+            <description>
+                P2 fields are optional - many may be None, which is acceptable and expected.
+                No accuracy target - extract when available.
+            </description>
+            <requirements>
+                - Handle None values gracefully (all fields are optional)
+                - Log when fields are None (expected behavior)
+                - No accuracy target (extract when available)
+                - Lower priority - can skip if cost concerns
+            </requirements>
+        </pattern>
+        
+        <pattern name="Free-Form Text Validation">
+            <description>
+                P2 fields are free-form text (no enum validation) - validate data types only.
+                No enum validation required, just ensure correct data types.
+            </description>
+            <requirements>
+                - Validate crop_year: Integer or None
+                - Validate harvest_window: String or None
+                - Validate sensory_params: Dict with keys acidity, body, flavor (each 0.0-1.0 float) or None
+                - Validate brew_methods: List of strings or None
+                - Validate estates: List of strings or None
+                - Validate altitude: Integer (meters) or None
+                - Log warnings for invalid data types (doesn't fail extraction)
+            </requirements>
+        </pattern>
+        
+        <pattern name="Error Handling Strategy">
+            <description>
+                Handle errors gracefully (log error, return error dictionary) - don't stop entire run on extraction errors.
+                Retry logic with exponential backoff (1s, 2s, 4s) for API failures.
+                P2 extraction failures are non-critical (optional fields).
+            </description>
+            <error-dictionary-structure>
+                {
+                    "success": False,
+                    "error": error_message,
+                    "crop_year": None,
+                    "harvest_window": None,
+                    "sensory_params": None,
+                    "brew_methods": None,
+                    "estates": None,
+                    "altitude": None
+                }
+            </error-dictionary-structure>
+        </pattern>
+    </architecture-patterns>
+
+    <code-references>
+        <reference name="LLM Extractor Module - P0/P1 Implementation">
+            <file>src/extractors/llm_extractor.py</file>
+            <function>extract_p0_fields_fallback, extract_p1_fields_fallback</function>
+            <lines>1416-2200</lines>
+            <usage>
+                Reference for async/await pattern, error dictionary pattern, structured logging pattern, gap-filling logic.
+                Story 3.3 should follow same pattern but adapt for P2 fields (optional fields, variant extraction for brew methods).
+            </usage>
+        </reference>
+        
+        <reference name="Check Existing Extraction">
+            <file>src/extractors/llm_extractor.py</file>
+            <function>check_existing_extraction</function>
+            <lines>1105-1150</lines>
+            <usage>
+                Use this method to check existing P2 extraction from Epic 2 in enrichments table.
+                Query: field = "p2_fields" and artifact_id = artifact_id
+            </usage>
+        </reference>
+        
+        <reference name="Store Enrichment Method">
+            <file>src/extractors/llm_extractor.py</file>
+            <function>_store_enrichment</function>
+            <lines>1353-1414</lines>
+            <usage>
+                REUSE this method for storing P2 enrichments (don't recreate).
+                Store enrichment with field = "p2_fields" and merged extraction data.
+            </usage>
+        </reference>
+        
+        <reference name="Cache Manager Methods - P0/P1">
+            <file>src/extractors/llm_extractor.py</file>
+            <function>_check_cache_p0, _store_cache_p0, _check_cache_p1, _store_cache_p1</function>
+            <lines>1200-1350</lines>
+            <usage>
+                Reference for cache manager pattern. Create similar _check_cache_p2() and _store_cache_p2() methods.
+                Same cache key strategy: md5(f"{markdown[:2000]}{product_name}{product_description[:500]}".encode()).hexdigest()
+            </usage>
+        </reference>
+        
+        <reference name="Logging Infrastructure">
+            <file>src/utils/logging.py</file>
+            <function>get_logger(__name__)</function>
+            <lines>162-197</lines>
+            <usage>
+                Use module-level logger: _logger = get_logger(__name__)
+                Supports structured JSON logging with context fields (roaster_id, product_id, run_id, artifact_id).
+            </usage>
+        </reference>
+        
+        <reference name="Supabase Client">
+            <file>src/database/supabase_client.py</file>
+            <function>get_client()</function>
+            <lines>27-50</lines>
+            <usage>
+                Import Supabase client for direct database operations (enrichments, llm_cache tables).
+                Use direct client calls (not RPC functions) for internal operations.
+            </usage>
+        </reference>
+        
+        <reference name="Product Dataclass with Variants">
+            <file>src/adapters/base.py</file>
+            <class>Product</class>
+            <usage>
+                Product dataclass includes variants field (List[Dict]) from platform adapters.
+                Variants contain brew method information (Shopify option2, WooCommerce attributes).
+                Pass variants parameter to extract_p2_fields_fallback() for brew method extraction.
+            </usage>
+        </reference>
+        
+        <reference name="Error Handler">
+            <file>src/utils/error_handler.py</file>
+            <function>handle_api_error</function>
+            <usage>
+                Reference for retry logic with exponential backoff (3 attempts, 1s, 2s, 4s).
+                Used for DeepSeek API error handling.
+            </usage>
+        </reference>
+        
+        <reference name="Product Filter">
+            <file>src/utils/product_filter.py</file>
+            <function>filter_coffee_products</function>
+            <usage>
+                Products are already filtered before Epic 3 processing (only is_coffee = true products).
+                Story 3.3 should verify is_coffee = true in input validation.
+            </usage>
+        </reference>
+    </code-references>
+
+    <database-schema>
+        <table name="enrichments">
+            <field name="artifact_id">UUID - Links to scrape_artifacts.id</field>
+            <field name="enrichment_id">UUID - Unique enrichment identifier</field>
+            <field name="field">TEXT - "p0_fields", "p1_fields", "p2_fields", or specific field name</field>
+            <field name="llm_result">JSON - Extracted data as JSON</field>
+            <field name="confidence_score">NUMERIC - 0.0-1.0, average of field confidences</field>
+            <field name="applied">BOOLEAN - False initially, applied in Epic 4</field>
+            <field name="created_at">TIMESTAMP - Creation timestamp</field>
+            <note>
+                Store enrichments using direct Supabase client calls (not RPC functions, by design).
+                Query enrichments table for existing extraction: field = "p2_fields" and artifact_id = artifact_id.
+                Support gap-filling: Update existing enrichment or store additional enrichment for missing fields.
+            </note>
+        </table>
+        
+        <table name="llm_cache">
+            <field name="key">TEXT - MD5 hash of input content (primary key)</field>
+            <field name="value">JSON - Cached LLM response</field>
+            <field name="expires_at">TIMESTAMP - 30-day TTL</field>
+            <field name="created_at">TIMESTAMP - Creation timestamp</field>
+            <note>
+                Cache key: md5(f"{markdown[:2000]}{product_name}{product_description[:500]}".encode()).hexdigest()
+                Check cache before API call: key = cache_key and expires_at > now()
+                Store cache after API call with 30-day TTL.
+            </note>
+        </table>
+        
+        <table name="scrape_artifacts">
+            <field name="id">UUID - Artifact ID (links to enrichments.artifact_id)</field>
+            <field name="scrape_run_id">UUID - References scrape_runs.id</field>
+            <field name="url">TEXT - Product URL</field>
+            <note>
+                Validate artifact_id exists in scrape_artifacts table (log warning if not found, doesn't fail).
+                Artifact links to HTML content stored in Supabase Storage (via artifact_data field).
+            </note>
+        </table>
+    </database-schema>
+
+    <integration-points>
+        <integration name="Epic 2 Primary Extraction">
+            <source>Epic 2 Story 2.1 - Crawl4ai LLMExtractionStrategy</source>
+            <target>Epic 3 Story 3.3 - extract_p2_fields_fallback()</target>
+            <data-flow>
+                Primary extraction (Epic 2) → enrichments table → Check existing extraction → Identify missing fields → Fallback extraction (Epic 3) → Merge results → Update enrichments table
+            </data-flow>
+            <note>
+                Epic 2 performs primary extraction during HTML fetch using Crawl4ai's LLMExtractionStrategy.
+                Epic 3 checks existing extraction and only extracts missing fields via direct LLM call.
+            </note>
+        </integration>
+        
+        <integration name="Markdown Content">
+            <source>Epic 2 Story 2.1 - Crawl4ai markdown generation</source>
+            <target>Epic 3 Story 3.3 - extract_p2_fields_fallback()</target>
+            <data-flow>
+                HTML fetch (Epic 2) → Markdown generation → Markdown content → Epic 3 extraction (token-efficient, 40-60% cost reduction)
+            </data-flow>
+            <note>
+                Use markdown content (not raw HTML) from Epic 2 to reduce token costs by 40-60%.
+                First 2000 chars of markdown used for extraction context.
+            </note>
+        </integration>
+        
+        <integration name="Variant Data from Platform Adapters">
+            <source>Epic 1 - Platform adapters (Shopify, WooCommerce)</source>
+            <target>Epic 3 Story 3.3 - extract_p2_fields_fallback() variants parameter</target>
+            <data-flow>
+                Product discovery (Epic 1) → Variant data → Extract brew methods from variants → Merge with LLM-extracted brew methods
+            </data-flow>
+            <note>
+                Variants contain brew method information (Shopify option2, WooCommerce attributes).
+                Extract brew methods from variant data first (structured, more reliable), then supplement with LLM extraction.
+            </note>
+        </integration>
+        
+        <integration name="Enrichment Application">
+            <source>Epic 3 Story 3.3 - Enrichment storage</source>
+            <target>Epic 4 - Enrichment application</target>
+            <data-flow>
+                Enrichments stored with applied = False → Epic 4 reads enrichments → Applies to coffee records via RPC functions → Updates applied = True
+            </data-flow>
+            <note>
+                Enrichments stored with applied = False initially.
+                Epic 4 will apply enrichments to coffee records via RPC functions.
+            </note>
+        </integration>
+    </integration-points>
+
+    <implementation-requirements>
+        <function-signature>
+            <name>extract_p2_fields_fallback</name>
+            <signature>async def extract_p2_fields_fallback(markdown: str, product_name: str, product_description: str, artifact_id: str, existing_extraction: Optional[Dict] = None, variants: Optional[List[Dict]] = None, roaster_id: Optional[str] = None, run_id: Optional[str] = None) -> Dict</signature>
+            <return-type>
+                {
+                    "crop_year": Optional[int],  # Integer or None
+                    "harvest_window": Optional[str],  # String or None
+                    "sensory_params": Optional[Dict],  # Dict with keys acidity, body, flavor (each 0.0-1.0 float) or None
+                    "brew_methods": Optional[List[str]],  # List of strings or None
+                    "estates": Optional[List[str]],  # List of strings or None
+                    "altitude": Optional[int],  # Integer (meters) or None
+                    "confidence": float,  # 0.0-1.0, average of field confidences
+                    "raw_response": str,  # Raw LLM response
+                    "success": bool,
+                    "error": Optional[str]
+                }
+            </return-type>
+        </function-signature>
+        
+        <location>
+            <file>src/extractors/llm_extractor.py</file>
+            <note>Extend existing llm_extractor.py module with P2 field fallback extraction methods (follow same pattern as P0/P1 extraction)</note>
+        </location>
+        
+        <helper-methods>
+            <method name="check_existing_extraction">
+                <signature>def check_existing_extraction(artifact_id: str, field_type: str) -> Optional[Dict]</signature>
+                <description>Query enrichments table for existing P2 extraction from Epic 2 (REUSE from Story 3.1)</description>
+            </method>
+            
+            <method name="_check_cache_p2">
+                <signature>async def _check_cache_p2(cache_key: str) -> Optional[Dict]</signature>
+                <description>Check llm_cache table for cached LLM response (similar to _check_cache_p0/_check_cache_p1)</description>
+            </method>
+            
+            <method name="_store_cache_p2">
+                <signature>async def _store_cache_p2(cache_key: str, llm_response: Dict, ttl_days: int = 30) -> None</signature>
+                <description>Store LLM response in llm_cache table with 30-day TTL (similar to _store_cache_p0/_store_cache_p1)</description>
+            </method>
+            
+            <method name="_extract_brew_methods_from_variants">
+                <signature>def _extract_brew_methods_from_variants(variants: List[Dict], platform: str) -> List[str]</signature>
+                <description>Extract brew methods from variant data (Shopify option2, WooCommerce attributes), normalize names, filter non-brew-method values, return list of normalized brew method strings</description>
+            </method>
+            
+            <method name="_validate_p2_fields">
+                <signature>def _validate_p2_fields(extracted_data: Dict) -> Dict</signature>
+                <description>Validate P2 fields (crop_year, harvest_window, sensory_params, brew_methods, estates, altitude) - validate data types only (no enum validation), handle None values gracefully</description>
+            </method>
+            
+            <method name="_store_enrichment">
+                <signature>async def _store_enrichment(artifact_id: str, field: str, llm_result: Dict, confidence_score: float) -> str</signature>
+                <description>Store enrichment in enrichments table using direct Supabase client call (REUSE from Story 3.1)</description>
+            </method>
+        </helper-methods>
+        
+        <input-validation>
+            <requirement>Function only processes products where is_coffee = true (filtered in Epic 2) - log warning if false</requirement>
+            <requirement>Validate artifact_id exists in scrape_artifacts table (log warning if not found, doesn't fail)</requirement>
+            <requirement>Validate markdown content is available (from Epic 2, log warning if missing)</requirement>
+            <requirement>Validate product_name and product_description are strings (handle None gracefully)</requirement>
+            <requirement>Validate variants parameter is optional List[Dict] (handle None/empty gracefully)</requirement>
+        </input-validation>
+        
+        <error-handling>
+            <requirement>Retries up to 3 times with exponential backoff (1s, 2s, 4s) for API failures</requirement>
+            <requirement>Logs errors with context: {"artifact_id": artifact_id, "product_name": product_name, "error": error_message, "attempt": attempt_number}</requirement>
+            <requirement>Returns error dictionary (doesn't raise exceptions): {"success": False, "error": error_message, "crop_year": None, "harvest_window": None, "sensory_params": None, "brew_methods": None, "estates": None, "altitude": None}</requirement>
+            <requirement>Handles cache failures gracefully (fallback to API call)</requirement>
+            <requirement>Handles database errors gracefully (logs error, returns error dictionary)</requirement>
+            <requirement>P2 extraction failures are non-critical (optional fields) - don't stop entire run</requirement>
+        </error-handling>
+        
+        <logging-requirements>
+            <requirement>Log extraction results: {"artifact_id": artifact_id, "product_name": product_name, "crop_year": crop_year, "harvest_window": harvest_window, "sensory_params": sensory_params, "brew_methods": brew_methods, "estates": estates, "altitude": altitude, "confidence": confidence, "source": "fallback" or "existing"}</requirement>
+            <requirement>Use structured logging with get_logger(__name__) from src.utils.logging</requirement>
+            <requirement>Include context fields when available (roaster_id, run_id)</requirement>
+            <requirement>Log cache hit/miss information</requirement>
+            <requirement>Log when fields are None (expected for optional P2 fields)</requirement>
+            <requirement>Log low confidence extractions (<0.7) as warnings for manual review</requirement>
+        </logging-requirements>
+    </implementation-requirements>
+
+    <testing-requirements>
+        <test-file>tests/unit/test_llm_extractor_p2.py</test-file>
+        <test-cases>
+            <test>Test variant-based brew method extraction (Shopify option2, WooCommerce attributes)</test>
+            <test>Test brew method normalization (pourover → pour-over, AeroPress → aeropress, etc.)</test>
+            <test>Test merging variant-extracted and LLM-extracted brew methods (deduplication)</test>
+            <test>Test existing extraction check (all fields present, skip LLM call)</test>
+            <test>Test gap-filling extraction (some fields missing, extract only missing)</test>
+            <test>Test full extraction (no existing extraction, extract all fields)</test>
+            <test>Test cache hit scenario (return cached response)</test>
+            <test>Test cache miss scenario (call API, store cache)</test>
+            <test>Test field validation (crop_year, harvest_window, sensory_params, brew_methods, estates, altitude)</test>
+            <test>Test None value handling (all fields optional, None values acceptable)</test>
+            <test>Test enrichment storage (new enrichment, update existing)</test>
+            <test>Test error handling (API failures, retries, cache failures, database errors)</test>
+            <test>Test input validation (markdown missing, artifact_id invalid, None values, empty variants)</test>
+            <test>Test logging (extraction results, cache hit/miss, low confidence warnings, None field logging)</test>
+            <test>Test async/await pattern</test>
+        </test-cases>
+        <testing-tools>
+            <tool>pytest</tool>
+            <tool>pytest-asyncio</tool>
+            <tool>unittest.mock or pytest-mock</tool>
+        </testing-tools>
+        <test-coverage-target>80%+ code coverage for llm_extractor.py P2 extraction methods</test-coverage-target>
+    </testing-requirements>
+
+    <related-documents>
+        <document type="tech-spec" path="docs/sprint-artifacts/tech-spec-epic-3.md">
+            <sections>
+                - Overview (Fallback Extraction Strategy)
+                - P2 Field Extraction Flow (Fallback Pattern)
+                - Enrichments Table Schema
+                - LLM Cache Table Schema
+                - DeepSeek LLM API Integration
+                - Direct Supabase Client Usage
+                - Optional Fields Handling
+            </sections>
+        </document>
+        
+        <document type="architecture" path="docs/architecture.md">
+            <sections>
+                - LLM Integration
+                - Data Flow
+                - Implementation Patterns
+                - Error Handling Patterns
+                - Logging Strategy
+            </sections>
+        </document>
+        
+        <document type="prerequisite-story" path="docs/sprint-artifacts/3-2-llm-extraction-for-p1-fields.md">
+            <sections>
+                - Dev Notes (Learnings from Previous Story)
+                - Implementation patterns
+                - Testing approach
+            </sections>
+        </document>
+        
+        <document type="story-definition" path="docs/sprint-artifacts/3-3-llm-extraction-for-p2-fields.md">
+            <sections>
+                - Story definition and acceptance criteria
+                - Real-world examples from sample data
+                - Variant-based brew method extraction patterns
+                - Sensory parameters extraction examples
+                - Altitude and estate extraction examples
+            </sections>
+        </document>
+        
+        <document type="database-schema" path="docs/db/tables.md">
+            <sections>
+                - enrichments table
+                - llm_cache table
+                - scrape_artifacts table
+            </sections>
+        </document>
+        
+        <document type="epic-definition" path="docs/epics.md">
+            <sections>
+                - Story 3.3: LLM Extraction for P2 Fields
+                - Epic 3 Summary
+            </sections>
+        </document>
+    </related-documents>
+
+    <dependencies>
+        <python>
+            <package name="supabase">>=2.0.0</package>
+            <package name="httpx">>=0.25.0</package>
+            <package name="pydantic">>=2.10.0</package>
+            <package name="asyncio">Built-in (Python 3.11+)</package>
+        </python>
+        <external-services>
+            <service name="DeepSeek API">
+                <endpoint>https://api.deepseek.com/v1/chat/completions</endpoint>
+                <model>deepseek-chat</model>
+                <authentication>DEEPSEEK_API_KEY environment variable</authentication>
+                <cost-target><$0.01 per product (with caching, markdown usage) - lower priority, can skip if cost concerns</cost-target>
+            </service>
+            <service name="Supabase (PostgreSQL)">
+                <tables>enrichments, llm_cache, scrape_artifacts</tables>
+                <connection>Via existing Supabase client singleton</connection>
+                <access>Direct client calls (not RPC functions, by design)</access>
+            </service>
+        </external-services>
+    </dependencies>
+
+    <key-constraints>
+        <constraint>
+            <name>Fallback Extraction Only</name>
+            <description>Epic 3 only extracts missing fields - checks existing extraction from Epic 2 first, only calls LLM for gaps</description>
+            <critical>true</critical>
+        </constraint>
+        
+        <constraint>
+            <name>Markdown Usage</name>
+            <description>Must use markdown content (not raw HTML) from Epic 2 to reduce token costs by 40-60%</description>
+            <critical>true</critical>
+        </constraint>
+        
+        <constraint>
+            <name>Cost Target</name>
+            <description>Cost per product must be <$0.01 (with caching, markdown usage) - lower priority, can skip if cost concerns</description>
+        </constraint>
+        
+        <constraint>
+            <name>Optional Fields</name>
+            <description>P2 fields are optional - many may be None, which is acceptable and expected. No accuracy target - extract when available.</description>
+            <critical>true</critical>
+        </constraint>
+        
+        <constraint>
+            <name>Variant-Based Brew Method Extraction</name>
+            <description>Must extract brew methods from variant data first (structured, more reliable), then supplement with LLM extraction. Merge variant-extracted and LLM-extracted brew methods (deduplicate).</description>
+            <critical>true</critical>
+        </constraint>
+        
+        <constraint>
+            <name>Free-Form Text</name>
+            <description>P2 fields are free-form text (no enum validation) - validate data types only</description>
+        </constraint>
+        
+        <constraint>
+            <name>Direct Supabase Client</name>
+            <description>Must use direct Supabase client calls (not RPC functions) for enrichments and llm_cache tables - by design for internal operations</description>
+        </constraint>
+        
+        <constraint>
+            <name>Async Pattern</name>
+            <description>Function must use async/await pattern (consistent with Epic 2 async patterns)</description>
+        </constraint>
+        
+        <constraint>
+            <name>Error Handling</name>
+            <description>Errors during extraction don't stop the entire run (return error dictionary, continue with next product). P2 extraction failures are non-critical (optional fields).</description>
+        </constraint>
+        
+        <constraint>
+            <name>Coffee Filtering</name>
+            <description>Function only processes products where is_coffee = true (filtered in Epic 2 Story 2.7) - verify in input validation</description>
+        </constraint>
+        
+        <constraint>
+            <name>Lower Priority</name>
+            <description>P2 extraction is lower priority than P0/P1 - can be deferred if cost concerns or time constraints</description>
+        </constraint>
+    </key-constraints>
+
+</story-context>
+

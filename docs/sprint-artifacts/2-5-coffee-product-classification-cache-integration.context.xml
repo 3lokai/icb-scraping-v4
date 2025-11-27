@@ -1,0 +1,115 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>2.5</storyId>
+    <title>Coffee Product Classification - Cache Integration</title>
+    <status>done</status>
+    <generatedAt>2025-01-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-5-coffee-product-classification-cache-integration.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>LLM classification results to be cached</iWant>
+    <soThat>duplicate API calls are avoided and costs are reduced</soThat>
+    <tasks>
+      <task id="1">Update LLM extractor module with cache integration (AC: #1, #2, #3)</task>
+      <task id="2">Implement cache key generation (AC: #5)</task>
+      <task id="3">Implement cache lookup (AC: #1, #2)</task>
+      <task id="4">Implement cache storage (AC: #3, #6)</task>
+      <task id="5">Integrate cache into classification flow (AC: #1, #2, #3, #4)</task>
+      <task id="6">Implement error handling for cache operations (AC: #4)</task>
+      <task id="7">Implement structured logging for cache operations (AC: #8)</task>
+      <task id="8">Update test suite with cache tests (AC: #1, #2, #3, #4, #5, #6, #7, #8)</task>
+      <task id="9">Verify integration with existing code (AC: #1, #4)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1">Given LLM classification is implemented (Story 2.3), when I classify a product, then classification process checks llm_cache table before API call, creates cache key (MD5 hash of product_name + product_description[:500]), queries cache, returns cached result if hit, calls API and stores result if miss, uses Supabase client, cache lookup is fast (&lt;100ms), cache storage doesn't block classification (async)</ac>
+    <ac id="2">Given cache lookup succeeds, when I find a cached result, then returns cached classification result immediately (no API call), cached result format matches API response, cache entry is valid (not expired), cache hit is logged, performance: cache lookup completes in &lt;100ms</ac>
+    <ac id="3">Given cache lookup misses, when I call LLM API, then API call proceeds normally, after successful API response stores result in cache with cache_key, llm_result (JSON), expires_at (NOW() + 30 days), created_at, cache storage is async, cache miss is logged</ac>
+    <ac id="4">Given cache errors occur, when I classify a product, then cache errors are handled gracefully (if cache fails, still call API), cache lookup errors don't block classification, cache storage errors don't block classification, errors are logged, classification always succeeds (cache is optimization, not requirement)</ac>
+    <ac id="5">Given cache key generation, when I create cache key, then cache key is consistent (same input = same key), uses hashlib.md5() to create hash, cache key uses API data only (name + description), description is truncated to first 500 characters, key generation is deterministic (no randomness)</ac>
+    <ac id="6">Given cache TTL requirements, when I store cache entry, then cache TTL is 30 days (configurable), expires_at is calculated correctly, expired cache entries are not returned, expired entries are cleaned up by separate cleanup script (not this story)</ac>
+    <ac id="7">Given performance requirements, when I use cache, then cache lookup is fast (&lt;100ms), cache storage doesn't block classification (async), cache reduces API calls significantly (&gt;50% cache hit rate expected), cache key generation is fast (&lt;10ms)</ac>
+    <ac id="8">Given logging requirements, when I use cache, then logs cache hits, logs cache misses, logs cache errors, uses structured logging with get_logger(__name__) from src.utils.logging, includes context fields when available (roaster_id, product_id, run_id)</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="User Story 2.3" snippet="LLM-based classification requirements for coffee vs non-coffee products. Classification happens using API data (name + description) before HTML fetching to reduce costs." />
+      <doc path="docs/architecture.md" title="Architecture Document" section="DeepSeek LLM Integration" snippet="LLM-based extraction with caching. Check llm_cache table before API call. Cache key for classification: MD5 hash of API data only (name + description[:500]). 30-day TTL." />
+      <doc path="docs/architecture.md" title="Architecture Document" section="Caching" snippet="LLM Cache: Cache key MD5 hash of API data (name + description) for classification. Storage: llm_cache table. TTL: 30 days. Check cache before API call. Classification cache uses API data only (no HTML needed)." />
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2 Architectural Briefing" section="Early Classification Strategy" snippet="Classification happens BEFORE HTML fetching using API data only (name + description). This reduces HTML scraping costs by 30-50% by preventing expensive HTML scraping of non-coffee products." />
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2 Architectural Briefing" section="Story 2.5" snippet="Coffee Product Classification - Cache Integration. Prerequisites: Story 2.3. Adds LLM cache to reduce classification costs. Execution Order: #6 (can be done in parallel with 2.4)." />
+      <doc path="docs/db/migrations/ENRICHMENTS_LLM_CACHE_ALIGNMENT.md" title="LLM Cache Alignment" section="llm_cache Table" snippet="Table exists with columns: id, key, value, created_at, updated_at, expires_at. Used by Epic 2 Story 2.5 for classification caching. Direct Supabase client calls (not RPC). Cache key: MD5 hash of product_name + product_description[:500]." />
+      <doc path="docs/db/tables.md" title="Database Tables" section="llm_cache" snippet="Table storing LLM response cache for performance optimization. Columns: id (UUID), key (string), value (string), created_at, updated_at, expires_at." />
+      <doc path="docs/epics.md" title="Epics Document" section="Story 2.5" snippet="Coffee Product Classification - Cache Integration. Caches LLM classification results to reduce API costs. Cache key: MD5 hash of product_name + product_description[:500] (API data only). TTL: 30 days." />
+      <doc path="docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md" title="Story 2.3" section="Dev Agent Record" snippet="Created classify_coffee_product() async function in src/extractors/llm_extractor.py. Uses async/await pattern. Returns error dictionaries instead of raising exceptions. Uses structured logging. Response format: {is_coffee: bool, confidence: float, reason: str}." />
+    </docs>
+    <code>
+      <artifact path="src/extractors/llm_extractor.py" kind="service" symbol="classify_coffee_product" lines="280-408" reason="Main classification function that needs cache integration. Currently uses deterministic classification first, then LLM API. Cache should be checked before LLM API call, result stored after successful API call." />
+      <artifact path="src/extractors/llm_extractor.py" kind="service" symbol="_deterministic_classify" lines="197-277" reason="Deterministic classification function that runs before LLM. Cache should be checked after deterministic classification fails, before LLM API call." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" lines="27-78" reason="Supabase client singleton. Import as get_supabase_client from src.database.supabase_client. Use to query/insert llm_cache table." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" lines="162-197" reason="Structured logging utility. Use get_logger(__name__) for module-level logger. Supports context fields (roaster_id, product_id, run_id) via extra parameter." />
+      <artifact path="tests/unit/test_llm_extractor.py" kind="test" symbol="TestClassifyCoffeeProductSuccess" lines="182+" reason="Existing test suite for classify_coffee_product(). Add cache tests here: cache key generation, cache lookup (hit/miss), cache storage, cache error handling, cache integration tests." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" />
+        <package name="httpx" version=">=0.25.0" />
+        <package name="pytest" version=">=7.0.0" />
+        <package name="pytest-asyncio" version=">=0.21.0" />
+        <package name="pytest-mock" version=">=3.10.0" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use direct Supabase client calls (not RPC functions) for llm_cache table access: supabase.table("llm_cache").select("*").eq("key", cache_key).gt("expires_at", "now()").execute()</constraint>
+    <constraint>Cache key format: MD5 hash of product_name + product_description[:500] (API data only, not HTML content). Use hashlib.md5() to create hash: md5(f"{name}{description[:500]}".encode()).hexdigest()</constraint>
+    <constraint>Cache TTL: 30 days (configurable). Calculate expires_at: datetime.now() + timedelta(days=30)</constraint>
+    <constraint>Cache operations must be async to match existing async/await pattern in classify_coffee_product() function</constraint>
+    <constraint>Cache errors must be handled gracefully (if cache fails, still call API). Cache is optimization, not requirement. Don't raise exceptions from cache operations (return None or log error)</constraint>
+    <constraint>Cache lookup must be fast (&lt;100ms). Cache storage must not block classification (async)</constraint>
+    <constraint>Cache result format must match API response: {"is_coffee": bool, "confidence": float, "reason": str}. Store as JSON string in llm_cache.value column</constraint>
+    <constraint>Use structured logging with get_logger(__name__) from src.utils.logging. Include context fields when available (roaster_id, product_id, run_id)</constraint>
+    <constraint>Follow existing error handling pattern: return error dictionaries instead of raising exceptions. Cache operations should follow same pattern</constraint>
+    <constraint>Cache key uses API data only (name + description), not HTML content. This cache is ONLY for classification (coffee vs non-coffee). P0/P1/P2 field extraction (Epic 3) uses separate cache with different key format</constraint>
+    <constraint>Description truncation: Use description[:500] to match Story 2.3 LLM prompt which uses description[:500] (consistency requirement)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="Supabase Client" kind="database client" signature="get_client() -> Client" path="src/database/supabase_client.py" />
+    <interface name="LLM Cache Query" kind="database query" signature="supabase.table('llm_cache').select('*').eq('key', cache_key).gt('expires_at', 'now()').execute()" path="src/extractors/llm_extractor.py" />
+    <interface name="LLM Cache Insert" kind="database insert" signature="supabase.table('llm_cache').insert({'key': cache_key, 'value': json.dumps(result), 'expires_at': expires_at.isoformat()}).execute()" path="src/extractors/llm_extractor.py" />
+    <interface name="classify_coffee_product" kind="function signature" signature="async def classify_coffee_product(product_name: str, product_description: str, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> Dict" path="src/extractors/llm_extractor.py" />
+    <interface name="get_logger" kind="function signature" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> logging.Logger" path="src/utils/logging.py" />
+  </interfaces>
+
+  <tests>
+    <standards>Test framework: pytest with pytest-asyncio for async tests. Test location: tests/unit/test_llm_extractor.py (add to existing test file). Use unittest.mock or pytest-mock to mock Supabase client for cache operations. Test coverage: All acceptance criteria must have corresponding tests. Test naming: Descriptive test names following pytest conventions (test_cache_key_generation, test_cache_lookup_hit, etc.).</standards>
+    <locations>tests/unit/test_llm_extractor.py</locations>
+    <ideas>
+      <test ac="1">Test cache lookup before API call: Mock Supabase client to return cached result, verify API is not called, verify cached result is returned</test>
+      <test ac="1">Test cache miss triggers API call: Mock Supabase client to return empty result, verify API is called, verify result is stored in cache</test>
+      <test ac="2">Test cache hit returns cached result: Mock cache lookup to return valid cache entry, verify result format matches API response, verify no API call</test>
+      <test ac="2">Test expired cache entry is not returned: Mock cache lookup to return expired entry, verify None is returned, verify API is called</test>
+      <test ac="3">Test cache storage after API call: Mock successful API call, verify result is stored in cache with correct cache_key, value (JSON), expires_at (30 days from now)</test>
+      <test ac="4">Test cache lookup error doesn't block API call: Mock cache lookup to raise exception, verify API is still called, verify classification succeeds</test>
+      <test ac="4">Test cache storage error doesn't block classification: Mock cache storage to raise exception, verify classification result is still returned, verify error is logged</test>
+      <test ac="5">Test cache key generation consistency: Same input produces same key, different input produces different key, description truncated to 500 chars</test>
+      <test ac="5">Test cache key uses API data only: Verify cache key doesn't include HTML content, only name + description[:500]</test>
+      <test ac="6">Test cache TTL: Verify expires_at is calculated as NOW() + 30 days, expired entries are filtered by expires_at > NOW()</test>
+      <test ac="7">Test cache lookup performance: Measure cache lookup time, verify it's &lt;100ms</test>
+      <test ac="7">Test cache key generation performance: Measure cache key generation time, verify it's &lt;10ms</test>
+      <test ac="8">Test cache hit logging: Verify cache hit is logged with product_name, cache_hit=true, cache_key at INFO level</test>
+      <test ac="8">Test cache miss logging: Verify cache miss is logged with product_name, cache_hit=false, cache_key at INFO level</test>
+      <test ac="8">Test cache error logging: Verify cache errors are logged with error message, cache_key, fallback action at WARNING level</test>
+      <test ac="8">Test logging includes context fields: Verify roaster_id, product_id, run_id are included in log entries when available</test>
+    </ideas>
+  </tests>
+</story-context>
+

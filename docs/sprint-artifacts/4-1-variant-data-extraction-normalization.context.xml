@@ -1,0 +1,237 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>1</storyId>
+    <title>Variant Data Extraction &amp; Normalization</title>
+    <status>done</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-1-variant-data-extraction-normalization.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>variant data to be extracted and normalized from platform APIs</iWant>
+    <soThat>product variants are stored correctly</soThat>
+    <tasks>
+      <task id="1" description="Create normalize_variants function structure (AC: #1)">
+        <subtask>Create normalize_variants(variants: List[Dict], platform: str) -&gt; List[Dict] function signature</subtask>
+        <subtask>Add comprehensive docstring with purpose, parameters, return type, examples</subtask>
+        <subtask>Add type hints: from typing import List, Dict, Optional, Union</subtask>
+        <subtask>Import required modules: from src.extractors.normalizers import normalize_weight, normalize_grind, normalize_price</subtask>
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+      </task>
+      <task id="2" description="Implement platform-specific field extraction (AC: #2)">
+        <subtask>Create platform field mapping dictionaries (Shopify and WooCommerce)</subtask>
+        <subtask>Extract platform variant ID: variant_id or id from platform data</subtask>
+        <subtask>Extract SKU: sku from platform data (use empty string if missing)</subtask>
+        <subtask>Extract pack count: pack_count or quantity (defaults to 1 if missing)</subtask>
+        <subtask>Extract stock status: in_stock or available boolean</subtask>
+        <subtask>Extract stock quantity: stock_qty or inventory_quantity (optional)</subtask>
+        <subtask>Handle platform differences gracefully (log warning for unrecognized platform)</subtask>
+      </task>
+      <task id="3" description="Implement weight and grind extraction (AC: #3)">
+        <subtask>Extract weight from variant title or name field using regex patterns</subtask>
+        <subtask>Call normalize_weight() function for weight normalization</subtask>
+        <subtask>Extract grind from variant title or name field using regex patterns</subtask>
+        <subtask>Call normalize_grind() function for grind normalization</subtask>
+        <subtask>Handle missing weight/grind gracefully (logs warning, uses None)</subtask>
+        <subtask>Handle weight extraction from variant title (e.g., "250g Whole Bean", "1kg Espresso Grind")</subtask>
+      </task>
+      <task id="4" description="Implement price normalization (AC: #4)">
+        <subtask>Extract price from variant price field</subtask>
+        <subtask>Call normalize_price() function for price normalization (handles platform differences)</subtask>
+        <subtask>Extract compare-at-price from compare_at_price (Shopify) or regular_price (WooCommerce)</subtask>
+        <subtask>Call normalize_price() for compare-at-price normalization</subtask>
+        <subtask>Handle missing price gracefully (logs warning, uses 0.0)</subtask>
+        <subtask>Handle platform-specific price formats (Shopify string, WooCommerce paise)</subtask>
+      </task>
+      <task id="5" description="Implement stock status extraction (AC: #5)">
+        <subtask>Extract stock status: available (Shopify) or in_stock (WooCommerce)</subtask>
+        <subtask>Extract stock quantity: inventory_quantity (Shopify) or stock_quantity (WooCommerce)</subtask>
+        <subtask>Default to True if stock status missing (assumes in stock)</subtask>
+        <subtask>Return None if stock quantity missing (stock quantity is optional)</subtask>
+      </task>
+      <task id="6" description="Implement variant processing loop (AC: #1, #6)">
+        <subtask>Iterate through each variant in variants list</subtask>
+        <subtask>For each variant: Extract all fields (weight, grind, price, platform variant ID, SKU, pack count, compare-at-price, stock status, stock quantity)</subtask>
+        <subtask>Normalize weight using normalize_weight()</subtask>
+        <subtask>Normalize grind using normalize_grind()</subtask>
+        <subtask>Normalize price using normalize_price()</subtask>
+        <subtask>Normalize compare-at-price using normalize_price()</subtask>
+        <subtask>Build normalized variant dictionary</subtask>
+        <subtask>Return list of normalized variant dictionaries</subtask>
+      </task>
+      <task id="7" description="Implement required field validation (AC: #6)">
+        <subtask>Validate weight_g: Must be integer &gt; 0 (log warning if invalid, use None)</subtask>
+        <subtask>Validate sku: Must be string (can be empty string, log warning if missing)</subtask>
+        <subtask>Validate data types for all fields</subtask>
+        <subtask>Log warnings for invalid data types (doesn't fail normalization)</subtask>
+        <subtask>Return normalized variant dictionaries with consistent structure</subtask>
+      </task>
+      <task id="8" description="Implement edge case handling (AC: #7)">
+        <subtask>Handle missing variants: Return empty list if variants is None or empty</subtask>
+        <subtask>Handle missing fields: Use defaults (empty string for SKU, 1 for pack_count, True for in_stock, None for optional fields)</subtask>
+        <subtask>Handle invalid weight: Log warning, use None for weight_g</subtask>
+        <subtask>Handle invalid price: Log warning, use 0.0 for price</subtask>
+        <subtask>Handle platform not recognized: Log warning, attempt generic extraction</subtask>
+        <subtask>Ensure all edge cases handled gracefully (doesn't raise exceptions)</subtask>
+      </task>
+      <task id="9" description="Implement structured logging (AC: #8)">
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+        <subtask>Log normalization results: {"variants_normalized": count, "platform": platform, "product_name": product_name (if available)}</subtask>
+        <subtask>Include context fields when available (roaster_id, run_id)</subtask>
+        <subtask>Log warnings for missing required fields (weight_g, sku)</subtask>
+        <subtask>Log warnings for invalid data types</subtask>
+        <subtask>Use structured JSON logging format</subtask>
+      </task>
+      <task id="10" description="Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7, #8)">
+        <subtask>Create tests/unit/test_normalizers_variants.py file</subtask>
+        <subtask>Test Shopify variant format extraction</subtask>
+        <subtask>Test WooCommerce variant format extraction</subtask>
+        <subtask>Test weight extraction and normalization (string and numeric inputs)</subtask>
+        <subtask>Test grind extraction and normalization</subtask>
+        <subtask>Test price normalization (Shopify string format, WooCommerce paise format)</subtask>
+        <subtask>Test compare-at-price normalization</subtask>
+        <subtask>Test stock status extraction (Shopify and WooCommerce)</subtask>
+        <subtask>Test stock quantity extraction</subtask>
+        <subtask>Test required field validation (weight_g, sku)</subtask>
+        <subtask>Test data type validation</subtask>
+        <subtask>Test edge cases (missing variants, missing fields, invalid data, unrecognized platform)</subtask>
+        <subtask>Test logging (structured logs, context fields)</subtask>
+        <subtask>Use pytest for testing</subtask>
+        <subtask>Use mocking for platform data to avoid dependencies</subtask>
+      </task>
+      <task id="11" description="Verify integration with existing code (AC: #1, #3, #4)">
+        <subtask>Verify normalize_weight() can be imported from src.extractors.normalizers</subtask>
+        <subtask>Verify normalize_grind() can be imported from src.extractors.normalizers</subtask>
+        <subtask>Verify normalize_price() can be imported from src.extractors.normalizers</subtask>
+        <subtask>Verify get_logger() can be imported from src.utils.logging</subtask>
+        <subtask>Verify function can be imported: from src.extractors.normalizers import normalize_variants</subtask>
+        <subtask>Test with sample Shopify variant data</subtask>
+        <subtask>Test with sample WooCommerce variant data</subtask>
+        <subtask>Run full test suite to ensure no regressions</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given product data from platform adapter includes variants, when I normalize variant data, then src/extractors/normalizers.py contains: Function: normalize_variants(variants: List[Dict], platform: str) -&gt; List[Dict], Processes each variant from platform data, For each variant: Extracts weight: Uses normalize_weight() (Story 1.9), Extracts grind: Uses normalize_grind() (Story 1.10), Extracts price: Uses normalize_price() (Story 1.11), Extracts platform variant ID: variant_id or id from platform data, Extracts SKU: sku from platform data (use empty string if missing), Extracts pack count: pack_count or quantity (defaults to 1 if missing), Extracts compare-at-price: Normalized using normalize_price(), Extracts stock status: in_stock or available boolean, Extracts stock quantity: stock_qty or inventory_quantity (optional), Returns list of normalized variant dictionaries, Handles missing fields gracefully (use defaults or None), Validates required fields: weight_g, sku (empty string if missing), Logs normalization results: {"variants_normalized": count, "platform": platform}</criterion>
+    <criterion id="AC2">Given variant normalization is requested, when I process platform variant formats, then: Function handles both Shopify and WooCommerce variant formats, Shopify format: Extracts from variants array with fields: id, title, price, compare_at_price, sku, inventory_quantity, available, WooCommerce format: Extracts from variations array with fields: id, name, price, regular_price, sku, stock_quantity, in_stock, Platform-specific field mapping: Shopify: variant_id = id, price = price, compare_at_price = compare_at_price, sku = sku, stock_qty = inventory_quantity, in_stock = available, WooCommerce: variant_id = id, price = price, compare_at_price = regular_price, sku = sku, stock_qty = stock_quantity, in_stock = in_stock, Handles platform differences gracefully (log warning for unrecognized platform)</criterion>
+    <criterion id="AC3">Given variant data includes weight and grind information, when I normalize weight and grind, then: Weight normalization: Extracts weight from variant title or name field (e.g., "250g", "1kg", "12 oz"), Uses normalize_weight() function from Story 1.9: Handles string inputs: "250g", "1.5kg", "12 oz" (extracts number and unit), Handles numeric inputs: 250, "g" (separate value and unit), Returns integer grams (rounded), Grind normalization: Extracts grind from variant title or name field (e.g., "Whole Bean", "Espresso Grind"), Uses normalize_grind() function from Story 1.10: Maps platform grind values to enum values: whole_bean, coarse, medium, fine, espresso, etc., Returns enum value or None if not found, Handles missing weight/grind gracefully (logs warning, uses None)</criterion>
+    <criterion id="AC4">Given variant data includes price information, when I normalize price, then: Price normalization: Extracts price from variant price field, Uses normalize_price() function from Story 1.11: Shopify: Handles string prices (e.g., "5799.00" -&gt; 5799.0), WooCommerce: Handles paise prices (e.g., 579900 -&gt; 5799.0, divide by 100), Returns Decimal (float) price in INR, Compare-at-price normalization: Extracts compare-at-price from compare_at_price (Shopify) or regular_price (WooCommerce), Uses normalize_price() for compare-at-price normalization, Handles missing price gracefully (logs warning, uses 0.0)</criterion>
+    <criterion id="AC5">Given variant data includes stock information, when I extract stock status, then: Stock status extraction: Shopify: Extracts available boolean field, WooCommerce: Extracts in_stock boolean field, Defaults to True if missing (assumes in stock), Stock quantity extraction: Shopify: Extracts inventory_quantity integer field (optional), WooCommerce: Extracts stock_quantity integer field (optional), Returns None if missing (stock quantity is optional)</criterion>
+    <criterion id="AC6">Given variant normalization completes, when I validate normalized variants, then: Validates required fields: weight_g (integer, must be &gt; 0), sku (string, can be empty string), Validates data types: weight_g: Integer, grind: Optional[str] (enum value or None), price: Decimal (float), platform_variant_id: Optional[str] (can be None), sku: String (empty string if missing), pack_count: Integer (defaults to 1), compare_at_price: Optional[Decimal], in_stock: Boolean, stock_qty: Optional[Integer], Logs warnings for invalid data types (doesn't fail normalization), Returns normalized variant dictionaries with consistent structure</criterion>
+    <criterion id="AC7">Given variant normalization encounters edge cases, when I handle edge cases, then: Missing variants: Returns empty list if variants is None or empty, Missing fields: Uses defaults (empty string for SKU, 1 for pack_count, True for in_stock, None for optional fields), Invalid weight: Logs warning, uses None for weight_g (validation will catch this), Invalid price: Logs warning, uses 0.0 for price (validation will catch this), Platform not recognized: Logs warning, attempts generic extraction, Handles all edge cases gracefully (doesn't raise exceptions)</criterion>
+    <criterion id="AC8">Given variant normalization completes, when I log normalization results, then: Logs normalization results: {"variants_normalized": count, "platform": platform, "product_name": product_name (if available)}, Uses structured logging with get_logger(__name__) from src.utils.logging, Includes context fields when available (roaster_id, run_id), Logs warnings for missing required fields (weight_g, sku), Logs warnings for invalid data types</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="Variant Data Normalization">
+        <snippet>Variant Data Normalization: Extract and normalize variant data (weight, grind, price, SKU, stock) from platform APIs using Epic 1 normalizers. Function normalize_variants(variants: List[Dict], platform: str) -&gt; List[Dict] uses Epic 1 normalizers: normalize_weight() for weight conversion, normalize_grind() for grind mapping, normalize_price() for price conversion. Returns list of normalized variant dictionaries with keys: weight_g (integer grams), grind (Optional[str] enum value), price (Decimal normalized price), platform_variant_id (Optional[str]), sku (string, empty string if missing), pack_count (integer, defaults to 1), compare_at_price (Optional[Decimal]), in_stock (boolean), stock_qty (Optional[Integer]).</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-4.1">
+        <snippet>Story 4.1 requirements: Variant data extraction and normalization from platform APIs. Function normalize_variants() processes each variant, extracts weight using normalize_weight(), extracts grind using normalize_grind(), extracts price using normalize_price(), extracts platform variant ID, SKU, pack count, compare-at-price, stock status, stock quantity. Handles both Shopify and WooCommerce formats, validates required fields, logs normalization results.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-1-variant-data-extraction-normalization.md" title="Story Draft" section="Dev Notes">
+        <snippet>Learnings from Previous Stories: Story 1.9 (Weight Conversion) - Normalization pattern with input validation, type checking, conversion logic, error handling. Story 1.10 (Grind Mapping) - Enum mapping, optional returns, platform differences. Story 1.11 (Price Conversion) - Platform-specific logic, decimal precision, error handling. Architecture Patterns: Normalization Layer uses Epic 1 normalizers, Platform Adapter Pattern handles platform differences, Data Validation validates all data before storage, Error Handling Strategy handles errors gracefully, Structured Logging uses JSON format logs with context.</snippet>
+      </doc>
+      <doc path="docs/architecture.md" title="Architecture Document" section="Data Normalization">
+        <snippet>Data normalization utilities in src/extractors/normalizers.py handle weight, grind, and price normalization. Variant normalization extends this pattern to process variant data from platform APIs. Normalization follows consistent pattern with weight, grind, and price normalizers from Epic 1.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-9-data-normalizers-weight-conversion.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Normalization pattern - Function normalizes platform-specific data formats to consistent internal format. Error handling pattern - Validate inputs, raise appropriate exceptions (TypeError for types, ValueError for values). Logging pattern - Use structured logging with context fields. Type hints - Use Union, Optional, Dict, etc. from typing module. Test structure - Create comprehensive test suite covering all acceptance criteria.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-10-data-normalizers-grind-mapping.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Normalization pattern - Function normalizes platform-specific data formats to consistent internal format. Error handling pattern - Use TypeError for type mismatches, return None for unrecognized values (graceful degradation). Structured logging - Use get_logger() with structured context fields. Type hints - Use Optional from typing module. Test structure - Comprehensive test coverage.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-11-data-normalizers-price-conversion.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Normalization pattern - Function normalizes platform-specific data formats to consistent internal format. Error handling pattern - Use ValueError for invalid values, TypeError for type mismatches. Structured logging - Use get_logger() with structured context fields. Type hints - Use Union, Optional from typing module. Test structure - Comprehensive test coverage.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/extractors/normalizers.py" kind="module" symbol="normalizers" lines="1-437" reason="Existing normalizers module with normalize_weight(), normalize_grind(), and normalize_price() functions. Add normalize_variants() function following same patterns. Module-level logger already exists: _logger = get_logger(__name__). Import List, Dict, Optional, Union from typing module (add to existing imports)." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_weight" lines="16-134" reason="Reference implementation for weight normalization. normalize_variants() should call normalize_weight() for weight extraction and normalization. Uses Union type hint, ValueError/TypeError exceptions, structured logging." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_grind" lines="136-331" reason="Reference implementation for grind normalization. normalize_variants() should call normalize_grind() for grind extraction and normalization. Uses Optional type hint, TypeError exceptions, structured logging with warnings." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_price" lines="333-404" reason="Reference implementation for price normalization. normalize_variants() should call normalize_price() for price and compare-at-price normalization. Uses Union type hint, ValueError/TypeError exceptions, handles platform differences (Shopify string, WooCommerce paise)." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Logger factory function. normalize_variants() should use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Use _logger.warning() for edge cases and _logger.info() for normalization results with structured context fields." />
+      <artifact path="src/adapters/base.py" kind="abstractmethod" symbol="normalize_variant" lines="80-93" reason="Base adapter interface defines normalize_variant() method. Story 4.1 creates normalize_variants() function in normalizers.py (different from adapter method). Adapter method normalizes single variant, normalizers function normalizes list of variants. Both serve different purposes in the architecture." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_variant" lines="335-423" reason="RPC function wrapper for variant storage. normalize_variants() output will be used by create_variant_records() method (Story 4.3) which calls upsert_variant(). Normalized variant dictionaries from normalize_variants() must match RPC parameter structure: p_coffee_id, p_sku, p_weight_g, p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_in_stock, p_stock_qty." />
+      <artifact path="samples/shopify/bluetokaicoffee-shopify.json" kind="data" symbol="shopify_sample" reason="Sample Shopify data showing variant format: variants array with fields: id, title, price, compare_at_price, sku, inventory_quantity, available. Use for testing normalize_variants() with Shopify platform. Test cases: Extract weight from title (e.g., "250g Whole Bean"), extract grind from title, normalize price from price field, extract stock status from available field." />
+      <artifact path="samples/woocommerce/bababeans-woocommerce.json" kind="data" symbol="woocommerce_sample" reason="Sample WooCommerce data showing variant format: variations array with fields: id, name, price, regular_price, sku, stock_quantity, in_stock. Use for testing normalize_variants() with WooCommerce platform. Test cases: Extract weight from name field, extract grind from name field, normalize price from price field (paise format), extract stock status from in_stock field." />
+      <artifact path="tests/unit/test_normalizers_weight.py" kind="test" symbol="test_normalizers_weight" reason="Reference test structure for normalization functions. Create tests/unit/test_normalizers_variants.py following same pattern: Test imports, Test success cases (Shopify variants, WooCommerce variants), Test validation (type errors, value errors), Test edge cases (missing variants, missing fields, invalid data, unrecognized platform), Test logging (structured logs, context fields)." />
+      <artifact path="tests/unit/test_normalizers_grind.py" kind="test" symbol="test_normalizers_grind" reason="Reference test structure for normalization functions. Create tests/unit/test_normalizers_variants.py following same comprehensive pattern. Test all acceptance criteria, edge cases, error handling, type validation, platform format differences." />
+      <artifact path="tests/unit/test_normalizers_price.py" kind="test" symbol="test_normalizers_price" reason="Reference test structure for normalization functions. Create tests/unit/test_normalizers_variants.py following same comprehensive pattern. Test price normalization integration, compare-at-price normalization, platform-specific price formats." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="typing" version="stdlib" reason="List, Dict, Optional, Union type hints for normalize_variants() function signature: List[Dict] for variants parameter, Dict for variant dictionaries, Optional for optional fields, Union for flexible input types" />
+      </python>
+      <internal>
+        <module name="src.extractors.normalizers" symbol="normalize_weight" reason="Weight normalization function from Story 1.9. normalize_variants() should call normalize_weight() for weight extraction and normalization from variant title/name fields." />
+        <module name="src.extractors.normalizers" symbol="normalize_grind" reason="Grind normalization function from Story 1.10. normalize_variants() should call normalize_grind() for grind extraction and normalization from variant title/name fields." />
+        <module name="src.extractors.normalizers" symbol="normalize_price" reason="Price normalization function from Story 1.11. normalize_variants() should call normalize_price() for price and compare-at-price normalization, handles platform differences (Shopify string, WooCommerce paise)." />
+        <module name="src.utils.logging" symbol="get_logger" reason="Structured logging utility. normalize_variants() should use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Use _logger.warning() for edge cases and _logger.info() for normalization results with structured context fields." />
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="architecture">Normalization Pattern: Function normalizes platform-specific variant data formats to consistent internal format. Follows Data Normalization layer architecture from tech-spec-epic-4.md. Consistent with normalize_weight(), normalize_grind(), and normalize_price() patterns from Epic 1.</constraint>
+    <constraint type="error-handling">Error Handling: Handle errors gracefully (log warning, use defaults or None, doesn't raise exceptions). Consistent with Stories 1.9-1.11 error handling patterns. Use ValueError for invalid values, TypeError for type mismatches in underlying normalizers.</constraint>
+    <constraint type="logging">Structured Logging: Use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Log warnings for edge cases (missing fields, invalid data, unrecognized platform). Log normalization results: {"variants_normalized": count, "platform": platform, "product_name": product_name (if available)}. Include context fields when available (roaster_id, run_id).</constraint>
+    <constraint type="type-safety">Type Safety: Use type hints (List[Dict] for variants parameter, Dict for variant dictionaries, Optional for optional fields, Union for flexible input types). Import List, Dict, Optional, Union from typing module (add to existing imports).</constraint>
+    <constraint type="validation">Input Validation: Validate inputs before processing (variants list, platform string, variant fields). Fail-fast approach for invalid inputs. Required fields: weight_g (integer &gt; 0), sku (string, can be empty string). Optional fields: grind, platform_variant_id, pack_count, compare_at_price, stock_qty. Use defaults for missing optional fields.</constraint>
+    <constraint type="platform-specific">Platform-Specific Logic: Shopify: Extracts from variants array with fields: id, title, price, compare_at_price, sku, inventory_quantity, available. WooCommerce: Extracts from variations array with fields: id, name, price, regular_price, sku, stock_quantity, in_stock. Platform parameter must be exactly "shopify" or "woocommerce" (case-sensitive). Handle platform differences gracefully (log warning for unrecognized platform).</constraint>
+    <constraint type="location">File Location: src/extractors/normalizers.py matches architecture specification (Data Normalization layer). File already exists from Stories 1.9-1.11. Add normalize_variants() function to existing file.</constraint>
+    <constraint type="naming">Naming Conventions: Follow existing patterns (snake_case functions, descriptive names). Consistent with established conventions from Stories 1.1-1.12. Function name: normalize_variants().</constraint>
+    <constraint type="testing">Testing Standards: Comprehensive test coverage (all acceptance criteria). Use pytest framework. Follow same thoroughness as Stories 1.9-1.11. Test file location: tests/unit/test_normalizers_variants.py. Test with sample data from samples/shopify/ and samples/woocommerce/ directories. Use mocking for platform data to avoid dependencies.</constraint>
+    <constraint type="integration">Integration: normalize_variants() output will be used by create_variant_records() method (Story 4.3) which calls upsert_variant() RPC function. Normalized variant dictionaries must match RPC parameter structure: p_coffee_id (added in Story 4.3), p_sku, p_weight_g, p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_in_stock, p_stock_qty.</constraint>
+    <constraint type="weight-extraction">Weight Extraction: Extract weight from variant title or name field using regex patterns (e.g., "250g Whole Bean", "1kg Espresso Grind"). Call normalize_weight() function for weight normalization. Handles string inputs: "250g", "1.5kg", "12 oz" (extracts number and unit). Returns integer grams (rounded).</constraint>
+    <constraint type="grind-extraction">Grind Extraction: Extract grind from variant title or name field using regex patterns (e.g., "Whole Bean", "Espresso Grind"). Call normalize_grind() function for grind normalization. Maps platform grind values to enum values: whole_bean, coarse, medium, fine, espresso, etc. Returns enum value or None if not found.</constraint>
+    <constraint type="price-extraction">Price Extraction: Extract price from variant price field. Call normalize_price() function for price normalization (handles platform differences: Shopify string, WooCommerce paise). Extract compare-at-price from compare_at_price (Shopify) or regular_price (WooCommerce). Call normalize_price() for compare-at-price normalization. Returns Decimal (float) price in INR.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="normalize_variants" kind="function" signature="normalize_variants(variants: List[Dict], platform: str) -&gt; List[Dict]" path="src/extractors/normalizers.py">
+      <description>Normalizes variant data from platform APIs. Uses Epic 1 normalizers: normalize_weight() for weight conversion, normalize_grind() for grind mapping, normalize_price() for price conversion. Processes each variant from platform data, extracts weight/grind/price/platform variant ID/SKU/pack count/compare-at-price/stock status/stock quantity, returns list of normalized variant dictionaries with consistent structure. Handles both Shopify and WooCommerce formats, validates required fields (weight_g, sku), handles missing fields gracefully (use defaults or None), logs normalization results with structured logging.</description>
+    </interface>
+    <interface name="normalize_weight" kind="function" signature="normalize_weight(weight_value: Union[str, int, float], unit: str) -&gt; int" path="src/extractors/normalizers.py">
+      <description>Weight normalization function from Story 1.9. normalize_variants() should call normalize_weight() for weight extraction and normalization from variant title/name fields. Handles string inputs: "250g", "1.5kg", "12 oz" (extracts number and unit). Returns integer grams (rounded).</description>
+    </interface>
+    <interface name="normalize_grind" kind="function" signature="normalize_grind(grind_value: Optional[str]) -&gt; Optional[str]" path="src/extractors/normalizers.py">
+      <description>Grind normalization function from Story 1.10. normalize_variants() should call normalize_grind() for grind extraction and normalization from variant title/name fields. Maps platform grind values to enum values: whole_bean, coarse, medium, fine, espresso, etc. Returns enum value or None if not found.</description>
+    </interface>
+    <interface name="normalize_price" kind="function" signature="normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float" path="src/extractors/normalizers.py">
+      <description>Price normalization function from Story 1.11. normalize_variants() should call normalize_price() for price and compare-at-price normalization. Handles platform differences: Shopify string prices (e.g., "5799.00" -&gt; 5799.0), WooCommerce paise prices (e.g., 579900 -&gt; 5799.0, divide by 100). Returns Decimal (float) price in INR.</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py">
+      <description>Logger factory function for structured logging. normalize_variants() should use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Use _logger.warning() for edge cases and _logger.info() for normalization results with structured context fields (roaster_id, run_id, product_name).</description>
+    </interface>
+    <interface name="upsert_variant" kind="function" signature="upsert_variant(variant_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>RPC function wrapper for variant storage. normalize_variants() output will be used by create_variant_records() method (Story 4.3) which calls upsert_variant(). Normalized variant dictionaries from normalize_variants() must match RPC parameter structure: p_coffee_id (added in Story 4.3), p_sku, p_weight_g, p_platform_variant_id, p_grind, p_pack_count, p_compare_at_price, p_in_stock, p_stock_qty.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest framework for unit testing. Follow comprehensive test coverage pattern from Stories 1.9-1.11. Test all acceptance criteria, edge cases, error handling, and type validation. Test file location: tests/unit/test_normalizers_variants.py. Use pytest fixtures for common test data. Test structure: Test imports, Test success cases (Shopify variants, WooCommerce variants), Test validation (type errors, value errors), Test edge cases (missing variants, missing fields, invalid data, unrecognized platform), Test logging (structured logs, context fields). Use mocking for platform data to avoid dependencies. Test with sample data from samples/shopify/ and samples/woocommerce/ directories.</standards>
+    <locations>
+      <location>tests/unit/test_normalizers_variants.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1">Test normalize_variants() function structure: Test function signature: normalize_variants(variants: List[Dict], platform: str) -&gt; List[Dict]. Test function processes each variant from platform data. Test function extracts weight using normalize_weight() (Story 1.9). Test function extracts grind using normalize_grind() (Story 1.10). Test function extracts price using normalize_price() (Story 1.11). Test function extracts platform variant ID: variant_id or id from platform data. Test function extracts SKU: sku from platform data (use empty string if missing). Test function extracts pack count: pack_count or quantity (defaults to 1 if missing). Test function extracts compare-at-price: Normalized using normalize_price(). Test function extracts stock status: in_stock or available boolean. Test function extracts stock quantity: stock_qty or inventory_quantity (optional). Test function returns list of normalized variant dictionaries. Test function handles missing fields gracefully (use defaults or None). Test function validates required fields: weight_g, sku (empty string if missing). Test function logs normalization results: {"variants_normalized": count, "platform": platform}.</test>
+      <test ac="AC2">Test platform-specific field extraction: Test Shopify variant format extraction: variants array with fields: id, title, price, compare_at_price, sku, inventory_quantity, available. Test WooCommerce variant format extraction: variations array with fields: id, name, price, regular_price, sku, stock_quantity, in_stock. Test platform-specific field mapping: Shopify: variant_id = id, price = price, compare_at_price = compare_at_price, sku = sku, stock_qty = inventory_quantity, in_stock = available. Test WooCommerce: variant_id = id, price = price, compare_at_price = regular_price, sku = sku, stock_qty = stock_quantity, in_stock = in_stock. Test platform differences handled gracefully (log warning for unrecognized platform).</test>
+      <test ac="AC3">Test weight and grind extraction: Test weight extraction from variant title or name field (e.g., "250g", "1kg", "12 oz"). Test normalize_weight() function call for weight normalization: Handles string inputs: "250g", "1.5kg", "12 oz" (extracts number and unit), Handles numeric inputs: 250, "g" (separate value and unit), Returns integer grams (rounded). Test grind extraction from variant title or name field (e.g., "Whole Bean", "Espresso Grind"). Test normalize_grind() function call for grind normalization: Maps platform grind values to enum values: whole_bean, coarse, medium, fine, espresso, etc., Returns enum value or None if not found. Test missing weight/grind handled gracefully (logs warning, uses None).</test>
+      <test ac="AC4">Test price normalization: Test price extraction from variant price field. Test normalize_price() function call for price normalization: Shopify: Handles string prices (e.g., "5799.00" -&gt; 5799.0), WooCommerce: Handles paise prices (e.g., 579900 -&gt; 5799.0, divide by 100), Returns Decimal (float) price in INR. Test compare-at-price extraction from compare_at_price (Shopify) or regular_price (WooCommerce). Test normalize_price() function call for compare-at-price normalization. Test missing price handled gracefully (logs warning, uses 0.0).</test>
+      <test ac="AC5">Test stock status extraction: Test stock status extraction: Shopify: Extracts available boolean field, WooCommerce: Extracts in_stock boolean field, Defaults to True if missing (assumes in stock). Test stock quantity extraction: Shopify: Extracts inventory_quantity integer field (optional), WooCommerce: Extracts stock_quantity integer field (optional), Returns None if missing (stock quantity is optional).</test>
+      <test ac="AC6">Test required field validation: Test validates required fields: weight_g (integer, must be &gt; 0), sku (string, can be empty string). Test validates data types: weight_g: Integer, grind: Optional[str] (enum value or None), price: Decimal (float), platform_variant_id: Optional[str] (can be None), sku: String (empty string if missing), pack_count: Integer (defaults to 1), compare_at_price: Optional[Decimal], in_stock: Boolean, stock_qty: Optional[Integer]. Test logs warnings for invalid data types (doesn't fail normalization). Test returns normalized variant dictionaries with consistent structure.</test>
+      <test ac="AC7">Test edge case handling: Test missing variants: Returns empty list if variants is None or empty. Test missing fields: Uses defaults (empty string for SKU, 1 for pack_count, True for in_stock, None for optional fields). Test invalid weight: Logs warning, uses None for weight_g (validation will catch this). Test invalid price: Logs warning, uses 0.0 for price (validation will catch this). Test platform not recognized: Logs warning, attempts generic extraction. Test all edge cases handled gracefully (doesn't raise exceptions).</test>
+      <test ac="AC8">Test structured logging: Test logs normalization results: {"variants_normalized": count, "platform": platform, "product_name": product_name (if available)}. Test uses structured logging with get_logger(__name__) from src.utils.logging. Test includes context fields when available (roaster_id, run_id). Test logs warnings for missing required fields (weight_g, sku). Test logs warnings for invalid data types.</test>
+    </ideas>
+  </tests>
+</story-context>
+

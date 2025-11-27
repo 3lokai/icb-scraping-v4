@@ -1,0 +1,351 @@
+<story-context id="1-4-woocommerce-adapter-implementation" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>4</storyId>
+    <title>WooCommerce Adapter Implementation</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-4-woocommerce-adapter-implementation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>the system to automatically discover all products from WooCommerce roasters</iWant>
+    <soThat>I can support WooCommerce-based roasters</soThat>
+    <tasks>
+      <task id="1" description="Create WooCommerce adapter implementation">
+        <subtask>Create `src/adapters/woocommerce.py` file</subtask>
+        <subtask>Import required modules: `requests`, `time`, `typing` (List, Dict), `logging`</subtask>
+        <subtask>Import `BaseAdapter` and `Product` from `src.adapters.base`</subtask>
+        <subtask>Import `AdapterError` from `src.utils.errors`</subtask>
+        <subtask>Import `get_logger` from `src.utils.logging`</subtask>
+        <subtask>Create `WooCommerceAdapter(BaseAdapter)` class</subtask>
+        <subtask>Implement `discover_products()` method with pagination support (`per_page=100`)</subtask>
+        <subtask>Implement variable product detection (`type == "variable"`)</subtask>
+        <subtask>Implement variations fetching for variable products (`/wp-json/wc/v3/products/{id}/variations`)</subtask>
+        <subtask>Implement price conversion from paise to INR (divide by 100)</subtask>
+        <subtask>Implement `get_product_html_url()` method (use `permalink` if available, else `{base_url}/product/{slug}`)</subtask>
+        <subtask>Implement `normalize_variant()` method (preserve raw variant data)</subtask>
+        <subtask>Add rate limiting (1 request/second max using `time.sleep(1.0)`)</subtask>
+        <subtask>Add retry logic with exponential backoff (3 attempts: 1s, 2s, 4s delays)</subtask>
+        <subtask>Add structured logging for discovery progress</subtask>
+        <subtask>Handle empty product lists gracefully</subtask>
+        <subtask>Handle invalid JSON responses with `AdapterError` exception</subtask>
+        <subtask>Extract image `src` URLs from WooCommerce images array</subtask>
+        <subtask>Map WooCommerce product fields to Product dataclass fields</subtask>
+      </task>
+      <task id="2" description="Verify import and usage">
+        <subtask>Test import: `from src.adapters.woocommerce import WooCommerceAdapter`</subtask>
+        <subtask>Verify import works without errors</subtask>
+        <subtask>Verify `WooCommerceAdapter` can be instantiated</subtask>
+        <subtask>Verify `WooCommerceAdapter` implements all abstract methods</subtask>
+      </task>
+      <task id="3" description="Testing">
+        <subtask>Create test file `tests/unit/test_woocommerce_adapter.py` (structure only, full tests in future story)</subtask>
+        <subtask>Test that `WooCommerceAdapter` can be instantiated</subtask>
+        <subtask>Test that `WooCommerceAdapter` implements all abstract methods</subtask>
+        <subtask>Test `get_product_html_url()` constructs correct URL format (with permalink and without)</subtask>
+        <subtask>Test `normalize_variant()` preserves variant data structure</subtask>
+        <subtask>Test price conversion from paise to INR</subtask>
+        <subtask>Test variable product variations fetching</subtask>
+        <subtask>Note: Full integration tests with mock HTTP responses deferred to future story</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given a WooCommerce roaster with `base_url` and `products_endpoint = "/wp-json/wc/v3/products"`, when the WooCommerce adapter discovers products, then it: Makes HTTP GET request to `{base_url}/wp-json/wc/v3/products`, Handles pagination automatically (WooCommerce uses `page` query parameter, default 10 per page, increase to 100 via `per_page=100`), Extracts all products from all pages until empty array returned, For each product, checks if `type == "variable"`: If variable: Makes additional request to `/wp-json/wc/v3/products/{id}/variations` to fetch all variations, Merges variation data into product variants array, Parses JSON response and extracts: `id`, `name`, `slug`, `description`, `variations` (or `variants`), `images`, Maps WooCommerce `id` to `platform_product_id` (as string), Maps WooCommerce `name` to `name`, Maps WooCommerce `slug` to `handle`, Maps WooCommerce `description` to `description` (preserve HTML), Maps WooCommerce `variations` array to `variants` list (include variation `id`, `price`, `attributes`), Maps WooCommerce `images` array to `images` list (extract `src` URLs from image objects), Converts prices from paise to INR: `price_inr = float(price) / 100.0` (WooCommerce stores prices in paise), Returns list of `Product` dataclass instances, Handles HTTP errors (404, 500, etc.) with retry logic (3 attempts, exponential backoff), Respects rate limits (1 request/second max for WooCommerce), Logs discovery progress (products found per page, total products, variable products processed)</criterion>
+    <criterion id="AC2">Variable products include all variations in variants list (variations fetched from separate endpoint)</criterion>
+    <criterion id="AC3">Prices are correctly converted from paise to INR (divide by 100)</criterion>
+    <criterion id="AC4">Empty product lists return empty list (not error)</criterion>
+    <criterion id="AC5">Network timeouts retry up to 3 times with exponential backoff (1s, 2s, 4s delays)</criterion>
+    <criterion id="AC6">Invalid JSON responses log error and raise `AdapterError` exception</criterion>
+    <criterion id="AC7">The `WooCommerceAdapter` class can be imported: `from src.adapters.woocommerce import WooCommerceAdapter`</criterion>
+    <criterion id="AC8">The `WooCommerceAdapter` implements all abstract methods from `BaseAdapter`: `discover_products(base_url: str, products_endpoint: str) -> List[Product]`, `get_product_html_url(product: Product, base_url: str) -> str`, `normalize_variant(variant_data: Dict) -> Dict`</criterion>
+    <criterion id="AC9">The `get_product_html_url()` method constructs URLs using product `permalink` field from WooCommerce API (if available) or `{base_url}/product/{slug}` format</criterion>
+    <criterion id="AC10">The `normalize_variant()` method preserves WooCommerce variant data structure (no transformation in this story, price conversion happens during discovery)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>ICB Scraping System v4 - Epic Breakdown</title>
+        <section>Epic 1: Foundation - Project Setup & Platform Adapters, Story 1.4</section>
+        <snippet>Story 1.4 implements the WooCommerce adapter that discovers products from WooCommerce roasters via `/wp-json/wc/v3/products` endpoint. Handles pagination (100 products per page), variable products with separate variations endpoint, extracts product fields (id, name, slug, description, variations, images), converts prices from paise to INR (divide by 100), maps to Product dataclass, handles HTTP errors with retry logic, respects rate limits (1 req/sec), and implements all abstract methods from BaseAdapter.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic Technical Specification: Foundation - Project Setup & Platform Adapters</title>
+        <section>WooCommerce Adapter, Data Models and Contracts, APIs and Interfaces</section>
+        <snippet>Defines WooCommerce adapter implementation requirements: Discover products from `/wp-json/wc/v3/products` endpoint, handle pagination (100 per page using `per_page=100` and `page` query parameters), handle variable products (if `type == "variable"`, fetch `/wp-json/wc/v3/products/{id}/variations` endpoint), extract product fields (id, name, slug, description, variations, images), convert prices from paise to INR (divide by 100), map to Product dataclass, handle HTTP errors with retry logic (3 attempts, exponential backoff: 1s, 2s, 4s), respect rate limits (1 request/second max), implement abstract methods from BaseAdapter. WooCommerce API details: Endpoint `/wp-json/wc/v3/products`, pagination via `?page={page}&per_page=100`, maximum 100 products per page, rate limit 1 request/second, product fields include `id`, `name`, `slug`, `description`, `type`, `variations`, `images`, `permalink`, variable products require separate variations endpoint call, image URLs extracted from `src` field in images array, prices stored in paise (integer), divide by 100 to get INR.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture</title>
+        <section>Adapter Pattern, Implementation Patterns, Error Handling, Logging Strategy</section>
+        <snippet>Establishes adapter pattern using Python's `abc` module. WooCommerce adapter implements `WooCommerceAdapter(BaseAdapter)` following adapter pattern. Error handling uses custom exception hierarchy (`AdapterError` extends `ScrapingError`) for platform-specific errors. Rate limiting implemented using `time.sleep()` to respect WooCommerce's 1 request/second limit. Retry logic uses exponential backoff pattern (1s, 2s, 4s delays) for transient network errors. Structured logging uses `get_logger()` from `src.utils.logging` with structured context fields. All methods must have type hints, return types explicitly declared.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document (PRD)</title>
+        <section>Epic 1: Foundation - Platform Adapters & Database Integration, User Story 1.2: WooCommerce Product Discovery</section>
+        <snippet>Establishes business context for WooCommerce product discovery, emphasizing automated product discovery from WooCommerce roasters via `/wp-json/wc/v3/products` endpoint. System must handle pagination for roasters with >100 products, handle variable products with separate variations endpoint, extract product ID, name, slug, description, variations, images, convert prices from paise to INR, and map WooCommerce data structure to database schema. Eliminates manual product tracking, enabling automatic discovery of product additions and removals.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-1-project-setup-infrastructure.md</path>
+        <title>Story 1.1: Project Setup & Infrastructure</title>
+        <section>Dev Notes, Learnings</section>
+        <snippet>Establishes project structure with `src/adapters/` directory already created with `__init__.py` files. Provides structured JSON logging infrastructure at `src/utils/logging.py` using `get_logger()` function. Defines naming conventions: Classes `PascalCase`, methods `snake_case`, files `snake_case.py`. All code should include proper type hints using `typing` module. Package structure allows direct imports from `src.adapters.woocommerce`.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-2-base-adapter-interface.md</path>
+        <title>Story 1.2: Base Adapter Interface</title>
+        <section>Dev Notes, Learnings</section>
+        <snippet>Establishes `BaseAdapter` abstract base class available at `src/adapters/base.py` with abstract methods: `discover_products()`, `get_product_html_url()`, `normalize_variant()`. `Product` dataclass defined with fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`. All abstract methods have type hints - follow same pattern. Can import from `src.adapters.base` or `src.adapters` package.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-3-shopify-adapter-implementation.md</path>
+        <title>Story 1.3: Shopify Adapter Implementation</title>
+        <section>Dev Notes, Learnings</section>
+        <snippet>Provides reference implementation pattern for WooCommerce adapter. ShopifyAdapter implementation available at `src/adapters/shopify.py` - can follow same patterns for WooCommerce adapter. Error handling: Custom exception hierarchy (`AdapterError` extends `ScrapingError`) already defined in `src/utils/errors.py` - reuse for WooCommerce errors. Rate limiting: Shopify adapter uses `time.sleep(0.5)` for 2 req/sec - WooCommerce needs `time.sleep(1.0)` for 1 req/sec. Retry logic: Exponential backoff pattern (1s, 2s, 4s delays) already established - reuse same pattern. Structured logging: Use `get_logger()` from `src.utils.logging` with structured context fields (roaster_id, product_count, page). Pagination pattern: Shopify uses `?page={page}` with 250 per page - WooCommerce uses `?page={page}&per_page=100` with 100 per page. Product mapping: Field mapping pattern established (id→platform_product_id, title→name, handle→handle, etc.) - adapt for WooCommerce fields. Image extraction: Shopify extracts `src` from images array - WooCommerce also uses `src` field in image objects. URL construction: Shopify uses `{base_url}/products/{handle}` - WooCommerce uses `permalink` field or `{base_url}/product/{slug}`. Key differences: WooCommerce rate limit 1 req/sec (vs Shopify 2 req/sec), WooCommerce pagination 100 per page (vs Shopify 250 per page), WooCommerce variable products need separate API call to fetch variations, WooCommerce prices stored in paise (divide by 100) vs Shopify string format, WooCommerce URL uses `permalink` field or `{base_url}/product/{slug}` vs Shopify `{base_url}/products/{handle}`, WooCommerce field names: `name` (not `title`), `slug` (not `handle`), `description` (not `body_html`).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <file>
+        <path>src/adapters/base.py</path>
+        <note>Base adapter interface and Product dataclass - WooCommerceAdapter must inherit from BaseAdapter and implement all abstract methods. Product dataclass fields: platform_product_id (str), name (str), handle (str), description (str), variants (List[Dict]), images (List[str]), url (str). Abstract methods: discover_products(base_url: str, products_endpoint: str) -> List[Product], get_product_html_url(product: Product, base_url: str) -> str, normalize_variant(variant_data: Dict) -> Dict.</note>
+      </file>
+      <file>
+        <path>src/utils/logging.py</path>
+        <note>Structured JSON logging available - use `get_logger()` function for logging. Provides structured logging with context fields (roaster_id, product_count, page, etc.). Log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL.</note>
+      </file>
+      <file>
+        <path>src/utils/errors.py</path>
+        <note>Custom exception hierarchy available - `ScrapingError` base class and `AdapterError(ScrapingError)` subclass. Use `AdapterError` for platform-specific errors. Exception hierarchy: ScrapingError (base) → AdapterError (platform-specific errors).</note>
+      </file>
+      <file>
+        <path>src/adapters/shopify.py</path>
+        <note>Reference implementation pattern - ShopifyAdapter available at `src/adapters/shopify.py`. Can follow same patterns for WooCommerce adapter: Rate limiting using `time.sleep()`, retry logic with exponential backoff, structured logging, pagination handling, error handling, product field mapping. Key differences: WooCommerce uses 1 req/sec (vs 2 req/sec), 100 per page (vs 250 per page), variable products need separate endpoint, prices in paise (divide by 100), URL uses permalink or `{base_url}/product/{slug}` format.</note>
+      </file>
+      <file>
+        <path>src/adapters/__init__.py</path>
+        <note>Already exists from Story 1.1. Can export WooCommerceAdapter for convenient imports after this story.</note>
+      </file>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="requests" version=">=2.31.0">HTTP client for API calls (already in requirements.txt from Story 1.1)</package>
+        <package name="time" version="built-in">Rate limiting and retry delays (standard library)</package>
+        <package name="typing" version="built-in">Type hints module (standard library) - List, Dict, Optional</package>
+        <package name="json" version="built-in">JSON parsing (via requests library, standard library)</package>
+        <package name="logging" version="built-in">Logging module (standard library) - use get_logger from src.utils.logging</package>
+      </ecosystem>
+      <note>This story uses `requests` library already specified in project dependencies. No additional external dependencies required.</note>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Language Version</type>
+      <description>Python 3.11+ required for native async/await support (required for future stories, but not this one - using synchronous requests library)</description>
+    </constraint>
+    <constraint>
+      <type>Package Structure</type>
+      <description>All directories must have `__init__.py` files to be proper Python packages. Directory `src/adapters/` and `src/utils/` already exist from Story 1.1.</description>
+    </constraint>
+    <constraint>
+      <type>Abstract Base Class Implementation</type>
+      <description>Must implement all abstract methods from `BaseAdapter`: `discover_products()`, `get_product_html_url()`, `normalize_variant()`. Cannot skip any abstract methods.</description>
+    </constraint>
+    <constraint>
+      <type>Type Hints</type>
+      <description>All methods must include proper type hints using `typing` module. Return types must be explicitly declared. Method parameters must be typed.</description>
+    </constraint>
+    <constraint>
+      <type>Naming Conventions</type>
+      <description>Follow established patterns: Classes `PascalCase` (e.g., `WooCommerceAdapter`), methods `snake_case` (e.g., `discover_products`), files `snake_case.py` (e.g., `woocommerce.py`)</description>
+    </constraint>
+    <constraint>
+      <type>Documentation</type>
+      <description>All methods must have docstrings explaining purpose, parameters, return types, and exceptions raised. Follow Python docstring conventions.</description>
+    </constraint>
+    <constraint>
+      <type>Rate Limiting</type>
+      <description>Must respect WooCommerce's rate limit of 1 request/second maximum. Use `time.sleep(1.0)` between requests to ensure compliance. Apply delay after each HTTP request (except last request if pagination complete). Also apply delay after variations endpoint calls for variable products.</description>
+    </constraint>
+    <constraint>
+      <type>Retry Logic</type>
+      <description>Must implement retry logic with exponential backoff for HTTP errors and network timeouts: 3 attempts with delays of 1s, 2s, 4s. Catch `requests.exceptions.HTTPError`, `requests.exceptions.Timeout`, `requests.exceptions.ConnectionError`. Use `response.raise_for_status()` to raise HTTPError for bad status codes. Set timeout: `requests.get(url, timeout=5)` or `timeout=(connect_timeout, read_timeout)`.</description>
+    </constraint>
+    <constraint>
+      <type>Error Handling</type>
+      <description>Invalid JSON responses must log error and raise `AdapterError` exception (no retry). Use `response.json()` which raises `requests.exceptions.JSONDecodeError` for invalid JSON. Catch `requests.exceptions.JSONDecodeError` and wrap in `AdapterError`. Empty product lists return empty list (not an error). Check `len(response.json()) == 0` or `response.json() == []` for empty product lists.</description>
+    </constraint>
+    <constraint>
+      <type>Pagination</type>
+      <description>WooCommerce limits to 100 products per page. Use `per_page=100` and `page` query parameters (`?page={page}&per_page=100`). Pagination detection: When response is empty array `[]`, no more pages. Must fetch all pages until empty array returned.</description>
+    </constraint>
+    <constraint>
+      <type>Variable Products</type>
+      <description>WooCommerce variable products require separate API call. Check `product_data.get("type") == "variable"` for each product. If variable: Make additional request to `/wp-json/wc/v3/products/{id}/variations` endpoint. Variations endpoint returns array of variation objects. Merge variation data into product variants list. Each variation should include: `id`, `price`, `attributes`, `sku`, etc. Apply rate limiting delay after variations endpoint call.</description>
+    </constraint>
+    <constraint>
+      <type>Price Conversion</type>
+      <description>WooCommerce API returns prices in paise (smallest currency unit). Convert to INR: `price_inr = float(price) / 100.0`. Apply conversion during product discovery (before creating Product dataclass). Handle both product-level prices and variation-level prices. Log conversion for debugging: `logger.debug("Price converted", extra={"paise": price, "inr": price_inr})`.</description>
+    </constraint>
+    <constraint>
+      <type>Product Field Mapping</type>
+      <description>Map WooCommerce fields to Product dataclass: WooCommerce `id` (convert to string) → `platform_product_id`, WooCommerce `name` → `name` (not `title` like Shopify), WooCommerce `slug` → `handle` (not `handle` field like Shopify), WooCommerce `description` → `description` (preserve HTML, not `body_html` like Shopify), WooCommerce `variations` → `variants` list (include variation `id`, `price`, `attributes`), WooCommerce `images` → `images` list (extract `src` URLs from image objects), WooCommerce `permalink` → `url` (use for `get_product_html_url()`).</description>
+    </constraint>
+    <constraint>
+      <type>URL Construction</type>
+      <description>Product HTML URL format: Use `permalink` field if available, else `{base_url}/product/{slug}`. Example with permalink: `https://example.com/product/ethiopian-coffee` (from `permalink` field). Example without permalink: `https://example.com/product/ethiopian-coffee` (constructed from `slug`). Handle trailing slashes in `base_url` correctly.</description>
+    </constraint>
+    <constraint>
+      <type>Variant Normalization</type>
+      <description>In this story, `normalize_variant()` should preserve raw WooCommerce variant data. No transformation needed - just return the variant dict as-is. Price conversion happens during discovery (before creating Product dataclass). Future stories will add normalization logic (weight conversion, grind mapping).</description>
+    </constraint>
+    <constraint>
+      <type>Logging</type>
+      <description>Use structured logging: `logger.info("Products discovered", extra={"roaster_id": roaster_id, "product_count": len(products), "page": page_num})`. Log pagination progress: `logger.debug("Fetching page", extra={"page": page_num, "base_url": base_url})`. Log variable products: `logger.debug("Variable product found", extra={"product_id": product_id, "variation_count": len(variations)})`. Log errors with context: `logger.error("HTTP error", extra={"status_code": response.status_code, "url": url, "attempt": attempt_num})`. Log price conversions: `logger.debug("Price converted", extra={"paise": price, "inr": price_inr})`.</description>
+    </constraint>
+    <constraint>
+      <type>Exception Hierarchy</type>
+      <description>Custom exception `AdapterError` already defined in `src/utils/errors.py` as subclass of `ScrapingError` (from Story 1.3). Exception hierarchy: `ScrapingError` (base) → `AdapterError` (platform-specific errors). Reuse existing exception classes.</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>BaseAdapter</name>
+      <description>Abstract base class defining the interface contract for all platform adapters. WooCommerceAdapter must inherit from BaseAdapter and implement all abstract methods.</description>
+      <methods>
+        <method>
+          <name>discover_products</name>
+          <signature>discover_products(base_url: str, products_endpoint: str) -> List[Product]</signature>
+          <description>Abstract method that discovers all products from platform API. Returns list of Product dataclass instances. Must handle pagination in implementation. For WooCommerce: Fetch `/wp-json/wc/v3/products?per_page=100&page=1`, handle pagination (100 per page), extract all products from all pages until empty array returned, handle variable products (if `type == "variable"`, fetch `/wp-json/wc/v3/products/{id}/variations`), convert prices from paise to INR (divide by 100).</description>
+        </method>
+        <method>
+          <name>get_product_html_url</name>
+          <signature>get_product_html_url(product: Product, base_url: str) -> str</signature>
+          <description>Abstract method that constructs the product page URL from Product dataclass and base URL. Returns full URL string. For WooCommerce: Use `permalink` field if available, else construct `{base_url}/product/{slug}`.</description>
+        </method>
+        <method>
+          <name>normalize_variant</name>
+          <signature>normalize_variant(variant_data: Dict) -> Dict</signature>
+          <description>Abstract method that normalizes platform-specific variant data to common format. Takes platform-specific variant dictionary, returns normalized variant dictionary. For this story: Preserve raw WooCommerce variant data (no transformation).</description>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>Product</name>
+      <description>Dataclass representing a product discovered from platform API. Used as return type for `discover_products()` and input for `get_product_html_url()`.</description>
+      <fields>
+        <field>
+          <name>platform_product_id</name>
+          <type>str</type>
+          <description>Platform-specific product ID (as string) - mapped from WooCommerce `id`</description>
+        </field>
+        <field>
+          <name>name</name>
+          <type>str</type>
+          <description>Product name - mapped from WooCommerce `name`</description>
+        </field>
+        <field>
+          <name>handle</name>
+          <type>str</type>
+          <description>URL slug/handle - mapped from WooCommerce `slug`</description>
+        </field>
+        <field>
+          <name>description</name>
+          <type>str</type>
+          <description>Product description (HTML preserved) - mapped from WooCommerce `description`</description>
+        </field>
+        <field>
+          <name>variants</name>
+          <type>List[Dict]</type>
+          <description>Raw variant data from platform (list of dictionaries) - mapped from WooCommerce `variations` array (includes variations fetched from separate endpoint for variable products)</description>
+        </field>
+        <field>
+          <name>images</name>
+          <type>List[str]</type>
+          <description>Image URLs (list of strings) - mapped from WooCommerce `images` array (extract `src` URLs)</description>
+        </field>
+        <field>
+          <name>url</name>
+          <type>str</type>
+          <description>Product page URL - constructed via `get_product_html_url()` using `permalink` or `{base_url}/product/{slug}`</description>
+        </field>
+      </fields>
+    </interface>
+    <note>WooCommerceAdapter must implement BaseAdapter interface. Product dataclass already defined in `src/adapters/base.py` from Story 1.2.</note>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework (will be added in future stories, but structure should support it). Unit tests in `tests/unit/` directory test individual functions and classes. Follow existing test patterns when available. For this story, create test file structure - basic tests for adapter instantiation, method signatures, URL construction, variant normalization, price conversion, variable product variations fetching. Full integration tests with mock HTTP responses deferred to future story.
+    </standards>
+    <locations>
+      <location>tests/unit/test_woocommerce_adapter.py</location>
+    </locations>
+    <ideas>
+      <idea ac="AC7">Test import: `from src.adapters.woocommerce import WooCommerceAdapter` works without errors</idea>
+      <idea ac="AC7">Verify `WooCommerceAdapter` can be imported</idea>
+      <idea ac="AC8">Test that `WooCommerceAdapter` can be instantiated</idea>
+      <idea ac="AC8">Test that `WooCommerceAdapter` implements all abstract methods from `BaseAdapter`</idea>
+      <idea ac="AC8">Verify `WooCommerceAdapter` has method `discover_products(base_url: str, products_endpoint: str) -> List[Product]`</idea>
+      <idea ac="AC8">Verify `WooCommerceAdapter` has method `get_product_html_url(product: Product, base_url: str) -> str`</idea>
+      <idea ac="AC8">Verify `WooCommerceAdapter` has method `normalize_variant(variant_data: Dict) -> Dict`</idea>
+      <idea ac="AC9">Test `get_product_html_url()` constructs correct URL format: Uses `permalink` field if available</idea>
+      <idea ac="AC9">Test `get_product_html_url()` constructs correct URL format: Falls back to `{base_url}/product/{slug}` if permalink not available</idea>
+      <idea ac="AC9">Test `get_product_html_url()` with example: `base_url="https://example.com"`, `permalink="https://example.com/product/ethiopian-coffee"` → uses permalink</idea>
+      <idea ac="AC9">Test `get_product_html_url()` with example: `base_url="https://example.com"`, `slug="ethiopian-coffee"` (no permalink) → `"https://example.com/product/ethiopian-coffee"`</idea>
+      <idea ac="AC10">Test `normalize_variant()` preserves variant data structure (returns dict as-is)</idea>
+      <idea ac="AC10">Test `normalize_variant()` with sample WooCommerce variant dict, verify returned dict matches input</idea>
+      <idea ac="AC3">Test price conversion from paise to INR: `price_inr = float(price) / 100.0`</idea>
+      <idea ac="AC3">Test price conversion: `59900` paise → `599.0` INR</idea>
+      <idea ac="AC2">Test variable product variations fetching: Mock HTTP request to `/wp-json/wc/v3/products/{id}/variations` endpoint</idea>
+      <idea ac="AC2">Test variable product variations fetching: Verify variations are merged into product variants list</idea>
+      <idea ac="AC1">Note: Full integration tests with mock HTTP responses, pagination, error handling, variable products deferred to future story</idea>
+      <idea ac="AC4">Note: Testing empty product lists deferred to future story</idea>
+      <idea ac="AC5">Note: Testing network timeout retry logic deferred to future story</idea>
+      <idea ac="AC6">Note: Testing invalid JSON response handling deferred to future story</idea>
+    </ideas>
+  </tests>
+
+  <prerequisites>
+    <prerequisite>
+      <story>1-1-project-setup-infrastructure</story>
+      <status>review</status>
+      <description>Story 1.1 must be complete - provides project structure including `src/adapters/` and `src/utils/` directories with `__init__.py` files, logging infrastructure at `src/utils/logging.py`, and establishes naming conventions and code quality standards.</description>
+    </prerequisite>
+    <prerequisite>
+      <story>1-2-base-adapter-interface</story>
+      <status>review</status>
+      <description>Story 1.2 must be complete - provides `BaseAdapter` abstract base class and `Product` dataclass at `src/adapters/base.py` that WooCommerceAdapter must implement.</description>
+    </prerequisite>
+    <prerequisite>
+      <story>1-3-shopify-adapter-implementation</story>
+      <status>review</status>
+      <description>Story 1.3 recommended - provides reference implementation pattern (`ShopifyAdapter` at `src/adapters/shopify.py`) and error handling utilities (`AdapterError` at `src/utils/errors.py`). Not strictly required, but helpful for following established patterns.</description>
+    </prerequisite>
+  </prerequisites>
+
+  <learnings>
+    <learning>
+      <fromStory>1-1-project-setup-infrastructure</fromStory>
+      <content>Project structure already created with `src/adapters/` and `src/utils/` directories and `__init__.py` files. Structured JSON logging available at `src/utils/logging.py` using `get_logger()` function. Naming conventions established: Classes `PascalCase`, methods `snake_case`, files `snake_case.py`. All code should include proper type hints using `typing` module. Package structure allows direct imports from `src.adapters.woocommerce`.</content>
+    </learning>
+    <learning>
+      <fromStory>1-2-base-adapter-interface</fromStory>
+      <content>Base adapter interface `BaseAdapter` available at `src/adapters/base.py` with abstract methods: `discover_products()`, `get_product_html_url()`, `normalize_variant()`. `Product` dataclass defined with fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`. All abstract methods have type hints - follow same pattern. Can import from `src.adapters.base` or `src.adapters` package.</content>
+    </learning>
+    <learning>
+      <fromStory>1-3-shopify-adapter-implementation</fromStory>
+      <content>ShopifyAdapter implementation available at `src/adapters/shopify.py` - can follow same patterns for WooCommerce adapter. Error handling: Custom exception hierarchy (`AdapterError` extends `ScrapingError`) already defined in `src/utils/errors.py` - reuse for WooCommerce errors. Rate limiting: Shopify adapter uses `time.sleep(0.5)` for 2 req/sec - WooCommerce needs `time.sleep(1.0)` for 1 req/sec. Retry logic: Exponential backoff pattern (1s, 2s, 4s delays) already established - reuse same pattern. Structured logging: Use `get_logger()` from `src.utils.logging` with structured context fields (roaster_id, product_count, page). Pagination pattern: Shopify uses `?page={page}` with 250 per page - WooCommerce uses `?page={page}&per_page=100` with 100 per page. Product mapping: Field mapping pattern established (id→platform_product_id, title→name, handle→handle, etc.) - adapt for WooCommerce fields. Image extraction: Shopify extracts `src` from images array - WooCommerce also uses `src` field in image objects. URL construction: Shopify uses `{base_url}/products/{handle}` - WooCommerce uses `permalink` field or `{base_url}/product/{slug}`. Key differences: WooCommerce rate limit 1 req/sec (vs Shopify 2 req/sec), WooCommerce pagination 100 per page (vs Shopify 250 per page), WooCommerce variable products need separate API call to fetch variations, WooCommerce prices stored in paise (divide by 100) vs Shopify string format, WooCommerce URL uses `permalink` field or `{base_url}/product/{slug}` vs Shopify `{base_url}/products/{handle}`, WooCommerce field names: `name` (not `title`), `slug` (not `handle`), `description` (not `body_html`).</content>
+    </learning>
+  </learnings>
+</story-context>
+

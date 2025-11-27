@@ -1,0 +1,169 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>2</storyId>
+    <title>HTML Artifact Storage - Supabase Storage</title>
+    <status>done</status>
+    <generatedAt>2025-01-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-2-html-artifact-storage-supabase-storage.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>HTML artifacts to be stored in Supabase Storage</iWant>
+    <soThat>HTML content is available for verification and LLM extraction</soThat>
+    <tasks>
+      <task id="1" description="Create storage module structure">
+        <subtask>Create src/storage/ directory if it doesn't exist</subtask>
+        <subtask>Create src/storage/__init__.py file</subtask>
+        <subtask>Create src/storage/artifact_storage.py file</subtask>
+        <subtask>Import required modules: asyncio, typing, os, json</subtask>
+        <subtask>Import Supabase client: from src.database.supabase_client import get_client</subtask>
+        <subtask>Import RPC calls: from src.database.rpc_calls import record_artifact</subtask>
+        <subtask>Import error handling: from src.utils.errors import DatabaseError</subtask>
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+      </task>
+      <task id="2" description="Implement ArtifactStorage class">
+        <subtask>Define class: class ArtifactStorage:</subtask>
+        <subtask>Add comprehensive docstring for class</subtask>
+        <subtask>Implement __init__() method: Get Supabase client, get bucket name from environment, store bucket name</subtask>
+        <subtask>Implement async store_artifact() method: Build storage path, upload HTML to Supabase Storage with retry logic, get public URL, build p_saved_json dict, call record_artifact(), return artifact_id, log artifact storage</subtask>
+      </task>
+      <task id="3" description="Implement Supabase Storage upload with retry logic">
+        <subtask>Create helper method _upload_to_storage(): Implement retry logic with exponential backoff (1s, 2s, 4s, 3 attempts), use self.client.storage.from_(self.bucket_name).upload(), handle upload errors, return storage URL on success</subtask>
+        <subtask>Create helper method _get_storage_url(): Use self.client.storage.from_(self.bucket_name).get_public_url(), return public URL string</subtask>
+      </task>
+      <task id="4" description="Implement graceful fallback for Storage upload failures">
+        <subtask>Wrap Storage upload in try/except block</subtask>
+        <subtask>If Storage upload fails: Log error with context, set p_saved_json to null or error info dict, continue with database record storage</subtask>
+        <subtask>If Storage upload succeeds: Build p_saved_json with storage URL, bucket, and path, include in RPC call</subtask>
+      </task>
+      <task id="5" description="Implement database record storage">
+        <subtask>Prepare RPC parameters dict: p_body_len, p_http_status, p_run_id, p_url, p_saved_html_path (None), p_saved_json</subtask>
+        <subtask>Call record_artifact(artifact_data) from rpc_calls module</subtask>
+        <subtask>Handle DatabaseError exceptions: Log error with full exception details, re-raise exception</subtask>
+        <subtask>Extract and return artifact_id from RPC response</subtask>
+      </task>
+      <task id="6" description="Implement comprehensive error handling">
+        <subtask>Handle Storage upload errors with retry logic</subtask>
+        <subtask>Handle database errors with proper exception raising</subtask>
+        <subtask>Log all errors with structured context</subtask>
+        <subtask>Ensure graceful fallback doesn't mask critical database errors</subtask>
+      </task>
+      <task id="7" description="Implement structured logging">
+        <subtask>Log successful artifact storage at INFO level with context</subtask>
+        <subtask>Log Storage upload errors at WARNING level with context</subtask>
+        <subtask>Log database errors at ERROR level with context</subtask>
+        <subtask>Include full exception context in error logs</subtask>
+      </task>
+      <task id="8" description="Update storage package exports">
+        <subtask>Update src/storage/__init__.py to export ArtifactStorage</subtask>
+        <subtask>Add to __all__ list: __all__ = ["ArtifactStorage"]</subtask>
+        <subtask>Verify imports work: from src.storage import ArtifactStorage</subtask>
+      </task>
+      <task id="9" description="Create comprehensive test suite">
+        <subtask>Create tests/unit/test_artifact_storage.py file</subtask>
+        <subtask>Test ArtifactStorage initialization</subtask>
+        <subtask>Test store_artifact() with successful Storage upload and database record</subtask>
+        <subtask>Test store_artifact() with Storage upload failure (graceful fallback)</subtask>
+        <subtask>Test store_artifact() with database RPC failure (raises DatabaseError)</subtask>
+        <subtask>Test retry logic for Storage upload errors (3 attempts, exponential backoff)</subtask>
+        <subtask>Test path format: artifacts/{run_id}/{roaster_id}/{product_id}.html</subtask>
+        <subtask>Test p_saved_json structure and content</subtask>
+        <subtask>Test logging (verify structured logs with context)</subtask>
+        <subtask>Test error handling (all error cases return appropriate exceptions or graceful fallback)</subtask>
+        <subtask>Use mocking for Supabase client and RPC calls to avoid actual network/storage calls</subtask>
+        <subtask>Use pytest-asyncio for testing async methods</subtask>
+      </task>
+      <task id="10" description="Verify integration with existing code">
+        <subtask>Verify get_client() can be imported from src.database.supabase_client</subtask>
+        <subtask>Verify record_artifact() can be imported from src.database.rpc_calls</subtask>
+        <subtask>Verify DatabaseError can be imported from src.utils.errors</subtask>
+        <subtask>Verify get_logger() can be imported from src.utils.logging</subtask>
+        <subtask>Verify Supabase Storage API methods exist: storage.from_(), .upload(), .get_public_url()</subtask>
+        <subtask>Run full test suite to ensure no regressions</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given HTML content is fetched and run_id is available, when I store an HTML artifact, then src/storage/artifact_storage.py contains: Class ArtifactStorage with method: async store_artifact(html_content: str, url: str, run_id: str, roaster_id: str, product_id: str, http_status: int) -&gt; str. Method uploads HTML content to Supabase Storage bucket: Bucket: Environment variable SUPABASE_STORAGE_BUCKET (default: scrape-artifacts), Path format: artifacts/{run_id}/{roaster_id}/{product_id}.html, Uses supabase.storage.from_(bucket_name).upload(path, file_content), Gets public URL via supabase.storage.from_(bucket_name).get_public_url(path). Method calls rpc_record_artifact() from rpc_calls module with: p_body_len: len(html_content) (integer), p_http_status: http_status (integer), p_run_id: run_id (string, references scrape_runs.id), p_url: url (string), p_saved_html_path: NULL (not used in production), p_saved_json: {"storage_url": "https://...supabase.co/storage/v1/object/public/bucket/path", "bucket": "bucket", "path": "path"} (stored as JSON in artifact_data column). Returns artifact_id (UUID string) from RPC call. Handles Supabase Storage upload errors: retries up to 3 times with exponential backoff (1s, 2s, 4s). Handles database errors: raises DatabaseError if RPC call fails. Falls back gracefully: If Storage upload fails, still stores artifact record (logs error, continues). Logs artifact storage: {"run_id": run_id, "url": url, "artifact_id": artifact_id, "storage_url": storage_url}</criterion>
+    <criterion id="AC2">Given Supabase Storage upload succeeds, when I store an HTML artifact, then: HTML content is uploaded to Supabase Storage successfully, Storage URL is stored in database artifact_data JSON field, Public URL is accessible and returns HTML content, Path follows format: artifacts/{run_id}/{roaster_id}/{product_id}.html</criterion>
+    <criterion id="AC3">Given Supabase Storage upload fails, when I store an HTML artifact, then: Upload errors are handled gracefully (retry with exponential backoff: 1s, 2s, 4s), Errors don't block scraping (fallback to continue without Storage URL), Artifact record is still stored in database (with p_saved_json set to null or error info), Error is logged with context: {"run_id": run_id, "url": url, "error": error_message}</criterion>
+    <criterion id="AC4">Given database RPC call fails, when I store an HTML artifact, then: Database errors raise DatabaseError exception, Error message includes context: run_id, url, Error is logged with full exception details, Storage upload (if successful) is not rolled back (best-effort storage)</criterion>
+    <criterion id="AC5">Given the ArtifactStorage class is initialized, when I create an instance, then: Class uses async/await pattern (async def methods), Class uses get_client() from src.database.supabase_client to get Supabase client, Bucket name is read from environment variable SUPABASE_STORAGE_BUCKET (default: scrape-artifacts), Proper type hints using typing module, Docstrings for all methods explaining purpose and return types</criterion>
+    <criterion id="AC6">Given the artifact storage module is created, when I import it, then: Module can be imported: from src.storage.artifact_storage import ArtifactStorage, Class can be instantiated: storage = ArtifactStorage(), Method can be called: artifact_id = await storage.store_artifact(...)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="Epic 2: HTML Verification & Scraping" snippet="HTML artifacts are uploaded to Supabase Storage bucket. Storage path format: artifacts/{run_id}/{roaster_id}/{product_id}.html. Supabase Storage URL stored in database via rpc_record_artifact(): p_saved_json: {"storage_url": "https://...supabase.co/storage/v1/object/public/bucket/path", "bucket": "bucket", "path": "path"}. Handle Supabase Storage upload errors gracefully (retry with exponential backoff)." />
+      <doc path="docs/architecture.md" title="Architecture Document" section="Supabase Storage Integration" snippet="Client: Supabase Python client (supabase-py) - already installed and configured. Authentication: Uses existing Supabase client (service role key). Bucket: Environment variable SUPABASE_STORAGE_BUCKET (default: scrape-artifacts). Upload: HTML content uploaded via supabase.storage.from_(bucket_name).upload(path, file_content). Path Format: artifacts/{run_id}/{roaster_id}/{product_id}.html. URL Retrieval: Get public URL via supabase.storage.from_(bucket_name).get_public_url(path). Storage URL stored in database scrape_artifacts.artifact_data JSON field. Retention: 1-month retention handled via Supabase Storage lifecycle policies or scheduled cleanup job. Error Handling: Retry on transient failures (3 attempts, exponential backoff). Fallback: Log error and continue (don't fail entire run)." />
+      <doc path="docs/architecture.md" title="Architecture Document" section="ADR-004: Supabase Storage for HTML Artifacts" snippet="Decision: Store HTML artifacts in Supabase Storage, store Storage URLs in scrape_artifacts.artifact_data field. Rationale: HTML artifacts can be large (50KB-500KB+); Supabase Storage is more cost-effective and scalable than database storage, and integrates seamlessly with existing Supabase infrastructure. Implementation: Upload HTML content to Supabase Storage bucket via supabase.storage.from_(bucket_name).upload(path, file_content). Path format: artifacts/{run_id}/{roaster_id}/{product_id}.html. Get public URL via supabase.storage.from_(bucket_name).get_public_url(path). Store Storage URL as JSON in artifact_data field via rpc_record_artifact(p_saved_json=...): {"storage_url": "https://...supabase.co/storage/v1/object/public/bucket/path", "bucket": "bucket", "path": "path"}. Set p_saved_html_path to NULL (not used in Fly.io deployment)." />
+      <doc path="docs/epics.md" title="Epics Document" section="Story 2.2: HTML Artifact Storage - Supabase Storage" snippet="As a system administrator, I want HTML artifacts to be stored in Supabase Storage, So that HTML content is available for verification and LLM extraction. Class: ArtifactStorage with method: async store_artifact(html_content: str, url: str, run_id: str, roaster_id: str, product_id: str, http_status: int) -&gt; str that: Uploads HTML content to Supabase Storage bucket, Calls rpc_record_artifact() from rpc_calls module, Returns artifact_id (UUID string) from RPC call, Handles Supabase Storage upload errors: retries up to 3 times with exponential backoff (1s, 2s, 4s), Handles database errors: raises DatabaseError if RPC call fails, Falls back gracefully: If Storage upload fails, still stores artifact record (logs error, continues)." />
+      <doc path="docs/sprint-artifacts/2-1-crawl4ai-integration.md" title="Story 2.1: Crawl4ai Integration" section="Dev Agent Record" snippet="New Service Created: Crawl4aiClient available at src/scrapers/crawl4ai_client.py - returns html (raw) and markdown (cleaned) fields in response dictionary. Async Pattern: Story 2.1 introduces async/await pattern to Epic 2 - use async def for store_artifact() method, use asyncio.sleep() for retry delays (not time.sleep()). Error Handling Pattern: Error handlers return dictionaries instead of raising exceptions - however, this story should raise DatabaseError for database failures (critical errors), but gracefully handle Storage upload failures (non-critical). Retry Logic: Created _async_retry_with_backoff() function in Story 2.1 for async retry logic - consider similar pattern for Storage upload retries. Structured Logging: Module-level logger pattern: _logger = get_logger(__name__) - use same pattern for structured JSON logging." />
+      <doc path="docs/sprint-artifacts/1-8-rpc-function-wrappers-artifact-storage.md" title="Story 1.8: RPC Function Wrappers - Artifact Storage" section="Story" snippet="RPC Wrapper Available: record_artifact() function available at src/database/rpc_calls.py - use this function to store artifact records. Parameter Structure: Function accepts dict with keys: p_body_len, p_http_status, p_run_id, p_url, p_saved_html_path (optional), p_saved_json (optional Dict/JSON string). Critical Parameter Mapping: p_run_id maps to scrape_artifacts.scrape_run_id column (not run_id). JSON Storage: p_saved_json parameter stored as artifact_data JSON field in scrape_artifacts table - serialize Dict to JSON string if needed (function handles this). Return Value: Function returns artifact_id (UUID string) from RPC call. Error Handling: Function raises DatabaseError if RPC call fails - catch and re-raise with context." />
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2 Architectural Briefing" section="Module Structure" snippet="New Modules (Epic 2): src/storage/artifact_storage.py - NEW: Supabase Storage client. Integration Points: Epic 1 Dependencies: src/database/rpc_calls.py - rpc_record_artifact() for artifact storage, src/utils/error_handler.py - retry_with_backoff() for retry logic, src/utils/logging.py - get_logger() for structured logging, src/database/supabase_client.py - Supabase client singleton." />
+    </docs>
+    <code>
+      <code path="src/database/supabase_client.py" kind="service" symbol="get_client()" lines="27-78" reason="Provides singleton Supabase client instance used by ArtifactStorage to access Storage API. Returns Client instance that supports storage.from_(bucket_name).upload() and .get_public_url() methods." />
+      <code path="src/database/rpc_calls.py" kind="service" symbol="record_artifact(artifact_data: Dict) -&gt; str" lines="692-828" reason="RPC wrapper function that stores artifact records in database. Accepts p_body_len, p_http_status, p_run_id, p_url, p_saved_html_path (optional), p_saved_json (optional). Returns artifact_id (UUID string). Raises DatabaseError if RPC call fails. Critical: p_run_id maps to scrape_artifacts.scrape_run_id column, p_saved_json stored as artifact_data JSON field." />
+      <code path="src/utils/errors.py" kind="utility" symbol="DatabaseError" lines="68-91" reason="Custom exception class for database-related errors. Should be raised when RPC call fails (critical error). Inherits from ScrapingError base class." />
+      <code path="src/utils/logging.py" kind="utility" symbol="get_logger(name: Optional[str] = None) -&gt; logging.Logger" lines="162-197" reason="Provides structured JSON logging with context fields. Module-level logger pattern: _logger = get_logger(__name__). Supports extra context fields via extra parameter in log calls." />
+      <code path="src/scrapers/crawl4ai_client.py" kind="service" symbol="_async_retry_with_backoff(coro_func, max_attempts: int = 3, initial_delay: float = 1.0)" lines="31-121" reason="Async retry wrapper with exponential backoff for async operations. Retries on transient errors (ConnectionError, TimeoutError, OSError). Backoff delays: 1s, 2s, 4s for 3 attempts. Use asyncio.sleep() for delays (not time.sleep()). Can be used as pattern for Storage upload retries." />
+      <code path="src/scrapers/crawl4ai_client.py" kind="service" symbol="Crawl4aiClient.fetch_html()" lines="184-260" reason="Example of async method pattern using async/await. Returns response dictionary with html, markdown, status_code, success, error fields. Uses _async_retry_with_backoff() for retry logic. This story will consume the html field for Storage upload." />
+      <code path="tests/unit/test_rpc_calls_artifact_storage.py" kind="test" symbol="TestRecordArtifact" lines="14-50" reason="Test patterns for RPC artifact storage. Uses unittest.mock.MagicMock and patch decorators to mock Supabase client. Tests successful RPC calls, parameter validation, error handling. Can be used as pattern for testing ArtifactStorage class." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client library. Provides storage.from_(bucket_name).upload() and .get_public_url() methods for Storage API access." />
+        <package name="asyncio" version="built-in" reason="Python 3.11+ built-in module for async/await support. Used for async def methods and asyncio.sleep() for retry delays." />
+        <package name="typing" version="built-in" reason="Python built-in module for type hints. Used for type annotations (Dict, Optional, Any)." />
+        <package name="os" version="built-in" reason="Python built-in module for environment variable access. Used for os.getenv() to read SUPABASE_STORAGE_BUCKET." />
+        <package name="json" version="built-in" reason="Python built-in module for JSON serialization. Used for serializing p_saved_json Dict to JSON string (though record_artifact() handles this)." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use async/await pattern: Use async def for store_artifact() method, use asyncio.sleep() for retry delays (not time.sleep())</constraint>
+    <constraint>Error handling strategy: Raise DatabaseError for database failures (critical errors), but gracefully handle Storage upload failures (non-critical) - don't fail entire scraping run if Storage upload fails</constraint>
+    <constraint>Retry logic: Retry on transient failures (3 attempts, exponential backoff: 1s, 2s, 4s) - use async retry pattern similar to _async_retry_with_backoff() from crawl4ai_client.py</constraint>
+    <constraint>Structured logging: Use module-level logger pattern: _logger = get_logger(__name__) for structured JSON logging with context fields (run_id, url, artifact_id, storage_url)</constraint>
+    <constraint>Path format: artifacts/{run_id}/{roaster_id}/{product_id}.html - follows hierarchical structure for organization</constraint>
+    <constraint>Bucket configuration: Environment variable SUPABASE_STORAGE_BUCKET (default: scrape-artifacts)</constraint>
+    <constraint>Storage URL storage: Store Storage URL in database scrape_artifacts.artifact_data JSON field via rpc_record_artifact(p_saved_json=...) - JSON structure: {"storage_url": "https://...supabase.co/storage/v1/object/public/bucket/path", "bucket": "bucket", "path": "path"}</constraint>
+    <constraint>Type hints: Use typing module for type hints (Dict, Optional, Any)</constraint>
+    <constraint>Docstrings: Add comprehensive docstrings for all methods explaining purpose, parameters, return types, and exceptions</constraint>
+    <constraint>Import pattern: Use absolute imports: from src.database.supabase_client import get_client</constraint>
+    <constraint>File encoding: HTML content must be encoded to UTF-8 bytes before upload: html_content.encode('utf-8')</constraint>
+    <constraint>Graceful fallback: If Storage upload fails after retries, still store artifact record in database (with p_saved_json set to null or error info), log error, continue without failing entire operation</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="Supabase Storage API" kind="REST API" signature="client.storage.from_(bucket_name).upload(path, file_content) -&gt; None, client.storage.from_(bucket_name).get_public_url(path) -&gt; str" path="supabase-py library" reason="Supabase Python client Storage API methods for uploading HTML content and retrieving public URLs. file_content must be bytes (encode HTML string to UTF-8)." />
+    <interface name="record_artifact()" kind="function signature" signature="record_artifact(artifact_data: Dict) -&gt; str" path="src/database/rpc_calls.py" reason="RPC wrapper function that stores artifact records in database. Accepts dict with keys: p_body_len (int), p_http_status (int), p_run_id (str), p_url (str), p_saved_html_path (str, optional), p_saved_json (Dict/str, optional). Returns artifact_id (UUID string). Raises DatabaseError if RPC call fails." />
+    <interface name="get_client()" kind="function signature" signature="get_client() -&gt; Client" path="src/database/supabase_client.py" reason="Singleton function that returns Supabase client instance. Client supports storage API methods. Raises DatabaseError if environment variables missing or client initialization fails." />
+    <interface name="get_logger()" kind="function signature" signature="get_logger(name: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py" reason="Returns logger instance with structured JSON logging support. Use module-level pattern: _logger = get_logger(__name__). Supports extra context fields via extra parameter in log calls." />
+  </interfaces>
+
+  <tests>
+    <standards>Test framework: pytest (already in use). Test coverage: Comprehensive coverage of all acceptance criteria. Test structure: Test successful Storage upload and database record, Test Storage upload failure with graceful fallback, Test database RPC failure (raises DatabaseError), Test retry logic (3 attempts, exponential backoff), Test path format and p_saved_json structure, Test logging (verify structured logs), Test error handling (all error cases). Test location: tests/unit/test_artifact_storage.py. Test naming: Descriptive test names following pytest conventions. Mocking: Use unittest.mock or pytest-mock to mock Supabase client and RPC calls to avoid actual network/storage calls. Async testing: Use pytest-asyncio for testing async methods.</standards>
+    <locations>tests/unit/test_artifact_storage.py (new file to be created)</locations>
+    <ideas>
+      <idea criterion="AC1">Test ArtifactStorage initialization: Verify get_client() is called, verify bucket name is read from environment variable (default: scrape-artifacts), verify instance variables are set correctly</idea>
+      <idea criterion="AC1,AC2">Test store_artifact() with successful Storage upload and database record: Mock Supabase client storage.upload() to succeed, Mock storage.get_public_url() to return URL, Mock record_artifact() to return artifact_id, Verify path format: artifacts/{run_id}/{roaster_id}/{product_id}.html, Verify p_saved_json structure: {"storage_url": "...", "bucket": "...", "path": "..."}, Verify record_artifact() called with correct parameters, Verify artifact_id is returned, Verify structured logging with context</idea>
+      <idea criterion="AC3">Test store_artifact() with Storage upload failure (graceful fallback): Mock storage.upload() to raise exception after retries, Verify retry logic called (3 attempts, exponential backoff: 1s, 2s, 4s), Verify error is logged with context, Verify p_saved_json is set to null or error info dict, Verify record_artifact() is still called (don't fail entire operation), Verify artifact_id is still returned</idea>
+      <idea criterion="AC4">Test store_artifact() with database RPC failure (raises DatabaseError): Mock record_artifact() to raise DatabaseError, Verify DatabaseError is raised (not suppressed), Verify error message includes context (run_id, url), Verify error is logged with full exception details, Verify Storage upload (if successful) is not rolled back</idea>
+      <idea criterion="AC1,AC3">Test retry logic for Storage upload errors: Mock storage.upload() to fail twice then succeed, Verify 3 attempts are made, Verify exponential backoff delays: 1s, 2s, 4s (use asyncio.sleep() not time.sleep()), Verify final failure raises exception (caught by caller for graceful fallback)</idea>
+      <idea criterion="AC2">Test path format: Verify path follows format: artifacts/{run_id}/{roaster_id}/{product_id}.html, Test with various run_id, roaster_id, product_id values, Verify path is used in storage.upload() call</idea>
+      <idea criterion="AC1,AC2">Test p_saved_json structure and content: Verify JSON structure: {"storage_url": "...", "bucket": "...", "path": "..."}, Verify storage_url is full public URL from get_public_url(), Verify bucket matches environment variable, Verify path matches upload path</idea>
+      <idea criterion="AC1,AC3,AC4">Test logging: Verify successful artifact storage logged at INFO level with context: {"run_id": run_id, "url": url, "artifact_id": artifact_id, "storage_url": storage_url}, Verify Storage upload errors logged at WARNING level with context: {"run_id": run_id, "url": url, "error": error_message}, Verify database errors logged at ERROR level with context: {"run_id": run_id, "url": url, "error": error_message}, Verify full exception context included in error logs</idea>
+      <idea criterion="AC5">Test async/await pattern: Verify store_artifact() is async def, Verify method can be awaited, Verify asyncio.sleep() used for retry delays (not time.sleep())</idea>
+      <idea criterion="AC6">Test imports: Verify from src.storage.artifact_storage import ArtifactStorage works, Verify from src.storage import ArtifactStorage works (after __init__.py update), Verify class can be instantiated: storage = ArtifactStorage(), Verify method can be called: artifact_id = await storage.store_artifact(...)</idea>
+    </ideas>
+  </tests>
+</story-context>
+

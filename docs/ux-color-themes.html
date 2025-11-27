@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICB Scraping v4 - Color Themes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #FAFAFA;
+            color: #212121;
+            padding: 32px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #212121;
+        }
+        
+        .subtitle {
+            color: #757575;
+            margin-bottom: 48px;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 32px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: #212121;
+        }
+        
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        
+        .color-card {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #E0E0E0;
+        }
+        
+        .color-swatch {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .color-info {
+            padding: 12px;
+            background: white;
+        }
+        
+        .color-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #212121;
+        }
+        
+        .color-hex {
+            font-family: "SF Mono", Monaco, "Consolas", monospace;
+            font-size: 12px;
+            color: #757575;
+        }
+        
+        .usage {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #757575;
+        }
+        
+        .semantic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 16px;
+        }
+        
+        .semantic-card {
+            text-align: center;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #E0E0E0;
+        }
+        
+        .semantic-swatch {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .text-sample {
+            padding: 16px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+        
+        .text-primary {
+            background: white;
+            color: #212121;
+        }
+        
+        .text-secondary {
+            background: white;
+            color: #757575;
+        }
+        
+        .text-disabled {
+            background: white;
+            color: #BDBDBD;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ICB Scraping System v4</h1>
+        <p class="subtitle">Color Theme Reference</p>
+        
+        <!-- Primary Colors -->
+        <div class="section">
+            <h2>Primary Colors</h2>
+            <div class="color-grid">
+                <div class="color-card">
+                    <div class="color-swatch" style="background: #1E88E5;">
+                        Primary Blue
+                    </div>
+                    <div class="color-info">
+                        <div class="color-name">Primary Blue</div>
+                        <div class="color-hex">#1E88E5</div>
+                        <div class="usage">Primary actions, links, active states</div>
+                    </div>
+                </div>
+                
+                <div class="color-card">
+                    <div class="color-swatch" style="background: #1565C0;">
+                        Primary Dark
+                    </div>
+                    <div class="color-info">
+                        <div class="color-name">Primary Dark</div>
+                        <div class="color-hex">#1565C0</div>
+                        <div class="usage">Hover states, emphasis</div>
+                    </div>
+                </div>
+                
+                <div class="color-card">
+                    <div class="color-swatch" style="background: #64B5F6; color: #212121;">
+                        Primary Light
+                    </div>
+                    <div class="color-info">
+                        <div class="color-name">Primary Light</div>
+                        <div class="color-hex">#64B5F6</div>
+                        <div class="usage">Subtle highlights, backgrounds</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Semantic Colors -->
+        <div class="section">
+            <h2>Semantic Colors</h2>
+            <div class="semantic-grid">
+                <div class="semantic-card">
+                    <div class="semantic-swatch" style="background: #43A047;">
+                        ✓
+                    </div>
+                    <div class="color-name">Success</div>
+                    <div class="color-hex">#43A047</div>
+                    <div class="usage">Successful runs, positive metrics</div>
+                </div>
+                
+                <div class="semantic-card">
+                    <div class="semantic-swatch" style="background: #FB8C00;">
+                        ⚠
+                    </div>
+                    <div class="color-name">Warning</div>
+                    <div class="color-hex">#FB8C00</div>
+                    <div class="usage">Warnings, caution states</div>
+                </div>
+                
+                <div class="semantic-card">
+                    <div class="semantic-swatch" style="background: #E53935;">
+                        ✗
+                    </div>
+                    <div class="color-name">Error</div>
+                    <div class="color-hex">#E53935</div>
+                    <div class="usage">Errors, critical alerts</div>
+                </div>
+                
+                <div class="semantic-card">
+                    <div class="semantic-swatch" style="background: #1E88E5;">
+                        ℹ
+                    </div>
+                    <div class="color-name">Info</div>
+                    <div class="color-hex">#1E88E5</div>
+                    <div class="usage">Informational messages</div>
+                </div>
+                
+                <div class="semantic-card">
+                    <div class="semantic-swatch" style="background: #757575;">
+                        ○
+                    </div>
+                    <div class="color-name">Neutral</div>
+                    <div class="color-hex">#757575</div>
+                    <div class="usage">Secondary text, borders</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Background Colors -->
+        <div class="section">
+            <h2>Background Colors</h2>
+            <div class="color-grid">
+                <div class="color-card">
+                    <div class="color-swatch" style="background: #FAFAFA; color: #212121;">
+                        Background
+                    </div>
+                    <div class="color-info">
+                        <div class="color-name">Background</div>
+                        <div class="color-hex">#FAFAFA</div>
+                        <div class="usage">Main background</div>
+                    </div>
+                </div>
+                
+                <div class="color-card">
+                    <div class="color-swatch" style="background: #FFFFFF; color: #212121; border: 1px solid #E0E0E0;">
+                        Surface
+                    </div>
+                    <div class="color-info">
+                        <div class="color-name">Surface</div>
+                        <div class="color-hex">#FFFFFF</div>
+                        <div class="usage">Cards, tables, panels</div>
+                    </div>
+                </div>
+                
+                <div class="color-card">
+                    <div class="color-swatch" style="background: #F5F5F5; color: #212121;">
+                        Surface Hover
+                    </div>
+                    <div class="color-info">
+                        <div class="color-name">Surface Hover</div>
+                        <div class="color-hex">#F5F5F5</div>
+                        <div class="usage">Interactive element hover</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Text Colors -->
+        <div class="section">
+            <h2>Text Colors</h2>
+            <div class="color-grid">
+                <div class="color-card">
+                    <div class="text-sample text-primary">
+                        <div class="color-name">Primary Text</div>
+                        <div class="color-hex">#212121</div>
+                        <div class="usage">Main content</div>
+                    </div>
+                </div>
+                
+                <div class="color-card">
+                    <div class="text-sample text-secondary">
+                        <div class="color-name">Secondary Text</div>
+                        <div class="color-hex">#757575</div>
+                        <div class="usage">Supporting text, labels</div>
+                    </div>
+                </div>
+                
+                <div class="color-card">
+                    <div class="text-sample text-disabled">
+                        <div class="color-name">Disabled Text</div>
+                        <div class="color-hex">#BDBDBD</div>
+                        <div class="usage">Disabled states</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Status Badge Examples -->
+        <div class="section">
+            <h2>Status Badge Examples</h2>
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <div style="background: #43A047; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px; font-weight: 600;">
+                    ✓ OK
+                </div>
+                <div style="background: #FB8C00; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px; font-weight: 600;">
+                    ⚠ Partial
+                </div>
+                <div style="background: #E53935; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px; font-weight: 600;">
+                    ✗ Fail
+                </div>
+                <div style="background: #1E88E5; color: white; padding: 4px 12px; border-radius: 4px; font-size: 14px; font-weight: 600;">
+                    ℹ Info
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

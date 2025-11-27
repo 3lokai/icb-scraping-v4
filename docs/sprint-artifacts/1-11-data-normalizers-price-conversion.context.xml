@@ -1,0 +1,159 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>11</storyId>
+    <title>Data Normalizers - Price Conversion</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-11-data-normalizers-price-conversion.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>prices to be normalized to INR consistently</iWant>
+    <soThat>price comparisons are accurate</soThat>
+    <tasks>
+      <task id="1" description="Create price normalization function structure">
+        <subtask>Verify src/extractors/normalizers.py exists (already exists from Story 1.9)</subtask>
+        <subtask>Import Union and Optional from typing module (add to existing imports)</subtask>
+        <subtask>Verify module-level logger exists: _logger = get_logger(__name__) (already exists)</subtask>
+      </task>
+      <task id="2" description="Implement normalize_price() function">
+        <subtask>Define function signature: def normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, return type, exceptions, examples</subtask>
+        <subtask>Validate input types: price_value is str, int, or float (raises TypeError if not), platform is str (raises TypeError if not)</subtask>
+        <subtask>Validate platform value: Check platform is "shopify" or "woocommerce" (case-sensitive), Raise ValueError if platform not recognized with message including valid platforms</subtask>
+        <subtask>Convert price to float: For Shopify: use float(price_value) (handles string like "599.00"), For WooCommerce: use float(price_value) / 100.0 (converts paise to INR)</subtask>
+        <subtask>Validate price value: Check if converted price is negative (raises ValueError if negative), Allow zero prices (returns 0.0), Allow very large prices (no upper limit)</subtask>
+        <subtask>Handle string conversion errors: Catch ValueError from float() conversion for invalid strings, Raise ValueError with clear message if string cannot be converted</subtask>
+        <subtask>Return float (INR)</subtask>
+      </task>
+      <task id="3" description="Implement detect_sale_price() function">
+        <subtask>Define function signature: def detect_sale_price(price: float, compare_at_price: Optional[float]) -&gt; bool:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, return type, examples</subtask>
+        <subtask>Handle None compare_at_price: Return False if compare_at_price is None</subtask>
+        <subtask>Compare prices: Return True if compare_at_price &gt; price (product is on sale), Return False if compare_at_price &lt;= price (not on sale)</subtask>
+        <subtask>Handle edge case: compare_at_price == price returns False (not on sale)</subtask>
+      </task>
+      <task id="4" description="Test with sample data">
+        <subtask>Test Shopify prices from samples/shopify/bluetokaicoffee-shopify.json: Test string price: "5799.00" -&gt; 5799.0, Test zero price: "0.00" -&gt; 0.0, Test decimal price: "599.50" -&gt; 599.5</subtask>
+        <subtask>Test WooCommerce prices from samples/woocommerce/bababeans-woocommerce.json: Test paise price: 29000 -&gt; 290.0 (290.00 INR), Test zero paise: 0 -&gt; 0.0, Test large paise: 59900 -&gt; 599.0 (599.00 INR)</subtask>
+        <subtask>Test detect_sale_price(): Test sale price: price=599.0, compare_at_price=799.0 -&gt; True, Test not on sale: price=599.0, compare_at_price=599.0 -&gt; False, Test None compare_at_price: price=599.0, compare_at_price=None -&gt; False</subtask>
+      </task>
+      <task id="5" description="Error handling and validation">
+        <subtask>Test TypeError for invalid price_value type: Test with list: raises TypeError, Test with dict: raises TypeError</subtask>
+        <subtask>Test TypeError for invalid platform type: Test with int: raises TypeError, Test with None: raises TypeError</subtask>
+        <subtask>Test ValueError for negative price: Test -100 with Shopify: raises ValueError, Test "-100.00" with Shopify: raises ValueError, Test -10000 with WooCommerce: raises ValueError</subtask>
+        <subtask>Test ValueError for invalid platform: Test "shopifyx": raises ValueError with message, Test "WooCommerce": raises ValueError (case-sensitive), Test "amazon": raises ValueError with message including valid platforms</subtask>
+        <subtask>Test ValueError for invalid string format (Shopify): Test "abc": raises ValueError, Test "599.00.00": raises ValueError</subtask>
+      </task>
+      <task id="6" description="Verify integration">
+        <subtask>Verify function can be imported: from src.extractors.normalizers import normalize_price, detect_sale_price</subtask>
+        <subtask>Verify function works with existing normalizers module structure</subtask>
+        <subtask>Verify no circular imports or dependency issues</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given product price data from platform APIs, when I normalize the price, then src/extractors/normalizers.py contains: Function normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float that converts price to INR (float), Handles Shopify: prices are strings like "599.00", convert to float using float(price_value), Handles WooCommerce: prices are in paise (integer), divide by 100 to get INR using float(price_value) / 100.0, Platform parameter: "shopify" or "woocommerce" (case-sensitive), Returns float (INR), Raises ValueError if price_value is negative, Raises ValueError if platform is not "shopify" or "woocommerce", Handles compare-at-price: same normalization logic applies, Handles zero prices: zero is valid (returns 0.0), Handles very large prices: no upper limit validation (handles as-is)</criterion>
+    <criterion id="AC2">Function detect_sale_price(price: float, compare_at_price: Optional[float]) -&gt; bool: Returns True if compare_at_price exists and compare_at_price &gt; price, Returns False if compare_at_price is None, Returns False if compare_at_price &lt;= price (not on sale), Handles edge cases: compare_at_price == price returns False (not on sale)</criterion>
+    <criterion id="AC3">Function handles input type validation: Accepts price_value as Union[str, int, float], For Shopify: handles string inputs like "599.00", "1299.50", "0.00", For WooCommerce: handles integer inputs like 59900 (paise), 129950 (paise), 0 (paise), Raises TypeError if price_value is not str, int, or float, Raises TypeError if platform is not str, Error messages include parameter name and expected type</criterion>
+    <criterion id="AC4">Function has proper type hints: Signature: normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float, Signature: detect_sale_price(price: float, compare_at_price: Optional[float]) -&gt; bool, Import Union and Optional from typing module, Type hints are correct and complete</criterion>
+    <criterion id="AC5">Function can be imported: from src.extractors.normalizers import normalize_price, detect_sale_price</criterion>
+    <criterion id="AC6">Function handles decimal precision correctly: Returns float with appropriate decimal precision (2 decimal places for INR), WooCommerce paise conversion is accurate: 59900 paise -&gt; 599.00 INR, Shopify string conversion is accurate: "599.00" -&gt; 599.0 float, Handles decimal values correctly: "599.50" -&gt; 599.5 float</criterion>
+    <criterion id="AC7">Function handles edge cases gracefully: Zero prices: 0, "0.00", 0.0 -&gt; returns 0.0 (valid), Very large prices: no upper limit (handles as-is), Negative prices: raises ValueError with clear message, Invalid platform: raises ValueError with clear message including valid platforms, Invalid string format (Shopify): raises ValueError if string cannot be converted to float</criterion>
+    <criterion id="AC8">Function has comprehensive docstring: Explains purpose: converts platform-specific prices to INR, Documents parameters: price_value (Union[str, int, float]), platform (str), Documents return type: float (INR), Documents exceptions: TypeError, ValueError, Includes examples for both platforms, Documents detect_sale_price function: purpose, parameters, return type, examples</criterion>
+    <criterion id="AC9">Function uses existing logging infrastructure: Uses get_logger(__name__) from src.utils.logging, Module-level logger exists: _logger = get_logger(__name__) (already exists), Logs warnings for edge cases if needed (optional, not required for this story)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="AC1.15-Price-Normalizer">
+        <snippet>Price normalizer converts Shopify prices (strings like "599.00") to float INR, converts WooCommerce prices (paise integers) to INR (divide by 100), raises ValueError for invalid platform. Function normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float converts price to INR. Shopify: float(price_value) - handles strings like "599.00". WooCommerce: float(price_value) / 100.0 - converts paise to INR.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.11">
+        <snippet>Story 1.11 requirements: Function normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float that converts price to INR (float), Handles Shopify: prices are strings like "599.00", convert to float, Handles WooCommerce: prices are in paise (integer), divide by 100 to get INR, Platform parameter: "shopify" or "woocommerce", Returns float (INR), Raises ValueError if price_value is negative, Raises ValueError if platform not recognized, Handles compare-at-price: same normalization logic, Detects sale prices: if compare_at_price &gt; price, product is on sale. Function detect_sale_price(price: float, compare_at_price: Optional[float]) -&gt; bool: Returns True if compare_at_price exists and compare_at_price &gt; price, Returns False otherwise, Handles None compare_at_price (returns False).</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-11-data-normalizers-price-conversion.md" title="Story Draft" section="Technical Notes">
+        <snippet>Shopify Price Format: Prices are strings like "599.00", "1299.50", "0.00". Use float() conversion directly. WooCommerce Price Format: Prices are integers in paise (smallest currency unit). Divide by 100 to get INR (e.g., 59900 paise = 599.00 INR). Platform Parameter: Must be exactly "shopify" or "woocommerce" (case-sensitive). No case-insensitive matching. Decimal Precision: Returns float with appropriate precision. INR typically uses 2 decimal places, but float representation may vary. Zero Prices: Zero is a valid price (e.g., free products, gift items). Do not raise error for zero. Negative Prices: Not valid. Raise ValueError with clear message. Compare-at-Price: Uses same normalization logic as regular price. Both should be normalized before comparison. Sale Detection: Simple comparison: if compare_at_price &gt; price, product is on sale. Edge case: compare_at_price == price is not a sale.</snippet>
+      </doc>
+      <doc path="docs/architecture.md" title="Architecture Document" section="Data Normalization">
+        <snippet>Data normalization utilities in src/extractors/normalizers.py handle weight, grind, and price normalization. Price normalization converts platform-specific prices to INR. Shopify prices are strings, WooCommerce prices are in paise. Normalization follows consistent pattern with weight and grind normalizers.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-9-data-normalizers-weight-conversion.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Normalization pattern - Function normalizes platform-specific data formats to consistent internal format. Error handling pattern - Validate inputs, raise appropriate exceptions (TypeError for types, ValueError for values). Logging pattern - Use structured logging with context fields. Type hints - Use Union, Optional, Dict, etc. from typing module. Test structure - Create comprehensive test suite covering all acceptance criteria.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-10-data-normalizers-grind-mapping.md" title="Previous Story" section="Dev Agent Record">
+        <snippet>Key patterns to reuse: Normalization pattern - Function normalizes platform-specific data formats to consistent internal format. Error handling pattern - Use TypeError for type mismatches, return None for unrecognized values (graceful degradation). Structured logging - Use get_logger() with structured context fields. Type hints - Use Optional from typing module. Test structure - Comprehensive test coverage (49 tests for Story 1.10).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/extractors/normalizers.py" kind="module" symbol="normalizers" lines="1-332" reason="Existing normalizers module with normalize_weight() and normalize_grind() functions. Add normalize_price() and detect_sale_price() functions following same patterns. Module-level logger already exists: _logger = get_logger(__name__). Import Union and Optional from typing module (add to existing imports)." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_weight" lines="16-134" reason="Reference implementation for normalization pattern. normalize_price() should follow similar structure: input validation, type checking, conversion logic, error handling. Uses Union type hint, ValueError/TypeError exceptions, structured logging." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_grind" lines="136-331" reason="Reference implementation for normalization pattern. normalize_price() should follow similar structure: input validation, type checking, conversion logic, error handling. Uses Optional type hint, TypeError exceptions, structured logging with warnings." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Logger factory function. normalize_price() should use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Use _logger.warning() for edge cases if needed (optional, not required for this story)." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="ScrapingError" lines="13-31" reason="Base exception class. normalize_price() should use ValueError for invalid values (negative prices, invalid platform, invalid string format) and TypeError for type mismatches. Consistent with Stories 1.9-1.10 error handling patterns." />
+      <artifact path="samples/shopify/bluetokaicoffee-shopify.json" kind="data" symbol="shopify_sample" lines="29" reason="Sample Shopify data showing price format: "price": "5799.00" (string). Use for testing normalize_price() with Shopify platform. Test cases: "5799.00" -&gt; 5799.0, "0.00" -&gt; 0.0, "599.50" -&gt; 599.5." />
+      <artifact path="samples/woocommerce/bababeans-woocommerce.json" kind="data" symbol="woocommerce_sample" lines="21" reason="Sample WooCommerce data showing price format: "price": "29000" (integer in paise). Use for testing normalize_price() with WooCommerce platform. Test cases: 29000 -&gt; 290.0 (290.00 INR), 0 -&gt; 0.0, 59900 -&gt; 599.0 (599.00 INR)." />
+      <artifact path="tests/unit/test_normalizers_weight.py" kind="test" symbol="test_normalizers_weight" lines="1-300" reason="Reference test structure for normalization functions. Create tests/unit/test_normalizers_price.py following same pattern: Test imports, Test success cases (Shopify strings, WooCommerce paise), Test validation (type errors, value errors), Test edge cases (zero, negative, invalid platform, invalid string format), Test detect_sale_price() function." />
+      <artifact path="tests/unit/test_normalizers_grind.py" kind="test" symbol="test_normalizers_grind" lines="1-500" reason="Reference test structure for normalization functions. Create tests/unit/test_normalizers_price.py following same comprehensive pattern: 49 tests for Story 1.10. Test all acceptance criteria, edge cases, error handling, type validation." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="typing" version="stdlib" reason="Union and Optional type hints for normalize_price() and detect_sale_price() function signatures: Union[str, int, float] for price_value parameter, Optional[float] for compare_at_price parameter" />
+      </python>
+      <internal>
+        <module name="src.utils.logging" symbol="get_logger" reason="Structured logging utility. normalize_price() should use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Use _logger.warning() for edge cases if needed (optional, not required for this story)." />
+        <module name="src.utils.errors" symbol="ValueError" reason="Standard Python exception for invalid values. normalize_price() should raise ValueError for negative prices, invalid platform, invalid string format. Consistent with Stories 1.9-1.10 error handling patterns." />
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="architecture">Normalization Pattern: Function normalizes platform-specific data formats to consistent internal format (INR as float). Follows Data Normalization layer architecture from tech-spec. Consistent with normalize_weight() and normalize_grind() patterns.</constraint>
+    <constraint type="error-handling">Error Handling: Use ValueError for invalid inputs (negative prices, invalid platform, invalid string format), TypeError for type mismatches. Consistent with Stories 1.9-1.10 error handling patterns.</constraint>
+    <constraint type="logging">Structured Logging: Use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Log warnings for edge cases if needed (optional, not required for this story).</constraint>
+    <constraint type="type-safety">Type Safety: Use type hints (Union[str, int, float] for price_value, Optional[float] for compare_at_price, -&gt; float for return type). Import Union and Optional from typing module (add to existing imports).</constraint>
+    <constraint type="validation">Input Validation: Validate inputs before processing (types, platform values, price ranges). Fail-fast approach consistent with previous stories. Zero prices are valid (returns 0.0). Negative prices raise ValueError.</constraint>
+    <constraint type="platform-specific">Platform-Specific Logic: Shopify: prices are strings like "599.00", use float(price_value). WooCommerce: prices are integers in paise, use float(price_value) / 100.0. Platform parameter must be exactly "shopify" or "woocommerce" (case-sensitive).</constraint>
+    <constraint type="location">File Location: src/extractors/normalizers.py matches architecture specification (Data Normalization layer). File already exists from Stories 1.9-1.10. Add normalize_price() and detect_sale_price() functions to existing file.</constraint>
+    <constraint type="naming">Naming Conventions: Follow existing patterns (snake_case functions, descriptive names). Consistent with established conventions from Stories 1.1-1.10. Function names: normalize_price(), detect_sale_price().</constraint>
+    <constraint type="testing">Testing Standards: Comprehensive test coverage (all acceptance criteria). Use pytest framework. Follow same thoroughness as Story 1.10 (49 tests passing). Test file location: tests/unit/test_normalizers_price.py. Test with sample data from samples/shopify/ and samples/woocommerce/ directories.</constraint>
+    <constraint type="decimal-precision">Decimal Precision: Returns float with appropriate decimal precision (2 decimal places for INR). WooCommerce paise conversion: 59900 paise -&gt; 599.00 INR. Shopify string conversion: "599.00" -&gt; 599.0 float. Handles decimal values correctly: "599.50" -&gt; 599.5 float.</constraint>
+    <constraint type="sale-detection">Sale Detection: Simple comparison: if compare_at_price &gt; price, product is on sale. Edge case: compare_at_price == price is not a sale (returns False). Handles None compare_at_price (returns False). Both prices should be normalized before comparison.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="normalize_price" kind="function" signature="normalize_price(price_value: Union[str, int, float], platform: str) -&gt; float" path="src/extractors/normalizers.py">
+      <description>Converts platform-specific prices to INR (float). Handles Shopify: prices are strings like "599.00", convert to float using float(price_value). Handles WooCommerce: prices are integers in paise, divide by 100 to get INR using float(price_value) / 100.0. Platform parameter: "shopify" or "woocommerce" (case-sensitive). Returns float (INR). Raises ValueError for negative prices, invalid platform, invalid string format. Raises TypeError for invalid input types. Handles zero prices (returns 0.0). Handles very large prices (no upper limit).</description>
+    </interface>
+    <interface name="detect_sale_price" kind="function" signature="detect_sale_price(price: float, compare_at_price: Optional[float]) -&gt; bool" path="src/extractors/normalizers.py">
+      <description>Detects if product is on sale by comparing price and compare_at_price. Returns True if compare_at_price exists and compare_at_price &gt; price. Returns False if compare_at_price is None. Returns False if compare_at_price &lt;= price (not on sale). Handles edge case: compare_at_price == price returns False (not on sale). Both prices should be normalized before comparison.</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py">
+      <description>Logger factory function for structured logging. normalize_price() should use existing module-level logger: _logger = get_logger(__name__) (already exists in normalizers.py). Use _logger.warning() for edge cases if needed (optional, not required for this story).</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest framework for unit testing. Follow comprehensive test coverage pattern from Story 1.10 (49/49 tests passing). Test all acceptance criteria, edge cases, error handling, and type validation. Test file location: tests/unit/test_normalizers_price.py. Use pytest fixtures for common test data. Test structure: Test imports, Test success cases (Shopify strings, WooCommerce paise, detect_sale_price), Test validation (type errors, value errors), Test edge cases (zero, negative, invalid platform, invalid string format, None compare_at_price), Test with sample data from samples/shopify/ and samples/woocommerce/ directories.</standards>
+    <locations>
+      <location>tests/unit/test_normalizers_price.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1">Test normalize_price() with Shopify platform: Test string price: "5799.00" -&gt; 5799.0, Test zero price: "0.00" -&gt; 0.0, Test decimal price: "599.50" -&gt; 599.5, Test very large price: "999999.99" -&gt; 999999.99. Test normalize_price() with WooCommerce platform: Test paise price: 29000 -&gt; 290.0 (290.00 INR), Test zero paise: 0 -&gt; 0.0, Test large paise: 59900 -&gt; 599.0 (599.00 INR). Test platform parameter validation: "shopify" and "woocommerce" work correctly, Case-sensitive: "Shopify" raises ValueError, "WooCommerce" raises ValueError, Invalid platform "amazon" raises ValueError with message including valid platforms.</test>
+      <test ac="AC2">Test detect_sale_price(): Test sale price: price=599.0, compare_at_price=799.0 -&gt; True, Test not on sale: price=599.0, compare_at_price=599.0 -&gt; False, Test not on sale: price=599.0, compare_at_price=500.0 -&gt; False, Test None compare_at_price: price=599.0, compare_at_price=None -&gt; False, Test edge case: compare_at_price == price returns False (not on sale).</test>
+      <test ac="AC3">Test input type validation: Test price_value types: str ("599.00"), int (59900), float (599.0) all work correctly. Test invalid price_value types: list raises TypeError, dict raises TypeError, None raises TypeError. Test platform type validation: str ("shopify", "woocommerce") work correctly. Test invalid platform types: int raises TypeError, None raises TypeError. Test error messages include parameter name and expected type.</test>
+      <test ac="AC4">Test function signature has proper type hints: Union[str, int, float] for price_value, str for platform, -&gt; float for return type. Test detect_sale_price() signature: float for price, Optional[float] for compare_at_price, -&gt; bool for return type. Test Union and Optional are imported from typing module.</test>
+      <test ac="AC5">Test function can be imported: from src.extractors.normalizers import normalize_price, detect_sale_price. Test package export: from src.extractors import normalize_price, detect_sale_price (if exported in __init__.py).</test>
+      <test ac="AC6">Test decimal precision: WooCommerce paise conversion: 59900 paise -&gt; 599.0 (599.00 INR), 129950 paise -&gt; 1299.5 (1299.50 INR). Shopify string conversion: "599.00" -&gt; 599.0 float, "1299.50" -&gt; 1299.5 float. Test decimal values: "599.50" -&gt; 599.5 float, "1299.99" -&gt; 1299.99 float.</test>
+      <test ac="AC7">Test edge cases: Zero prices: 0 -&gt; 0.0, "0.00" -&gt; 0.0, 0.0 -&gt; 0.0 (all valid, no error). Very large prices: "999999.99" -&gt; 999999.99 (no upper limit). Negative prices: -100 with Shopify raises ValueError, "-100.00" with Shopify raises ValueError, -10000 with WooCommerce raises ValueError. Invalid platform: "shopifyx" raises ValueError, "WooCommerce" raises ValueError (case-sensitive), "amazon" raises ValueError with message including valid platforms. Invalid string format (Shopify): "abc" raises ValueError, "599.00.00" raises ValueError.</test>
+      <test ac="AC8">Test function has comprehensive docstring: Explains purpose: converts platform-specific prices to INR. Documents parameters: price_value (Union[str, int, float]), platform (str). Documents return type: float (INR). Documents exceptions: TypeError, ValueError. Includes examples for both platforms. Documents detect_sale_price function: purpose, parameters, return type, examples.</test>
+      <test ac="AC9">Test function uses existing logging infrastructure: Verify module-level logger exists: _logger = get_logger(__name__) (already exists). Test logging warnings for edge cases if needed (optional, not required for this story). Verify get_logger() is imported from src.utils.logging.</test>
+    </ideas>
+  </tests>
+</story-context>
+

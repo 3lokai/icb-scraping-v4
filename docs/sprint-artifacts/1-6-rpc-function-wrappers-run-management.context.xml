@@ -1,0 +1,172 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>6</storyId>
+    <title>RPC Function Wrappers - Run Management</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-6-rpc-function-wrappers-run-management.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>RPC function wrappers for run management operations</iWant>
+    <soThat>scraping runs can be started and finished with proper status tracking</soThat>
+    <tasks>
+      <task id="1" description="Create RPC calls module structure">
+        <subtask>Create src/database/rpc_calls.py file</subtask>
+        <subtask>Import required modules: typing (Dict), supabase (Client type if needed)</subtask>
+        <subtask>Import get_client from src.database.supabase_client</subtask>
+        <subtask>Import DatabaseError from src.utils.errors</subtask>
+        <subtask>Import get_logger from src.utils.logging</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+      </task>
+      <task id="2" description="Implement start_scrape_run() function">
+        <subtask>Define function signature: def start_scrape_run(source_id: str) -&gt; str:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, return type, exceptions</subtask>
+        <subtask>Get Supabase client: client = get_client()</subtask>
+        <subtask>Call RPC function: result = client.rpc("rpc_scrape_run_start", {"p_source_id": source_id}).execute()</subtask>
+        <subtask>Extract run_id from response: run_id = result.data[0] or handle single value</subtask>
+        <subtask>Validate response has data: raise DatabaseError if empty</subtask>
+        <subtask>Log run start: logger.info("Scrape run started", extra={"source_id": source_id, "run_id": run_id})</subtask>
+        <subtask>Handle errors: wrap exceptions in DatabaseError with context</subtask>
+        <subtask>Return run_id as string</subtask>
+      </task>
+      <task id="3" description="Implement finish_scrape_run() function">
+        <subtask>Define function signature: def finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, exceptions</subtask>
+        <subtask>Validate status parameter: check if in ["ok", "partial", "fail"], raise ValueError if invalid</subtask>
+        <subtask>Validate stats parameter: check if isinstance(stats, dict), raise TypeError if not</subtask>
+        <subtask>Get Supabase client: client = get_client()</subtask>
+        <subtask>Call RPC function: client.rpc("rpc_scrape_run_finish", {"p_run_id": run_id, "p_stats": stats, "p_status": status}).execute()</subtask>
+        <subtask>Log run completion: logger.info("Scrape run finished", extra={"run_id": run_id, "status": status, "stats": stats})</subtask>
+        <subtask>Handle errors: wrap exceptions in DatabaseError with context (include run_id, status)</subtask>
+        <subtask>Return None (implicit)</subtask>
+      </task>
+      <task id="4" description="Update database package exports">
+        <subtask>Update src/database/__init__.py to export start_scrape_run and finish_scrape_run</subtask>
+        <subtask>Add to __all__ list: __all__ = ["get_client", "start_scrape_run", "finish_scrape_run"]</subtask>
+        <subtask>Verify imports work: from src.database import start_scrape_run, finish_scrape_run</subtask>
+      </task>
+      <task id="5" description="Testing">
+        <subtask>Create test file tests/unit/test_rpc_calls_run_management.py</subtask>
+        <subtask>Test that functions can be imported</subtask>
+        <subtask>Test start_scrape_run() successfully calls RPC and returns run_id</subtask>
+        <subtask>Test start_scrape_run() handles empty response (raises DatabaseError)</subtask>
+        <subtask>Test start_scrape_run() handles RPC errors (raises DatabaseError with context)</subtask>
+        <subtask>Test start_scrape_run() logs run start with correct context</subtask>
+        <subtask>Test finish_scrape_run() successfully calls RPC with valid status</subtask>
+        <subtask>Test finish_scrape_run() validates status (raises ValueError for invalid status)</subtask>
+        <subtask>Test finish_scrape_run() validates stats (raises TypeError for non-dict)</subtask>
+        <subtask>Test finish_scrape_run() handles RPC errors (raises DatabaseError with context)</subtask>
+        <subtask>Test finish_scrape_run() logs run completion with correct context</subtask>
+        <subtask>Test all status values: "ok", "partial", "fail"</subtask>
+        <subtask>Test error messages include context (source_id, run_id, status)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given Supabase client is configured, when I call start_scrape_run(source_id: str), then src/database/rpc_calls.py contains: Function start_scrape_run(source_id: str) -&gt; str that calls rpc_scrape_run_start(p_source_id=source_id), Uses get_client() from src.database.supabase_client to get Supabase client instance, Calls RPC function using .rpc("rpc_scrape_run_start", {"p_source_id": source_id}).execute(), Extracts run_id (UUID string) from response data (first element of data array), Returns run_id as string, Handles errors: raises DatabaseError if RPC call fails, Logs run start with structured logging: {"source_id": source_id, "run_id": run_id} at INFO level, Error messages include context: source_id in exception message</criterion>
+    <criterion id="AC2">Given Supabase client is configured, when I call finish_scrape_run(run_id: str, stats: Dict, status: str), then src/database/rpc_calls.py contains: Function finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None that calls rpc_scrape_run_finish(p_run_id=run_id, p_stats=stats, p_status=status), Uses get_client() from src.database.supabase_client to get Supabase client instance, Calls RPC function using .rpc("rpc_scrape_run_finish", {"p_run_id": run_id, "p_stats": stats, "p_status": status}).execute(), Validates status parameter is one of: "ok", "partial", "fail" (raises ValueError if invalid), Validates stats parameter is a dictionary (raises TypeError if not), Handles errors: raises DatabaseError if RPC call fails, Logs run completion with structured logging: {"run_id": run_id, "status": status, "stats": stats} at INFO level, Error messages include context: run_id and status in exception message</criterion>
+    <criterion id="AC3">Both functions have proper type hints: start_scrape_run(source_id: str) -&gt; str, finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None, Import Dict from typing module</criterion>
+    <criterion id="AC4">Both functions can be imported: from src.database.rpc_calls import start_scrape_run, finish_scrape_run</criterion>
+    <criterion id="AC5">RPC response handling correctly extracts run_id from Supabase response: Supabase RPC returns data in format: {"data": ["&lt;uuid-string&gt;"]}, Extract first element: result.data[0] or result.data if single value, Handle empty response: raises DatabaseError if no data returned</criterion>
+    <criterion id="AC6">Error handling wraps Supabase exceptions in DatabaseError: Catch Exception from RPC call, Wrap in DatabaseError with descriptive message including context, Use exception chaining: raise DatabaseError(...) from e</criterion>
+    <criterion id="AC7">Status validation accepts only valid enum values: Valid values: "ok", "partial", "fail" (case-sensitive), Raises ValueError with message: f"Invalid status: {status}. Must be one of: 'ok', 'partial', 'fail'"</criterion>
+    <criterion id="AC8">Stats validation ensures dictionary type: Raises TypeError with message: f"stats must be a dictionary, got {type(stats).__name__}" if not dict</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="AC1.6-AC1.7-RPC-Run-Management">
+        <snippet>RPC wrapper function specifications for run management: start_scrape_run(source_id: str) -&gt; str calls rpc_scrape_run_start(p_source_id=source_id) and returns run_id (UUID string). finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None calls rpc_scrape_run_finish() with validated status ("ok"/"partial"/"fail") and stats dictionary. RPC function signature: rpc_scrape_run_start(p_source_id) takes product_sources.id, not roaster_id directly. Response format: Supabase RPC returns data array, extract first element for run_id. Status enum values: "ok" (success), "partial" (completed with some issues), "fail" (failed). Stats format: JSON object with keys like {"products_found": 50, "products_processed": 48, "errors": 2}.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.6">
+        <snippet>Story 1.6 requirements: RPC function wrappers for run management operations. start_scrape_run(source_id: str) -&gt; str calls rpc_scrape_run_start(p_source_id=source_id) where source_id references product_sources.id, returns run_id (UUID string) from response, handles errors: raises DatabaseError if RPC call fails, logs run start with context: {"source_id": source_id, "run_id": run_id}. finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None calls rpc_scrape_run_finish(p_run_id=run_id, p_stats=stats, p_status=status), validates status is one of: "ok", "partial", "fail" (raises ValueError if invalid), validates stats is a dictionary (raises TypeError if not), handles errors: raises DatabaseError if RPC call fails, logs run completion with context: {"run_id": run_id, "status": status, "stats": stats}. Both functions use get_client() from supabase_client, RPC calls use .rpc() method: client.rpc("function_name", {"param": value}), errors include context (run_id, source_id) in exception messages, return values are properly typed (return type hints).</snippet>
+      </doc>
+      <doc path="docs/db/rpc.md" title="Database RPC Documentation" section="rpc_scrape_run_start-rpc_scrape_run_finish">
+        <snippet>rpc_scrape_run_start(p_source_id: string) -&gt; string: Starts a new scraping run and returns the run ID. Important: p_source_id references product_sources.id, not directly to roasters.id. The product_sources table links roasters to their scraping endpoints (base_url, products_endpoint). Creates a new record in scrape_runs table with source_id = p_source_id (foreign key to product_sources.id), started_at = current timestamp, status = NULL (set when run finishes), run_type = NULL. rpc_scrape_run_finish(p_run_id: string, p_stats: Json, p_status: run_status_enum) -&gt; undefined: Finishes a scraping run with statistics and status. Updates the scrape_runs record with finished_at = current timestamp, stats_json = p_stats (run statistics), status = p_status (one of: ok, partial, fail). Status Values: ok - Run completed successfully, partial - Run completed with some issues (warnings, but not fatal), fail - Run failed.</snippet>
+      </doc>
+      <doc path="docs/prd.md" title="Product Requirements Document" section="FR2-Database-Integration">
+        <snippet>Database Integration requirements specify Supabase RPC functions for run management operations. Run Management: rpc_scrape_run_start(p_source_id) - Start run (takes product_sources.id, not roaster_id), rpc_scrape_run_finish(run_id, stats, status) - Finish run with status ("ok"/"partial"/"fail"). System must use Supabase service role key for RPC calls. Connection pooling handled automatically by Supabase client library.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-6-rpc-function-wrappers-run-management.md" title="Story Draft" section="Dev Notes">
+        <snippet>Architecture patterns: RPC Wrapper Pattern - Functions wrap Supabase RPC calls with validation, error handling, and logging. Error Handling: Use DatabaseError exception for all database-related errors, consistent with Story 1.5. Structured Logging: Use get_logger() with structured context fields (source_id, run_id, status, stats). Type Safety: Use type hints (-&gt; str, -&gt; None, Dict) for better code clarity. Parameter Validation: Validate inputs before making RPC calls (status enum, stats type). Response Extraction: Handle Supabase RPC response format (data array or single value). Supabase RPC Call Pattern: client = get_client(), result = client.rpc("function_name", {"param": value}).execute(), Response format: result.data contains the return value, For string returns: result.data is the string or result.data[0] if array. RPC Function Signatures: rpc_scrape_run_start(p_source_id: str) -&gt; str - Returns run_id (UUID string), Critical: Takes product_sources.id, not roasters.id directly. rpc_scrape_run_finish(p_run_id: str, p_stats: Dict, p_status: str) -&gt; None - No return value, Status values: "ok", "partial", "fail" (case-sensitive), Stats format: JSON object with keys like {"products_found": 50, "products_processed": 48, "errors": 2}.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/database/supabase_client.py" kind="module" symbol="get_client" lines="27-79" reason="Supabase client singleton function to use for RPC calls. Returns Client instance that has .rpc() method for calling RPC functions. Follows singleton pattern with module-level _client variable." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="DatabaseError" lines="68-91" reason="Custom exception for database-related errors. Should be used to wrap all RPC call exceptions. Extends ScrapingError base class. Use exception chaining: raise DatabaseError(...) from e to preserve original exception." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" lines="162-197" reason="Structured logging function to use for run start and completion logging. Returns logger instance with optional context fields. Use logger.info() with extra parameter for structured logging: logger.info('message', extra={'source_id': source_id, 'run_id': run_id})." />
+      <artifact path="src/utils/logging.py" kind="formatter" symbol="JSONFormatter" lines="19-65" reason="JSON logging formatter for structured logs. Run management functions should use this for consistent log format with context fields." />
+      <artifact path="src/database/__init__.py" kind="package" symbol="__init__" lines="1-6" reason="Database package exports get_client. Should be updated to also export start_scrape_run and finish_scrape_run for convenient imports. Add to __all__ list: __all__ = ['get_client', 'start_scrape_run', 'finish_scrape_run']." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version="&gt;=2.0.0" reason="Supabase Python client library for database operations. Provides Client class with .rpc() method for calling RPC functions. Already in requirements.txt from Story 1.1." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>RPC Wrapper Pattern: Functions wrap Supabase RPC calls with validation, error handling, and logging</constraint>
+    <constraint>Error Handling: Use DatabaseError exception for all database-related errors (consistent with Story 1.5)</constraint>
+    <constraint>Structured Logging: Use get_logger() from src/utils/logging with structured context fields (source_id, run_id, status, stats)</constraint>
+    <constraint>Type Safety: Use type hints (-&gt; str, -&gt; None, Dict) for better code clarity</constraint>
+    <constraint>Parameter Validation: Validate inputs before making RPC calls (status enum, stats type)</constraint>
+    <constraint>Response Extraction: Handle Supabase RPC response format (data array or single value)</constraint>
+    <constraint>RPC Function Signature: rpc_scrape_run_start(p_source_id) takes product_sources.id, not roaster_id directly</constraint>
+    <constraint>Status Enum Values: "ok" (success), "partial" (completed with some issues), "fail" (failed) - case-sensitive</constraint>
+    <constraint>Stats Format: JSON object with keys like {"products_found": 50, "products_processed": 48, "errors": 2}</constraint>
+    <constraint>File Location: src/database/rpc_calls.py matches architecture specification</constraint>
+    <constraint>Naming: Consistent with established conventions (snake_case files, snake_case functions)</constraint>
+    <constraint>Exception Chaining: Use raise DatabaseError(...) from e to preserve original exception</constraint>
+    <constraint>Error Context: Include source_id, run_id, status in exception messages for debugging</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Returns singleton Supabase client instance. Use client.rpc("function_name", {"param": value}).execute() to call RPC functions.</description>
+    </interface>
+    <interface name="start_scrape_run" kind="function" signature="start_scrape_run(source_id: str) -&gt; str" path="src/database/rpc_calls.py">
+      <description>Starts a new scraping run by calling rpc_scrape_run_start(p_source_id=source_id). Returns run_id (UUID string) from response. Raises DatabaseError if RPC call fails. Logs run start with structured context.</description>
+    </interface>
+    <interface name="finish_scrape_run" kind="function" signature="finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None" path="src/database/rpc_calls.py">
+      <description>Finishes a scraping run by calling rpc_scrape_run_finish(p_run_id=run_id, p_stats=stats, p_status=status). Validates status is one of: "ok", "partial", "fail". Validates stats is a dictionary. Raises DatabaseError if RPC call fails. Logs run completion with structured context.</description>
+    </interface>
+    <interface name="rpc_scrape_run_start" kind="rpc" signature="rpc_scrape_run_start(p_source_id: str) -&gt; str" path="Supabase database">
+      <description>Supabase RPC function that starts a new scraping run. Takes p_source_id referencing product_sources.id (not roaster_id directly). Returns run_id as UUID string. Response format: {"data": ["&lt;uuid-string&gt;"]} or {"data": "&lt;uuid-string&gt;"}.</description>
+    </interface>
+    <interface name="rpc_scrape_run_finish" kind="rpc" signature="rpc_scrape_run_finish(p_run_id: str, p_stats: Json, p_status: run_status_enum) -&gt; undefined" path="Supabase database">
+      <description>Supabase RPC function that finishes a scraping run. Takes p_run_id (UUID string), p_stats (JSON object with run statistics), p_status (one of: "ok", "partial", "fail"). Returns undefined (no return value).</description>
+    </interface>
+    <interface name="DatabaseError" kind="exception" signature="class DatabaseError(ScrapingError)" path="src/utils/errors.py">
+      <description>Custom exception for database-related errors. Should be used to wrap all RPC call exceptions. Use exception chaining: raise DatabaseError(...) from e.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests using pytest framework. Test RPC calls, parameter validation, error handling, and logging. Mock get_client() and RPC responses for testing without real Supabase connection. Test file structure should be created in tests/unit/test_rpc_calls_run_management.py. Full test implementation should verify all acceptance criteria.</standards>
+    <locations>tests/unit/test_rpc_calls_run_management.py</locations>
+    <ideas>
+      <idea criterion="AC1">Test start_scrape_run() successfully calls RPC: Mock get_client(), mock client.rpc().execute() to return {"data": ["run-id-123"]}, verify run_id extracted correctly, verify function returns run_id as string</idea>
+      <idea criterion="AC1">Test start_scrape_run() handles empty response: Mock RPC to return {"data": []} or {"data": None}, verify DatabaseError raised with context message</idea>
+      <idea criterion="AC1">Test start_scrape_run() handles RPC errors: Mock RPC to raise Exception, verify DatabaseError raised with context (source_id in message), verify exception chaining preserved</idea>
+      <idea criterion="AC1">Test start_scrape_run() logs run start: Mock logger, verify logger.info() called with correct message and extra context {"source_id": source_id, "run_id": run_id}</idea>
+      <idea criterion="AC2">Test finish_scrape_run() successfully calls RPC: Mock get_client(), mock client.rpc().execute(), verify RPC called with correct parameters (p_run_id, p_stats, p_status)</idea>
+      <idea criterion="AC2">Test finish_scrape_run() validates status: Test with valid statuses ("ok", "partial", "fail"), test with invalid status ("invalid", "OK", "Partial"), verify ValueError raised with correct message</idea>
+      <idea criterion="AC2">Test finish_scrape_run() validates stats: Test with dict (valid), test with list/string/int (invalid), verify TypeError raised with correct message</idea>
+      <idea criterion="AC2">Test finish_scrape_run() handles RPC errors: Mock RPC to raise Exception, verify DatabaseError raised with context (run_id, status in message), verify exception chaining preserved</idea>
+      <idea criterion="AC2">Test finish_scrape_run() logs run completion: Mock logger, verify logger.info() called with correct message and extra context {"run_id": run_id, "status": status, "stats": stats}</idea>
+      <idea criterion="AC3">Test type hints: Verify function signatures have correct type hints (start_scrape_run(source_id: str) -&gt; str, finish_scrape_run(run_id: str, stats: Dict, status: str) -&gt; None)</idea>
+      <idea criterion="AC4">Test imports: Verify from src.database.rpc_calls import start_scrape_run, finish_scrape_run works without errors</idea>
+      <idea criterion="AC5">Test response extraction: Test with result.data as list ["run-id"], test with result.data as string "run-id", test with empty data, verify correct extraction and error handling</idea>
+      <idea criterion="AC6">Test error wrapping: Mock RPC to raise various exceptions (ValueError, ConnectionError, generic Exception), verify all wrapped in DatabaseError with context, verify exception chaining (from e)</idea>
+      <idea criterion="AC7">Test status validation: Test all valid values ("ok", "partial", "fail"), test invalid values ("invalid", "OK", "Partial", "", None), verify ValueError with message: f"Invalid status: {status}. Must be one of: 'ok', 'partial', 'fail'"</idea>
+      <idea criterion="AC8">Test stats validation: Test with dict (valid), test with list/string/int/None (invalid), verify TypeError with message: f"stats must be a dictionary, got {type(stats).__name__}"</idea>
+    </ideas>
+  </tests>
+</story-context>
+

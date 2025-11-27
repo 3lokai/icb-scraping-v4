@@ -1,0 +1,207 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4</storyId>
+    <title>Price History Storage</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-4-price-history-storage.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>price history to be stored for each variant</iWant>
+    <soThat>price changes can be tracked over time</soThat>
+    <tasks>
+      <task id="1" description="Create store_price_history method structure (AC: #1, #3)">
+        <subtask>Create async def store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str method signature</subtask>
+        <subtask>Add comprehensive docstring with purpose, parameters, return type, examples</subtask>
+        <subtask>Add type hints: from typing import Optional</subtask>
+        <subtask>Import required modules: from src.database.rpc_calls import insert_price</subtask>
+        <subtask>Import logging: from src.utils.logging import get_logger</subtask>
+        <subtask>Create module-level logger: _logger = get_logger(__name__)</subtask>
+        <subtask>Validate inputs: variant_id, price, currency, compare_at_price (AC: #3)</subtask>
+      </task>
+      <task id="2" description="Implement price data dictionary preparation (AC: #1)">
+        <subtask>Prepare price data dictionary with required fields: p_variant_id, p_price, p_currency</subtask>
+        <subtask>Prepare price data dictionary with optional fields: p_compare_at_price, p_recorded_at</subtask>
+        <subtask>Convert price to Decimal for precision (use decimal.Decimal for price calculations)</subtask>
+        <subtask>Convert compare_at_price to Decimal if provided (can be None)</subtask>
+        <subtask>Default currency to "INR" if not provided</subtask>
+        <subtask>Default recorded_at to None (database will use NOW())</subtask>
+        <subtask>Handle missing fields gracefully (use defaults or None)</subtask>
+      </task>
+      <task id="3" description="Implement RPC call for price storage (AC: #2)">
+        <subtask>Call rpc_insert_price() from rpc_calls module via rpc_calls.insert_price()</subtask>
+        <subtask>Pass all required and optional parameters from price data dictionary</subtask>
+        <subtask>Get price_id from RPC response</subtask>
+        <subtask>Validate price_id is not None or empty (raises error if invalid)</subtask>
+        <subtask>Handle RPC call failure: Log error with context, raise exception</subtask>
+        <subtask>Log RPC call: {"variant_id": variant_id, "price": price, "currency": currency, "price_id": price_id}</subtask>
+      </task>
+      <task id="4" description="Implement automatic price_current update verification (AC: #4)">
+        <subtask>Add optional verification query to check variants.price_current after price insertion</subtask>
+        <subtask>Query variants table: SELECT price_current FROM variants WHERE id = ?</subtask>
+        <subtask>Compare price_current with inserted price (should match)</subtask>
+        <subtask>Log price_current update verification: {"variant_id": variant_id, "price_current": price_current, "new_price": price}</subtask>
+        <subtask>Note: This is optional validation - database trigger handles update automatically</subtask>
+      </task>
+      <task id="5" description="Implement error handling and edge cases (AC: #5)">
+        <subtask>Handle missing variant_id: Log error, raise ValueError</subtask>
+        <subtask>Handle missing price: Log error, raise ValueError</subtask>
+        <subtask>Handle invalid price (negative or zero): Log error, raise ValueError</subtask>
+        <subtask>Handle missing currency: Log warning, default to "INR"</subtask>
+        <subtask>Handle invalid compare_at_price: Log warning, set to None</subtask>
+        <subtask>Handle RPC call failure: Log error with context, raise exception</subtask>
+        <subtask>Handle invalid variant_id: RPC will handle validation, log error if variant not found</subtask>
+        <subtask>Validate all inputs before RPC call</subtask>
+      </task>
+      <task id="6" description="Implement batch price processing support (AC: #6)">
+        <subtask>Method can be called multiple times for different variants</subtask>
+        <subtask>Each variant gets its own price record</subtask>
+        <subtask>Price history is stored for every run</subtask>
+        <subtask>Log batch processing: {"variants_processed": count, "prices_stored": count, "errors": count}</subtask>
+      </task>
+      <task id="7" description="Implement logging and observability (AC: #7)">
+        <subtask>Log price storage: {"variant_id": variant_id, "price": price, "currency": currency, "compare_at_price": compare_at_price, "price_id": price_id, "recorded_at": recorded_at}</subtask>
+        <subtask>Use structured logging with get_logger(__name__)</subtask>
+        <subtask>Include context fields when available (roaster_id, run_id, coffee_id)</subtask>
+        <subtask>Log warnings for missing optional fields</subtask>
+        <subtask>Log errors for RPC failures</subtask>
+        <subtask>Use structured JSON logging format</subtask>
+      </task>
+      <task id="8" description="Integrate with variant creation workflow (AC: #8)">
+        <subtask>Call store_price_history() after create_variant_records() completes</subtask>
+        <subtask>For each variant_id returned from create_variant_records():</subtask>
+        <subtask>Extract price from normalized variant data</subtask>
+        <subtask>Extract compare_at_price from normalized variant data (if available)</subtask>
+        <subtask>Call store_price_history(variant_id, price, currency, compare_at_price)</subtask>
+        <subtask>Handle errors gracefully (log error, continue with next variant)</subtask>
+        <subtask>Log integration: {"coffee_id": coffee_id, "variants_with_prices": count, "prices_stored": count}</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given variant_id and price data are available, when I store price history, then src/orchestrator/run_manager.py contains: Method: async def store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str, Prepares price data dictionary with required fields: p_variant_id (UUID string), p_price (Decimal/number), p_currency (string, defaults to "INR"), Prepares price data dictionary with optional fields: p_compare_at_price (Decimal/number, can be None), p_recorded_at (timestamp, defaults to NOW()), Calls rpc_insert_price() from rpc_calls module via rpc_calls.insert_price(), Gets price_id (UUID string) from RPC response, Validates price_id is not None or empty (raises error if invalid), Note: This automatically updates variants.price_current via database trigger/view when prices are inserted, Returns price_id (UUID string), Logs price storage: {"variant_id": variant_id, "price": price, "currency": currency, "compare_at_price": compare_at_price, "price_id": price_id}</criterion>
+    <criterion id="AC2">Given price data dictionary is prepared, when I call RPC function, then: Calls rpc_insert_price() from rpc_calls module via rpc_calls.insert_price(), Passes all required and optional parameters from price data dictionary, Gets price_id from RPC response, Validates price_id is not None or empty (raises error if invalid), Handles RPC call failure: Logs error with context, raises exception (price storage is critical), Logs RPC call: {"variant_id": variant_id, "price": price, "currency": currency, "price_id": price_id}</criterion>
+    <criterion id="AC3">Given price history storage is requested, when I validate inputs, then: Validates variant_id is not None or empty (raises ValueError if invalid), Validates price is not None (raises ValueError if None), Validates price is numeric and &gt; 0 (raises ValueError if invalid), Validates currency is not None or empty (raises ValueError if invalid, defaults to "INR" if not provided), Validates compare_at_price is numeric and &gt; 0 if provided (raises ValueError if invalid, can be None), Logs validation errors with context</criterion>
+    <criterion id="AC4">Given price history storage completes, when I verify automatic price_current update, then: Note: variants.price_current is updated automatically via database trigger/view when prices are inserted, No application-level code needed to update variants.price_current (handled by database), Verifies price_current update by querying variants table after price insertion (optional validation), Logs price_current update verification: {"variant_id": variant_id, "price_current": price_current, "new_price": price}</criterion>
+    <criterion id="AC5">Given price history storage encounters edge cases, when I handle edge cases, then: Missing variant_id: Logs error, raises ValueError (variant_id is required), Missing price: Logs error, raises ValueError (price is required), Invalid price (negative or zero): Logs error, raises ValueError (price must be &gt; 0), Missing currency: Logs warning, defaults to "INR" (currency defaults to INR for Indian roasters), Invalid compare_at_price (negative or zero): Logs warning, sets to None (compare_at_price is optional), RPC call failure: Logs error with context, raises exception (price storage is critical, don't continue), Invalid variant_id (doesn't exist in database): RPC will handle validation, logs error if variant not found, Handles all edge cases gracefully (validates inputs before RPC call)</criterion>
+    <criterion id="AC6">Given price history storage is called for multiple variants, when I process batch prices, then: Method can be called multiple times for different variants (one price per variant), Each variant gets its own price record in prices table, Price history is stored for every run (enables price change tracking over time), Logs batch processing: {"variants_processed": count, "prices_stored": count, "errors": count}</criterion>
+    <criterion id="AC7">Given price history storage is requested, when I log storage results, then: Logs price storage: {"variant_id": variant_id, "price": price, "currency": currency, "compare_at_price": compare_at_price, "price_id": price_id, "recorded_at": recorded_at}, Uses structured logging with get_logger(__name__) from src.utils.logging, Includes context fields when available (roaster_id, run_id, coffee_id), Logs warnings for missing optional fields (compare_at_price), Logs errors for RPC failures, Uses structured JSON logging format</criterion>
+    <criterion id="AC8">Given price history storage is integrated with variant creation, when I store prices after variant creation, then: Method is called after create_variant_records() completes (Story 4.3), For each variant_id returned from create_variant_records(): Extracts price from normalized variant data, Extracts compare_at_price from normalized variant data (if available), Calls store_price_history(variant_id, price, currency, compare_at_price), Handles errors gracefully (log error, continue with next variant), Logs integration: {"coffee_id": coffee_id, "variants_with_prices": count, "prices_stored": count}</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="Price History Storage">
+        <snippet>Price History Storage: Store price records via rpc_insert_price() for each variant, tracking price changes over time. Method store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str prepares price data dictionary with required fields (p_variant_id, p_price, p_currency) and optional fields (p_compare_at_price, p_recorded_at), calls rpc_insert_price(), returns price_id. Note: This automatically updates variants.price_current via database trigger/view when prices are inserted.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Price Record Schema" section="RPC Function">
+        <snippet>RPC Function: rpc_insert_price(). Required Parameters: p_variant_id (UUID string), p_price (Decimal/normalized price), p_currency (String, defaults to "INR"). Optional Parameters: p_compare_at_price (Decimal/optional compare-at price), p_recorded_at (Timestamp, defaults to NOW()). Returns: price_id (UUID string). Note: This automatically updates variants.price_current via database trigger/view when prices are inserted.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-4-price-history-storage.md" title="Story Draft" section="Acceptance Criteria">
+        <snippet>Story 4.4 requirements: Price history storage for each variant. Method store_price_history() prepares price data dictionary with required fields (p_variant_id, p_price, p_currency) and optional fields (p_compare_at_price, p_recorded_at). Calls rpc_insert_price() from rpc_calls module, gets price_id from response, validates price_id, returns price_id. Note: This automatically updates variants.price_current via database trigger/view when prices are inserted. Integration: Called after create_variant_records() completes, extracts price from normalized variant data.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-4.4">
+        <snippet>Story 4.4 requirements: Price history storage for each variant. Method async store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str. Prepares price data dictionary with required fields (p_variant_id, p_price, p_currency) and optional fields (p_compare_at_price, p_recorded_at). Calls rpc_insert_price() from rpc_calls module. Gets price_id from response. Note: This automatically updates variants.price_current via database trigger/view. Price storage: Separate table (prices) for history tracking. variants.price_current: Updated automatically via database trigger/view when prices inserted.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-3-variant-record-creation.md" title="Previous Story" section="Acceptance Criteria">
+        <snippet>Story 4.3 creates variant records and returns variant_id (UUID string) list. Story 4.4 uses variant_id from Story 4.3 to associate prices with variant records. Follows same RPC pattern: rpc_calls.insert_price() wrapper function, error handling with DatabaseError, parameter structure with p_ prefix, response handling with price_id validation, structured logging with context fields. Integration: Called after create_variant_records() completes, extracts price from normalized variant data.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-1-variant-data-extraction-normalization.md" title="Previous Story" section="Acceptance Criteria">
+        <snippet>Normalized variant structure includes price and compare_at_price fields: {"weight_g": int, "sku": str, "platform_variant_id": Optional[str], "grind": Optional[str], "pack_count": int, "price": Decimal, "compare_at_price": Optional[Decimal], "in_stock": bool, "stock_qty": Optional[int], "subscription_available": Optional[bool], "source_raw": Dict}. Story 4.4 receives normalized variant data from Story 4.1 - extracts price and compare_at_price from normalized variant data.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/4-2-coffee-record-creation.md" title="Previous Story" section="Acceptance Criteria">
+        <snippet>Story 4.2 creates coffee records and returns coffee_id (UUID string). Story 4.4 integrates with variant creation workflow (Story 4.3) which uses coffee_id from Story 4.2. Follows same RPC pattern: rpc_calls wrapper functions, error handling with DatabaseError, parameter structure with p_ prefix, response handling with ID validation, structured logging with context fields.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-7-rpc-function-wrappers-data-operations.md" title="RPC Function Wrapper" section="insert_price">
+        <snippet>RPC function wrapper insert_price() from Epic 1 Story 1.7. Function signature: insert_price(price_data: Dict) -&gt; str. Required parameters: p_variant_id, p_price, p_currency. Optional parameters: p_compare_at_price, p_recorded_at. Returns price_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures. Note: This updates variants.price_current via database trigger/view automatically. No separate update is needed.</snippet>
+      </doc>
+      <doc path="docs/db/rpc.md" title="RPC Function Documentation" section="rpc_insert_price">
+        <snippet>RPC function rpc_insert_price() signature: rpc_insert_price(p_variant_id: string, p_price: number, p_currency?: string, p_compare_at_price?: number, p_recorded_at?: timestamp) -&gt; string. Inserts a new price record and returns the price ID. Note: This automatically updates variants.price_current via database trigger/view when prices are inserted.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/run_manager.py" kind="module" symbol="run_manager" lines="1-872" reason="Orchestrator module containing store_price_history() method. Module handles price history storage from normalized variant data. Method signature: async def store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str. Implements all acceptance criteria: input validation, price data dictionary preparation, RPC call, edge case handling, structured logging, integration with variant creation workflow." />
+      <artifact path="src/orchestrator/run_manager.py" kind="function" symbol="create_variant_records" lines="450-872" reason="Previous method from Story 4.3. Returns list of variant_ids. Story 4.4 integrates with this method - called after create_variant_records() completes. Follows same pattern for price storage: RPC wrapper usage, error handling, parameter structure, response handling, structured logging. Reference implementation for store_price_history() method." />
+      <artifact path="src/orchestrator/run_manager.py" kind="function" symbol="create_coffee_record" lines="76-449" reason="Previous method from Story 4.2. Follows same RPC pattern: rpc_calls wrapper functions, error handling with DatabaseError, parameter structure with p_ prefix, response handling with ID validation, structured logging with context fields. Reference implementation for store_price_history() method." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="insert_price" lines="581-690" reason="RPC function wrapper for price history storage. store_price_history() calls insert_price(price_data: Dict) -&gt; str. Required parameters: p_variant_id, p_price, p_currency. Optional parameters: p_compare_at_price, p_recorded_at. Returns price_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures. Note: This updates variants.price_current via database trigger/view automatically. No separate update is needed." />
+      <artifact path="src/database/supabase_client.py" kind="function" symbol="get_client" lines="27-80" reason="Supabase client singleton for database queries. store_price_history() uses get_client() for optional price_current verification queries. Returns Supabase client instance for querying variants table to check price_current after price insertion." />
+      <artifact path="src/utils/logging.py" kind="function" symbol="get_logger" lines="162-197" reason="Logger factory function for structured logging. store_price_history() uses module-level logger: _logger = get_logger(__name__). Use _logger.info() for price storage, _logger.warning() for edge cases, _logger.error() for RPC failures. Include context fields: roaster_id, run_id, coffee_id, variant_id, price_id." />
+      <artifact path="src/extractors/normalizers.py" kind="function" symbol="normalize_variants" lines="1-200" reason="Variant normalization function from Story 4.1. Returns normalized variant dictionaries with price and compare_at_price fields. Story 4.4 extracts price and compare_at_price from normalized variant data returned by this function." />
+      <artifact path="docs/db/rpc.md" kind="documentation" symbol="rpc_insert_price" reason="RPC function documentation. rpc_insert_price() signature includes all required and optional parameters. Note: This automatically updates variants.price_current via database trigger/view when prices are inserted. No application-level code needed to update variants.price_current." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="typing" version="stdlib" reason="Optional type hint for store_price_history() method signature: Optional[float] for compare_at_price parameter" />
+        <package name="decimal" version="stdlib" reason="Decimal precision for price calculations. store_price_history() converts price and compare_at_price to Decimal for precision before storing in database." />
+        <package name="asyncio" version="stdlib" reason="Async/await support for store_price_history() method (async def) and database queries (await)" />
+      </python>
+      <internal>
+        <module name="src.database.rpc_calls" symbol="insert_price" reason="RPC function wrapper from Epic 1 Story 1.7. store_price_history() calls insert_price(price_data: Dict) -&gt; str with all required and optional parameters. Returns price_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures. Note: This updates variants.price_current via database trigger/view automatically." />
+        <module name="src.database.supabase_client" symbol="get_client" reason="Supabase client singleton for database queries. store_price_history() uses get_client() for optional price_current verification queries. Returns Supabase client instance for querying variants table to check price_current after price insertion." />
+        <module name="src.utils.logging" symbol="get_logger" reason="Structured logging utility. store_price_history() uses module-level logger: _logger = get_logger(__name__). Use _logger.info() for price storage, _logger.warning() for edge cases, _logger.error() for RPC failures. Include context fields: roaster_id, run_id, coffee_id, variant_id, price_id." />
+        <module name="src.extractors.normalizers" symbol="normalize_variants" reason="Variant normalization function from Story 4.1. Returns normalized variant dictionaries with price and compare_at_price fields. Story 4.4 extracts price and compare_at_price from normalized variant data returned by this function." />
+      </internal>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint type="architecture">RPC Function Pattern: All database operations use RPC functions from Epic 1 for data integrity and conflict resolution. store_price_history() calls insert_price() from rpc_calls module. Follows Epic 1's RPC function pattern.</constraint>
+    <constraint type="error-handling">Error Handling: Handle errors gracefully for batch processing (log error, continue with next variant, don't stop processing on partial failures). RPC call failures should log error and raise exception (price storage is critical). Input validation failures should log error and raise ValueError (fail-fast approach).</constraint>
+    <constraint type="logging">Structured Logging: Use existing module-level logger: _logger = get_logger(__name__). Log price storage with structured context fields: variant_id, price, currency, compare_at_price, price_id, recorded_at. Include context fields when available (roaster_id, run_id, coffee_id). Log warnings for missing optional fields. Log errors for RPC failures.</constraint>
+    <constraint type="type-safety">Type Safety: Use type hints (Optional[float] for compare_at_price parameter). Import Optional from typing module. Convert price and compare_at_price to Decimal for precision before storing in database.</constraint>
+    <constraint type="validation">Input Validation: Validate inputs before processing (variant_id, price, currency, compare_at_price). Fail-fast approach for invalid inputs. Required fields: variant_id (UUID string), price (numeric, &gt; 0), currency (string, defaults to "INR"). Optional fields: compare_at_price (numeric, &gt; 0 if provided, can be None). Raises ValueError for invalid inputs.</constraint>
+    <constraint type="price-current-update">Price Current Update: variants.price_current is updated automatically via database trigger/view when prices are inserted. No application-level code needed to update variants.price_current (handled by database). Optional verification query can check price_current after price insertion for validation.</constraint>
+    <constraint type="location">File Location: src/orchestrator/run_manager.py matches architecture specification (Price History Storage module). File exists and contains create_coffee_record() method from Story 4.2 and create_variant_records() method from Story 4.3. Add store_price_history() method to same file.</constraint>
+    <constraint type="naming">Naming Conventions: Follow existing patterns (snake_case methods, descriptive names). Consistent with established conventions from Stories 1.1-4.3. Method name: store_price_history().</constraint>
+    <constraint type="testing">Testing Standards: Comprehensive test coverage (all acceptance criteria). Use pytest framework. Use pytest-asyncio for async test support. Follow same thoroughness as Stories 1.1-4.3. Test file location: tests/unit/test_run_manager_price_storage.py. Use mocking for RPC calls and Supabase client to avoid dependencies.</constraint>
+    <constraint type="async-pattern">Async Pattern: store_price_history() is async method (async def) to support async/await pattern for database operations. Database queries for optional price_current verification use Supabase client (synchronous, but called within async method).</constraint>
+    <constraint type="integration">Integration: store_price_history() is called after create_variant_records() completes (Story 4.3). For each variant_id returned from create_variant_records(): Extracts price from normalized variant data (Story 4.1), Extracts compare_at_price from normalized variant data (if available), Calls store_price_history(variant_id, price, currency, compare_at_price). Handles errors gracefully (log error, continue with next variant).</constraint>
+    <constraint type="currency-default">Currency Default: Currency defaults to "INR" for Indian roasters. If currency is not provided or is None/empty, default to "INR". Log warning when defaulting currency.</constraint>
+    <constraint type="decimal-precision">Decimal Precision: Convert price and compare_at_price to Decimal for precision before storing in database. Use decimal.Decimal for price calculations to avoid floating-point precision issues.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="store_price_history" kind="method" signature="async def store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str" path="src/orchestrator/run_manager.py">
+      <description>Stores price history for a variant. Prepares price data dictionary with required fields (p_variant_id, p_price, p_currency) and optional fields (p_compare_at_price, p_recorded_at). Calls rpc_insert_price() from rpc_calls module, gets price_id from response, validates price_id, returns price_id. Note: This automatically updates variants.price_current via database trigger/view when prices are inserted. Handles errors gracefully (log error, raise exception for critical failures).</description>
+    </interface>
+    <interface name="insert_price" kind="function" signature="insert_price(price_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>RPC function wrapper for price history storage. store_price_history() calls insert_price(price_data: Dict) -&gt; str with all required and optional parameters. Required parameters: p_variant_id, p_price, p_currency. Optional parameters: p_compare_at_price, p_recorded_at. Returns price_id (UUID string). Raises ValueError for missing required parameters, DatabaseError for RPC failures. Note: This updates variants.price_current via database trigger/view automatically. No separate update is needed.</description>
+    </interface>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Supabase client singleton for database queries. store_price_history() uses get_client() for optional price_current verification queries. Returns Supabase client instance for querying variants table to check price_current after price insertion. Query pattern: SELECT price_current FROM variants WHERE id = ?</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -&gt; logging.Logger" path="src/utils/logging.py">
+      <description>Logger factory function for structured logging. store_price_history() uses module-level logger: _logger = get_logger(__name__). Use _logger.info() for price storage, _logger.warning() for edge cases, _logger.error() for RPC failures. Include context fields: roaster_id, run_id, coffee_id, variant_id, price_id.</description>
+    </interface>
+    <interface name="create_variant_records" kind="method" signature="async def create_variant_records(coffee_id: str, variants: List[Dict], availability: Optional[Dict] = None) -&gt; List[str]" path="src/orchestrator/run_manager.py">
+      <description>Creates variant records from normalized variant data. Returns list of variant_ids. Story 4.4 integrates with this method - called after create_variant_records() completes. For each variant_id returned: Extracts price from normalized variant data, Extracts compare_at_price from normalized variant data (if available), Calls store_price_history(variant_id, price, currency, compare_at_price).</description>
+    </interface>
+    <interface name="normalize_variants" kind="function" signature="normalize_variants(variants: List[Dict], platform: str) -&gt; List[Dict]" path="src/extractors/normalizers.py">
+      <description>Variant normalization function from Story 4.1. Returns normalized variant dictionaries with price and compare_at_price fields. Story 4.4 extracts price and compare_at_price from normalized variant data returned by this function.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest framework for unit testing. Use pytest-asyncio for async test support. Follow comprehensive test coverage pattern from Stories 1.1-4.3. Test all acceptance criteria, edge cases, error handling, and type validation. Test file location: tests/unit/test_run_manager_price_storage.py. Use pytest fixtures for common test data. Test structure: Test imports, Test success cases (price storage with all fields), Test input validation (missing variant_id, missing price, invalid price, missing currency, invalid compare_at_price), Test RPC call (successful storage, RPC failure, invalid price_id response), Test edge cases (missing fields, invalid price values, RPC failures), Test price_current update verification (optional validation), Test batch processing (multiple variants), Test logging (structured logs, context fields), Test integration with variant creation workflow. Use mocking for RPC calls and Supabase client to avoid dependencies.</standards>
+    <locations>
+      <location>tests/unit/test_run_manager_price_storage.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1">Test store_price_history() method structure: Test method signature: async def store_price_history(variant_id: str, price: float, currency: str, compare_at_price: Optional[float] = None) -&gt; str. Test price data dictionary preparation with required fields: p_variant_id, p_price, p_currency. Test price data dictionary preparation with optional fields: p_compare_at_price, p_recorded_at. Test method returns price_id (UUID string). Test calls rpc_insert_price() from rpc_calls module. Test validates price_id is not None or empty. Test logs price storage with structured context.</test>
+      <test ac="AC2">Test RPC call: Test calls rpc_insert_price() from rpc_calls module via rpc_calls.insert_price(). Test passes all required and optional parameters from price data dictionary. Test gets price_id from RPC response. Test validates price_id is not None or empty (raises error if invalid). Test handles RPC call failure: Log error with context, raise exception. Test logs RPC call: {"variant_id": variant_id, "price": price, "currency": currency, "price_id": price_id}.</test>
+      <test ac="AC3">Test input validation: Test validates variant_id is not None or empty (raises ValueError if invalid). Test validates price is not None (raises ValueError if None). Test validates price is numeric and &gt; 0 (raises ValueError if invalid). Test validates currency is not None or empty (raises ValueError if invalid, defaults to "INR" if not provided). Test validates compare_at_price is numeric and &gt; 0 if provided (raises ValueError if invalid, can be None). Test logs validation errors with context.</test>
+      <test ac="AC4">Test automatic price_current update verification: Test variants.price_current is updated automatically via database trigger/view (no application-level code needed). Test optional verification query to check price_current after price insertion. Test compares price_current with inserted price (should match). Test logs price_current update verification: {"variant_id": variant_id, "price_current": price_current, "new_price": price}.</test>
+      <test ac="AC5">Test edge case handling: Test missing variant_id: Log error, raise ValueError. Test missing price: Log error, raise ValueError. Test invalid price (negative or zero): Log error, raise ValueError. Test missing currency: Log warning, default to "INR". Test invalid compare_at_price (negative or zero): Log warning, set to None. Test RPC call failure: Log error with context, raise exception. Test invalid variant_id (doesn't exist in database): RPC will handle validation, log error if variant not found. Test all edge cases handled gracefully (validates inputs before RPC call).</test>
+      <test ac="AC6">Test batch price processing: Test method can be called multiple times for different variants. Test each variant gets its own price record. Test price history is stored for every run. Test logs batch processing: {"variants_processed": count, "prices_stored": count, "errors": count}.</test>
+      <test ac="AC7">Test structured logging: Test logs price storage: {"variant_id": variant_id, "price": price, "currency": currency, "compare_at_price": compare_at_price, "price_id": price_id, "recorded_at": recorded_at}. Test uses structured logging with get_logger(__name__) from src.utils.logging. Test includes context fields when available (roaster_id, run_id, coffee_id). Test logs warnings for missing optional fields. Test logs errors for RPC failures. Test uses structured JSON logging format.</test>
+      <test ac="AC8">Test integration with variant creation workflow: Test method is called after create_variant_records() completes. Test for each variant_id returned from create_variant_records(): Extracts price from normalized variant data, Extracts compare_at_price from normalized variant data (if available), Calls store_price_history(variant_id, price, currency, compare_at_price). Test handles errors gracefully (log error, continue with next variant). Test logs integration: {"coffee_id": coffee_id, "variants_with_prices": count, "prices_stored": count}.</test>
+    </ideas>
+  </tests>
+</story-context>
+

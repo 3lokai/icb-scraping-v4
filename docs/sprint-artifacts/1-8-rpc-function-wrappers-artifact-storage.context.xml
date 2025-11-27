@@ -1,0 +1,163 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>8</storyId>
+    <title>RPC Function Wrappers - Artifact Storage</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-8-rpc-function-wrappers-artifact-storage.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system administrator</asA>
+    <iWant>RPC function wrapper for artifact storage</iWant>
+    <soThat>HTML artifacts can be stored with proper metadata</soThat>
+    <tasks>
+      <task id="1" description="Create RPC calls module structure">
+        <subtask>Verify src/database/rpc_calls.py exists (from Story 1.6)</subtask>
+        <subtask>Import json module for JSON serialization</subtask>
+        <subtask>Import Dict from typing module (if not already imported)</subtask>
+        <subtask>Verify get_client is imported from src.database.supabase_client</subtask>
+        <subtask>Verify DatabaseError is imported from src.utils.errors</subtask>
+        <subtask>Verify get_logger is imported from src.utils.logging</subtask>
+        <subtask>Verify module-level logger exists: _logger = get_logger(__name__)</subtask>
+      </task>
+      <task id="2" description="Implement record_artifact() function">
+        <subtask>Define function signature: def record_artifact(artifact_data: Dict) -&gt; str:</subtask>
+        <subtask>Add function docstring explaining purpose, parameters, return type, exceptions</subtask>
+        <subtask>Validate required parameters: p_body_len (int), p_http_status (int), p_run_id (non-empty str), p_url (non-empty str)</subtask>
+        <subtask>Raise appropriate exceptions: TypeError for wrong type, ValueError for missing/empty</subtask>
+        <subtask>Handle p_saved_json parameter: serialize Dict to JSON string using json.dumps(), pass through if string, omit if None</subtask>
+        <subtask>Handle JSON serialization errors: catch TypeError from json.dumps(), raise ValueError</subtask>
+        <subtask>Get Supabase client: client = get_client()</subtask>
+        <subtask>Prepare RPC parameters: copy artifact_data, handle p_saved_json serialization</subtask>
+        <subtask>Call RPC function: result = client.rpc("rpc_record_artifact", rpc_params).execute()</subtask>
+        <subtask>Extract artifact_id from response: artifact_id = result.data[0] or handle single value</subtask>
+        <subtask>Validate response has data: raise DatabaseError if empty</subtask>
+        <subtask>Log artifact storage: logger.info("Artifact recorded", extra={"run_id": run_id, "url": url, "artifact_id": artifact_id})</subtask>
+        <subtask>Handle errors: wrap exceptions in DatabaseError with context (run_id, url)</subtask>
+        <subtask>Return artifact_id as string</subtask>
+      </task>
+      <task id="3" description="Update database package exports">
+        <subtask>Update src/database/__init__.py to export record_artifact</subtask>
+        <subtask>Add to __all__ list: __all__ = [..., "record_artifact"]</subtask>
+        <subtask>Verify imports work: from src.database import record_artifact</subtask>
+      </task>
+      <task id="4" description="Testing">
+        <subtask>Create test file tests/unit/test_rpc_calls_artifact_storage.py</subtask>
+        <subtask>Test that function can be imported</subtask>
+        <subtask>Test record_artifact() successfully calls RPC and returns artifact_id</subtask>
+        <subtask>Test record_artifact() validates p_body_len (raises TypeError for non-int)</subtask>
+        <subtask>Test record_artifact() validates p_http_status (raises TypeError for non-int)</subtask>
+        <subtask>Test record_artifact() validates p_run_id (raises ValueError for missing/empty)</subtask>
+        <subtask>Test record_artifact() validates p_url (raises ValueError for missing/empty)</subtask>
+        <subtask>Test record_artifact() serializes p_saved_json Dict to JSON</subtask>
+        <subtask>Test record_artifact() passes through p_saved_json string as-is</subtask>
+        <subtask>Test record_artifact() omits p_saved_json if None</subtask>
+        <subtask>Test record_artifact() handles JSON serialization errors (raises ValueError)</subtask>
+        <subtask>Test record_artifact() handles empty response (raises DatabaseError)</subtask>
+        <subtask>Test record_artifact() handles RPC errors (raises DatabaseError with context)</subtask>
+        <subtask>Test record_artifact() logs artifact storage with correct context</subtask>
+        <subtask>Test error messages include context (run_id, url)</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given Supabase client is configured, when I call record_artifact(artifact_data: Dict) -&gt; str, then src/database/rpc_calls.py contains: Function record_artifact(artifact_data: Dict) -&gt; str that calls rpc_record_artifact(**artifact_data), Uses get_client() from src.database.supabase_client to get Supabase client instance, Calls RPC function using .rpc("rpc_record_artifact", artifact_data).execute(), Required parameters validated: p_body_len (int), p_http_status (int), p_run_id (str, references scrape_runs.id), p_url (str), Optional parameters supported: p_saved_html_path (str, local file path), p_saved_json (Dict, stored as JSON in artifact_data column), Critical: Parameter is p_run_id but stored in scrape_artifacts.scrape_run_id column (not run_id), Critical: p_saved_json parameter stored as artifact_data JSON field in scrape_artifacts table, Extracts artifact_id (UUID string) from response data (first element of data array), Returns artifact_id as string, Handles errors: raises DatabaseError if RPC call fails, Logs artifact storage with structured logging: {"run_id": run_id, "url": url, "artifact_id": artifact_id} at INFO level, Error messages include context: run_id and url in exception message, Critical: p_saved_json Dict is serialized to JSON before RPC call (if dict provided, use json.dumps())</criterion>
+    <criterion id="AC2">Function validates required parameters before RPC call: Validates p_body_len is an integer (raises TypeError if not), Validates p_http_status is an integer (raises TypeError if not), Validates p_run_id is a non-empty string (raises ValueError if missing or empty), Validates p_url is a non-empty string (raises ValueError if missing or empty), Error messages include parameter name and expected type</criterion>
+    <criterion id="AC3">Function handles p_saved_json parameter correctly: If p_saved_json is provided and is a Dict, serializes to JSON string using json.dumps(), If p_saved_json is already a string, passes through as-is, If p_saved_json is None, omits from RPC call (optional parameter), Validates JSON serialization doesn't fail (raises ValueError if serialization fails)</criterion>
+    <criterion id="AC4">Function has proper type hints: record_artifact(artifact_data: Dict) -&gt; str, Import Dict from typing module, Import json module for JSON serialization</criterion>
+    <criterion id="AC5">Function can be imported: from src.database.rpc_calls import record_artifact</criterion>
+    <criterion id="AC6">RPC response handling correctly extracts artifact_id from Supabase response: Supabase RPC returns data in format: {"data": ["&lt;uuid-string&gt;"]}, Extract first element: result.data[0] or result.data if single value, Handle empty response: raises DatabaseError if no data returned</criterion>
+    <criterion id="AC7">Error handling wraps Supabase exceptions in DatabaseError: Catch Exception from RPC call, Wrap in DatabaseError with descriptive message including context (run_id, url), Use exception chaining: raise DatabaseError(...) from e</criterion>
+    <criterion id="AC8">Logging includes all relevant context: Log artifact storage: INFO level with context {"run_id": run_id, "url": url, "artifact_id": artifact_id}, Log errors: ERROR level with exception context and run_id, url</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-1.md" title="Epic Technical Specification" section="AC1.8-Artifact-Storage">
+        <snippet>RPC wrapper record_artifact(artifact_data) calls rpc_record_artifact() with p_run_id (stored as scrape_run_id column), p_saved_json stored as artifact_data JSON field. Artifact storage RPC function: rpc_record_artifact(**artifact_data) -&gt; str returns artifact_id. Required: p_body_len, p_http_status, p_run_id, p_url. Optional: p_saved_html_path, p_saved_json (stored as artifact_data JSON field). Critical: Parameter is p_run_id but stored in scrape_artifacts.scrape_run_id column.</snippet>
+      </doc>
+      <doc path="docs/db/rpc.md" title="Database RPC Functions" section="rpc_record_artifact">
+        <snippet>RPC function signature: rpc_record_artifact(p_body_len: number, p_http_status: number, p_run_id: string, p_url: string, p_saved_html_path?: string, p_saved_json?: Json) -&gt; string. Records a scraping artifact and returns the artifact ID. Parameter mapping: p_run_id maps to scrape_artifacts.scrape_run_id column (note: column name is scrape_run_id, not run_id), p_saved_json maps to scrape_artifacts.artifact_data column (stores raw artifact JSON data), p_saved_html_path maps to scrape_artifacts.saved_html_path column (local filesystem path, 1-month retention). Artifacts are created before coffee records exist, so there's no direct link to coffees table at creation time.</snippet>
+      </doc>
+      <doc path="docs/db/tables.md" title="Database Tables" section="scrape_artifacts">
+        <snippet>scrape_artifacts table structure: id (UUID, primary key), scrape_run_id (string, foreign key to scrape_runs.id), url (string), http_status (number), body_len (number), saved_html_path (string, local filesystem path, 1-month retention), artifact_data (Json, raw artifact JSON data), validation_status (string), validation_errors (Json), validation_warnings (Json), created_at (string, NOT NULL, used for 1-month retention cleanup), processed_at (string). Relationships: scrape_run_id references scrape_runs.id. Indexes: idx_scrape_artifacts_created_at for retention cleanup, idx_scrape_artifacts_status partial index, idx_scrape_artifacts_run_id partial index.</snippet>
+      </doc>
+      <doc path="docs/epics.md" title="Epic Details" section="Story-1.8">
+        <snippet>Story 1.8 requirements: Function record_artifact(artifact_data: Dict) -&gt; str that calls rpc_record_artifact(**artifact_data), Required parameters: p_body_len (int), p_http_status (int), p_run_id (str), p_url (str), Optional parameters: p_saved_html_path (str), p_saved_json (Dict, stored as JSON in artifact_data column), Critical: Parameter is p_run_id but stored in scrape_artifacts.scrape_run_id column (not run_id), Critical: p_saved_json parameter stored as artifact_data JSON field in scrape_artifacts table, Returns artifact_id (UUID string), Validates required parameters, Serializes p_saved_json Dict to JSON before RPC call, Error handling with DatabaseError, Structured logging with context.</snippet>
+      </doc>
+      <doc path="docs/sprint-artifacts/1-8-rpc-function-wrappers-artifact-storage.md" title="Story Draft" section="Dev Notes">
+        <snippet>Architecture patterns: RPC Wrapper Pattern - Function wraps Supabase RPC call with validation, error handling, and logging. Error Handling - Use DatabaseError exception for all database-related errors, consistent with Stories 1.5-1.7. Structured Logging - Use get_logger() with structured context fields (run_id, url, artifact_id). Type Safety - Use type hints (-&gt; str, Dict) for better code clarity. Parameter Validation - Validate inputs before making RPC calls (required fields, types). Response Extraction - Handle Supabase RPC response format (data array or single value). JSON Serialization - Serialize Dict to JSON string for p_saved_json parameter.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/database/rpc_calls.py" kind="module" symbol="rpc_calls" lines="1-680" reason="Existing RPC wrapper module from Stories 1.6-1.7. Contains start_scrape_run(), finish_scrape_run(), upsert_coffee(), upsert_variant(), upsert_coffee_image(), insert_price(). Shows established patterns for RPC wrapper functions: parameter validation, error handling with DatabaseError, structured logging, response extraction. record_artifact() should follow same patterns." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="start_scrape_run" lines="20-89" reason="Example RPC wrapper function showing pattern: Get client, call RPC, extract response (handle list/string), validate response, log with context, error handling with DatabaseError. record_artifact() should follow same pattern." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="upsert_coffee" lines="170-323" reason="Example RPC wrapper with parameter validation: Required parameters list, validate missing params, raise ValueError. Shows Dict parameter handling pattern. record_artifact() should validate p_body_len, p_http_status, p_run_id, p_url similarly." />
+      <artifact path="src/utils/errors.py" kind="exception" symbol="DatabaseError" lines="68-92" reason="DatabaseError exception class extending ScrapingError. Used for all database-related errors. record_artifact() should raise DatabaseError for RPC failures, with context (run_id, url) in error message." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" lines="162-197" reason="Structured logging function to use for artifact storage logging. Returns logger instance with optional context fields (roaster_id, product_id, run_id). Use module-level logger: _logger = get_logger(__name__), then log with extra context: logger.info("Artifact recorded", extra={"run_id": run_id, "url": url, "artifact_id": artifact_id})." />
+      <artifact path="src/database/__init__.py" kind="package" symbol="__init__" lines="1-23" reason="Database package exports. Currently exports: get_client, start_scrape_run, finish_scrape_run, upsert_coffee, upsert_variant, upsert_coffee_image, insert_price. Should add record_artifact to __all__ list and imports." />
+      <artifact path="src/database/supabase_client.py" kind="function" symbol="get_client" reason="Supabase client singleton function. Returns Supabase client instance. Use client.rpc("rpc_record_artifact", params).execute() to call RPC function." />
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="supabase" version="&gt;=2.0.0" reason="Supabase Python client library for database operations. Provides RPC call functionality via client.rpc()." />
+        <package name="typing" reason="Python standard library for type hints. Provides Dict type for function signatures." />
+        <package name="json" reason="Python standard library for JSON serialization. Provides json.dumps() to serialize Dict to JSON string for p_saved_json parameter." />
+      </ecosystem>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>RPC Wrapper Pattern: Function wraps Supabase RPC call with validation, error handling, and logging (consistent with Stories 1.6-1.7)</constraint>
+    <constraint>Error Handling: Use DatabaseError exception for all database-related errors (consistent with other RPC wrappers)</constraint>
+    <constraint>Structured Logging: Use get_logger() from src/utils/logging with structured context fields (run_id, url, artifact_id)</constraint>
+    <constraint>Type Safety: Use type hints (Dict, -&gt; str) for better code clarity</constraint>
+    <constraint>Parameter Validation: Validate inputs before making RPC calls (required fields, types) - raise TypeError for wrong type, ValueError for missing/empty</constraint>
+    <constraint>Response Extraction: Handle Supabase RPC response format (data array or single value) - result.data[0] if list, result.data if string</constraint>
+    <constraint>JSON Serialization: Serialize Dict to JSON string for p_saved_json parameter using json.dumps(), pass through if string, omit if None</constraint>
+    <constraint>Column Name Mapping: Parameter is p_run_id but stored in scrape_artifacts.scrape_run_id column (not run_id) - this is handled by RPC function, wrapper just passes p_run_id</constraint>
+    <constraint>JSON Storage: p_saved_json Dict is stored in scrape_artifacts.artifact_data JSON column - RPC function handles storage, wrapper just serializes Dict to JSON string</constraint>
+    <constraint>File Location: src/database/rpc_calls.py matches architecture specification (file exists from Story 1.6)</constraint>
+    <constraint>Naming: Consistent with established conventions (snake_case functions, descriptive names)</constraint>
+    <constraint>Error Context: Error messages must include context: run_id and url in exception message</constraint>
+    <constraint>Logging Context: Log artifact storage with context: {"run_id": run_id, "url": url, "artifact_id": artifact_id} at INFO level</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="record_artifact" kind="function" signature="record_artifact(artifact_data: Dict) -&gt; str" path="src/database/rpc_calls.py">
+      <description>RPC wrapper function for artifact storage. Calls rpc_record_artifact(**artifact_data) with validated parameters. Required: p_body_len (int), p_http_status (int), p_run_id (str), p_url (str). Optional: p_saved_html_path (str), p_saved_json (Dict/str, serialized to JSON if Dict). Returns artifact_id (UUID string) from response. Raises TypeError for invalid parameter types, ValueError for missing/empty required parameters or JSON serialization errors, DatabaseError for RPC failures. Logs artifact storage with structured context.</description>
+    </interface>
+    <interface name="rpc_record_artifact" kind="rpc" signature="rpc_record_artifact(p_body_len: number, p_http_status: number, p_run_id: string, p_url: string, p_saved_html_path?: string, p_saved_json?: Json) -&gt; string" path="Supabase database">
+      <description>Supabase RPC function that stores HTML artifacts. Required parameters: p_body_len (number), p_http_status (number), p_run_id (string, references scrape_runs.id), p_url (string). Optional parameters: p_saved_html_path (string, local filesystem path), p_saved_json (Json, stored as artifact_data JSON column). Parameter mapping: p_run_id maps to scrape_artifacts.scrape_run_id column (note: column name is scrape_run_id, not run_id), p_saved_json maps to scrape_artifacts.artifact_data column (stores raw artifact JSON data), p_saved_html_path maps to scrape_artifacts.saved_html_path column (local filesystem path, 1-month retention). Returns artifact_id as UUID string. Response format: {"data": ["&lt;uuid-string&gt;"]} or {"data": "&lt;uuid-string&gt;"}. Note: Artifacts are created before coffee records exist, so there's no direct link to coffees table at creation time.</description>
+    </interface>
+    <interface name="get_client" kind="function" signature="get_client() -&gt; Client" path="src/database/supabase_client.py">
+      <description>Returns singleton Supabase client instance. Use client.rpc("rpc_record_artifact", params).execute() to call RPC function.</description>
+    </interface>
+    <interface name="DatabaseError" kind="exception" signature="class DatabaseError(ScrapingError)" path="src/utils/errors.py">
+      <description>Custom exception for database-related errors. Should be raised for RPC call failures, with context (run_id, url) in error message. Use exception chaining: raise DatabaseError(...) from e.</description>
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: Optional[str] = None, ...) -&gt; Logger" path="src/utils/logging.py">
+      <description>Structured logging function. Use module-level logger: _logger = get_logger(__name__), then log with extra context: logger.info("Artifact recorded", extra={"run_id": run_id, "url": url, "artifact_id": artifact_id}).</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests using pytest framework. Test parameter validation, JSON serialization, RPC call, response extraction, error handling, and logging. Mock get_client() and RPC responses for testing without real Supabase connection. Test file structure should be created in tests/unit/test_rpc_calls_artifact_storage.py. Full test implementation should verify all acceptance criteria.</standards>
+    <locations>tests/unit/test_rpc_calls_artifact_storage.py</locations>
+    <ideas>
+      <idea criterion="AC1">Test record_artifact() successfully calls RPC and returns artifact_id: Mock get_client(), mock RPC response with data array ["artifact-uuid"], verify function returns artifact_id string, verify RPC called with correct parameters</idea>
+      <idea criterion="AC2">Test parameter validation: Mock get_client(), test p_body_len validation (raises TypeError for non-int), test p_http_status validation (raises TypeError for non-int), test p_run_id validation (raises ValueError for missing/empty), test p_url validation (raises ValueError for missing/empty), verify error messages include parameter name and expected type</idea>
+      <idea criterion="AC3">Test p_saved_json handling: Test Dict serialization (calls json.dumps()), test string pass-through (passes as-is), test None omission (not included in RPC call), test JSON serialization errors (raises ValueError if json.dumps() fails)</idea>
+      <idea criterion="AC4">Test type hints: Verify function signature has Dict type hint, verify return type is -&gt; str, verify imports (Dict from typing, json module)</idea>
+      <idea criterion="AC5">Test import: Verify from src.database.rpc_calls import record_artifact works, verify from src.database import record_artifact works (after adding to __init__.py)</idea>
+      <idea criterion="AC6">Test response extraction: Test array response (result.data[0]), test string response (result.data), test empty response (raises DatabaseError), test None response (raises DatabaseError)</idea>
+      <idea criterion="AC7">Test error handling: Mock RPC to raise Exception, verify DatabaseError raised with context (run_id, url), verify exception chaining (from e), verify error message includes run_id and url</idea>
+      <idea criterion="AC8">Test logging: Mock logger, verify INFO logged on success with context {"run_id": run_id, "url": url, "artifact_id": artifact_id}, verify ERROR logged on failure with exception context and run_id, url</idea>
+    </ideas>
+  </tests>
+</story-context>
+

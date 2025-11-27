@@ -1,0 +1,243 @@
+<story-context id="bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>7</storyId>
+    <title>Logs Page</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-27</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <lastVerified>2025-01-27</lastVerified>
+    <sourceStoryPath>docs/sprint-artifacts/6-7-logs-page.md</sourceStoryPath>
+    <implementationPath>dashboard/pages/logs.py</implementationPath>
+    <codeReviewStatus>not-started</codeReviewStatus>
+  </metadata>
+
+  <story>
+    <asA>operations team member</asA>
+    <iWant>to view real-time and historical logs</iWant>
+    <soThat>I can debug issues and monitor system activity</soThat>
+    <tasks>
+      - Task 1: Implement log data fetching (AC: #2, #10)
+      - Task 2: Implement log parsing and formatting (AC: #2, #13)
+      - Task 3: Implement filter bar for logs page (AC: #1, #7)
+      - Task 4: Implement log viewer display (AC: #2, #11)
+      - Task 5: Implement auto-refresh functionality (AC: #3)
+      - Task 6: Implement follow mode (AC: #4)
+      - Task 7: Implement search highlighting (AC: #12)
+      - Task 8: Implement export functionality (AC: #5)
+      - Task 9: Implement clear functionality (AC: #6)
+      - Task 10: Implement loading states (AC: #8)
+      - Task 11: Implement empty states (AC: #9)
+      - Task 12: Implement responsive design (AC: #11)
+      - Task 13: Implement performance optimizations (AC: #10)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    AC1: Logs page displays filter bar (using FilterBar component, UX Spec section 5.4) with Log Level multi-select (DEBUG, INFO, WARNING, ERROR, CRITICAL) with color-coded badges, Roaster searchable dropdown (filters as you type, debounced 300ms, UX Spec section 9.1), Run ID searchable dropdown (list of recent run IDs, debounced 300ms), Search full-text search across log messages (debounced 300ms, highlights matching text), Apply/Reset buttons on right, active filters show count badge, horizontal layout, wraps on mobile (UX Spec section 7.2).
+
+    AC2: Logs page displays log viewer with monospace font ("SF Mono", "Monaco", "Consolas", monospace, UX Spec section 3.2), log entry format [TIMESTAMP] [LEVEL] [MODULE] Message with context JSON below, color coding by level (DEBUG gray #757575, INFO blue #1E88E5, WARNING amber #FB8C00, ERROR red #E53935, CRITICAL dark red #C62828), timestamps ISO format (clickable to filter by time), context collapsible JSON context below each log entry (Show/Hide button), log entries displayed in chronological order (newest first by default), data fetched from structured JSON logs (from src/utils/logging.py JSONFormatter output).
+
+    AC3: Logs page provides auto-refresh functionality with toggle checkbox for auto-refresh (default: off), configurable interval dropdown (5s, 10s, 30s options), auto-refresh updates log viewer with new logs at specified interval, uses st.rerun() with time.sleep() or Streamlit's auto-refresh mechanism, loading indicator during refresh (spinner or "Refreshing..." message).
+
+    AC4: Logs page provides follow mode with toggle checkbox for follow mode (default: off), when enabled auto-scrolls to bottom for real-time viewing, uses JavaScript or Streamlit's scroll behavior to auto-scroll, follow mode works with auto-refresh (scrolls to bottom after each refresh), visual indicator when follow mode is active.
+
+    AC5: Logs page provides export functionality with "Export" button (top right) downloads filtered logs as text file, exports all filtered logs (not just current page), preserves formatting (monospace, color coding as plain text annotations), includes all log details (Timestamp, Level, Module, Message, Context JSON), uses st.download_button for file download, file format .txt with UTF-8 encoding.
+
+    AC6: Logs page provides clear functionality with "Clear" button clears displayed logs from viewer (doesn't delete from database/log files), clears only the displayed logs, not the filter settings, confirmation dialog before clearing (optional, UX Spec section 8.1), after clearing viewer shows empty state message.
+
+    AC7: Logs page filters persist in session state and URL with filters stored in st.session_state (UX Spec section 10.1), filters persisted in URL query parameters (shareable URLs), filters restore on page reload, auto-refresh interval and follow mode state persist in session state.
+
+    AC8: Logs page handles loading states with "Loading logs..." message during initial fetch (UX Spec section 6.1), skeleton log viewer during data fetch, loading spinner during filter application, loading indicator during auto-refresh.
+
+    AC9: Logs page handles empty states with "No logs match your filters" message with clear filters button (UX Spec section 6.3), "Clear Filters" button in empty state, graceful handling when no logs exist, empty state shown when filters return no results.
+
+    AC10: Logs page meets performance requirements with page loads quickly (<2 seconds, UX Spec section 11.2), handles large log volumes efficiently (virtual scrolling or pagination if needed, UX Spec section 9.1), caching cache filter options (roasters, run IDs), stale-while-revalidate for log data (UX Spec section 9.2), efficient log parsing (streaming or pagination for very large log files).
+
+    AC11: Logs page is responsive with horizontal scroll on mobile for log viewer (UX Spec section 7.2), filter bar wraps on mobile, log viewer adapts to screen size, controls (auto-refresh, follow mode, export, clear) accessible on mobile.
+
+    AC12: Logs page search highlights matching text with full-text search highlights matching text in log messages, highlight color Yellow background #FFF9C4 for matches, search is case-insensitive (optional, configurable), search works across message, module, and context fields, search results show count (e.g., "Found 15 matches").
+
+    AC13: Logs page log context is displayed clearly with context JSON is collapsible (Show/Hide button), context displayed in formatted JSON (pretty-printed, indented), context includes roaster_id, product_id, run_id, exception, extra_fields, context links clickable roaster_id, product_id, run_id (links to respective pages), context displayed in monospace font with syntax highlighting (optional).
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification</title>
+        <section>Logs Page Design, Component Library Design, Database Integration, Performance Considerations, Error Handling</section>
+        <snippet>Epic 6 builds a Streamlit-based monitoring and operations dashboard. The Logs Page displays real-time and historical log viewer with filters (log level, roaster, run ID, search full-text), auto-refresh toggle (5s, 10s, 30s options configurable), follow mode toggle (auto-scroll to bottom for real-time viewing), logs with color coding by level (DEBUG: Gray, INFO: Blue, WARNING: Amber, ERROR: Red, CRITICAL: Dark red), logs in monospace font with collapsible JSON context, export functionality (export filtered logs as text file), clear button. Log source: Determine if logs are stored in database table or log files. Check src/utils/logging.py for log output destination. If logs are file-based, implement file reading with efficient streaming/pagination. If logs are database-stored, query from appropriate table. Log format: Structured JSON logs from src/utils/logging.py JSONFormatter with fields: timestamp, level, logger, message, roaster_id, product_id, run_id, exception, extra_fields. Auto-refresh: Use st.rerun() with time.sleep() or Streamlit's auto-refresh mechanism. Consider using st.empty() containers for dynamic updates. Follow mode: Use JavaScript or Streamlit's scroll behavior to auto-scroll to bottom. Consider using st.components.v1.html() for JavaScript-based scrolling. Virtual scrolling: For very long logs, consider pagination or virtual scrolling (UX Spec section 9.1). Streamlit doesn't natively support virtual scrolling, use pagination instead. Search highlighting: Implement text highlighting using HTML/CSS or Streamlit markdown with HTML. Use yellow background #FFF9C4 for matches. Context display: Format context JSON with pretty-printing and indentation. Make context links clickable (roaster_id, product_id, run_id → respective pages).</snippet>
+      </doc>
+      <doc>
+        <path>docs/ux-design-specification.md</path>
+        <title>UX Design Specification</title>
+        <section>4.6 Logs Page, 3.2 Typography, 5.4 Filter Bar, 6.1 Loading States, 6.3 Empty States, 7.2 Responsive Design, 9.1 Performance, 9.2 Caching, 10.1 Streamlit Considerations, 11.2 Performance</section>
+        <snippet>Logs page provides real-time and historical log viewing with filters, auto-refresh, and export. FilterBar component provides consistent filtering interface with horizontal layout, multiple filter types (select, multiselect, date, search, slider), Apply/Reset buttons, active filter count badge. Log viewer: Monospace font ("SF Mono", "Monaco", "Consolas", monospace) for log entries, color coding by level (DEBUG gray #757575, INFO blue #1E88E5, WARNING amber #FB8C00, ERROR red #E53935, CRITICAL dark red #C62828), log entry format [TIMESTAMP] [LEVEL] [MODULE] Message with context JSON below, collapsible JSON context (Show/Hide button), timestamps clickable to filter by time, context links clickable (roaster_id, product_id, run_id → respective pages). Auto-refresh: Toggle checkbox (default: off), configurable interval dropdown (5s, 10s, 30s options), loading indicator during refresh. Follow mode: Toggle checkbox (default: off), auto-scrolls to bottom for real-time viewing, visual indicator when active. Export: "Export" button (top right) downloads filtered logs as text file, preserves formatting, includes all log details. Clear: "Clear" button clears displayed logs (doesn't delete from database/log files), confirmation dialog optional. Search highlighting: Full-text search highlights matching text (yellow background #FFF9C4), case-insensitive optional, search results show count. Responsive design: Mobile <768px shows horizontal scroll for log viewer, filter bar wraps on mobile. Performance: Page load target <2 seconds, caching with @st.cache_data(ttl=60) for log data (60s TTL for real-time logs), virtual scrolling or pagination for large log volumes.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-4-error-tracking-page.md</path>
+        <title>Story 6.4: Error Tracking Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.4 established patterns for querying scrape_artifacts table with validation_status = 'invalid' OR validation_errors IS NOT NULL. FilterBar component enhanced with date range selection (tuple of dates), multi-select support, searchable dropdown with debouncing - reuse same patterns for logs page. ExpandableTableRow component enhanced with styling (light gray background #F5F5F5, 24px padding, chevron animation) - reuse for log context display. Supabase query patterns: Established patterns for querying scrape_artifacts table with joins to product_sources and roasters - use similar pattern for logs if logs are database-stored. Session state patterns: Use st.session_state for filters and pagination - same pattern applies to logs page. Caching patterns: Use @st.cache_data(ttl=60) for error data (60s TTL for real-time error tracking) - use same TTL for log data (60s for real-time logs). Loading states: Skeleton table component available in tables.py - reuse for logs page. Empty states: Pattern established for empty states with clear filters button - reuse for logs page. Responsive design: CSS already includes responsive breakpoints - same breakpoints apply to logs page. Filter persistence: Filters stored in st.session_state and URL query parameters - same pattern for logs page. CSV export: CSV export functionality implemented with st.download_button - reuse for logs page (text file export instead of CSV). Database schema notes: scrape_artifacts table uses validation_errors JSON field (array of error objects), validation_status enum: 'valid', 'invalid', 'warning', join scrape_artifacts → product_sources → roasters for roaster names. Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets, use st.expander for collapsible sections.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-5-warning-tracking-page.md</path>
+        <title>Story 6.5: Warning Tracking Page</title>
+        <section>Implementation Notes, Learnings, Database Schema Notes</section>
+        <snippet>Story 6.5 established patterns for querying scrape_artifacts table with validation_status = 'warning' OR validation_warnings IS NOT NULL. FilterBar component enhanced with multi-select, date range, searchable dropdowns - reuse same patterns for logs page. Display patterns: Table display, expandable rows, color coding, MetricCard usage - similar patterns for log viewer. Component usage: StatusBadge, MetricCard, FilterBar components used correctly - reuse StatusBadge for log level display. Performance: Caching with appropriate TTLs, pagination, lazy loading - use similar patterns for logs page. Color coding: Warning type badges use amber/orange colors, confidence scores use red/amber/green - use similar color coding for log levels.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/6-1-streamlit-app-structure.md</path>
+        <title>Story 6.1: Streamlit App Structure</title>
+        <section>Implementation Notes, Component Library, Design System</section>
+        <snippet>Dashboard app structure already created with dashboard/pages/logs.py as placeholder. FilterBar component exists in dashboard/components/filter_bar.py with full implementation. Design system CSS already loaded in main app with color palette, typography, spacing, responsive breakpoints. Streamlit patterns: st.session_state for state, @st.cache_data for caching, query parameters for filters (UX Spec section 10.1). Error handling pattern: Error boundary wrapper function available in main app - wrap page functions in try/except blocks.</snippet>
+      </doc>
+      <doc>
+        <path>src/utils/logging.py</path>
+        <title>Structured JSON Logging Utility</title>
+        <section>JSONFormatter, ContextAdapter, get_logger, log format structure</section>
+        <snippet>Structured JSON logging configuration for ICB Scraping System v4. JSONFormatter class formats log records as JSON with fields: timestamp (ISO format with Z), level (DEBUG, INFO, WARNING, ERROR, CRITICAL), logger (module name), message (log message), roaster_id (optional context field), product_id (optional context field), run_id (optional context field), exception (exception info if present), extra_fields (additional fields). Logs are written to console via StreamHandler with JSONFormatter. Log format: JSON string with all fields. Context fields are added via ContextAdapter when logger is created with context. get_logger() function creates logger instance with optional context fields (roaster_id, product_id, run_id). Logs are output to console (stdout/stderr), not to database table or log files. To read logs, need to read from console output or log files if redirected. If logs are stored in files, need to read from log files. If logs are stored in database, need to query from logs table (if exists).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/pages/errors.py</path>
+        <kind>page implementation</kind>
+        <symbol>fetch_errors, parse_validation_errors, format_error_message, render_error_details, render_error_row, format_relative_time, format_datetime</symbol>
+        <lines>63-89, 91-100, 123-163, 253-580</lines>
+        <reason>Reference implementation for filter bar, pagination, expandable rows, CSV export, filter persistence patterns. Shows how to query Supabase with joins, use @st.cache_data for caching, implement filter persistence with session state and URL parameters, format timestamps, implement expandable row details with styling. Parse validation_errors JSON field pattern - create similar parse_log_json() function for logs. Error parsing handles string JSON, single error object, list of errors - same pattern applies to logs. Timestamp formatting: format_relative_time() and format_datetime() functions show how to format timestamps for display.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/filter_bar.py</path>
+        <kind>component</kind>
+        <symbol>FilterBar</symbol>
+        <lines>1-222</lines>
+        <reason>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider), Apply/Reset buttons, active filter count badge. Enhanced in Story 6.3 with date range selection (tuple of dates). Reuse for logs page with log-specific filters (log level multi-select, roaster searchable dropdown, run ID searchable dropdown, full-text search).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow, render_skeleton_table</symbol>
+        <lines>1-85</lines>
+        <reason>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced in Story 6.3 with styling (light gray background #F5F5F5, 24px padding). render_skeleton_table utility for loading states. Reuse for log context display with log-specific content (context JSON, clickable links).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-70</lines>
+        <reason>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for log level display with color coding (DEBUG gray, INFO blue, WARNING amber, ERROR red, CRITICAL dark red).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/logs.py</path>
+        <kind>page implementation</kind>
+        <symbol>placeholder implementation</symbol>
+        <lines>1-45</lines>
+        <reason>Placeholder logs page implementation. Need to implement full functionality: log data fetching, log parsing, filter bar, log viewer, auto-refresh, follow mode, search highlighting, export, clear, loading states, empty states, responsive design, performance optimizations.</reason>
+      </artifact>
+      <artifact>
+        <path>src/utils/logging.py</path>
+        <kind>utility</kind>
+        <symbol>JSONFormatter, ContextAdapter, get_logger, setup_logging</symbol>
+        <lines>1-211</lines>
+        <reason>Structured JSON logging utility. JSONFormatter formats log records as JSON with fields: timestamp, level, logger, message, roaster_id, product_id, run_id, exception, extra_fields. Logs are written to console via StreamHandler. To read logs, need to read from console output or log files if redirected. If logs are stored in files, need to read from log files. If logs are stored in database, need to query from logs table (if exists). Use this as reference for log format structure when parsing logs.</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>service</kind>
+        <symbol>get_client</symbol>
+        <lines>1-50</lines>
+        <reason>Supabase client singleton get_client() function. Use for all database queries if logs are stored in database table. Import pattern: from src.database.supabase_client import get_client. Client provides table() method for querying: client.table("logs").select(...).eq(...).execute(). Note: Check if logs table exists in database schema. If logs are file-based, use file reading instead.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/styles/main.css</path>
+        <kind>stylesheet</kind>
+        <symbol>monospace-font, log-viewer, expandable-details-container, status-badge, skeleton</symbol>
+        <lines>1-458</lines>
+        <reason>Design system CSS with color palette, typography, spacing, responsive breakpoints, accessibility features. Includes monospace font styling for log viewer ("SF Mono", "Monaco", "Consolas", monospace), expandable-details-container styling (light gray background #F5F5F5, 24px padding), status-badge styling with color variants (success, warning, error, info, neutral), skeleton loading state styling. Responsive breakpoints: Mobile <768px, Tablet 768-1024px, Desktop >1024px. Log level colors: DEBUG gray #757575, INFO blue #1E88E5, WARNING amber #FB8C00, ERROR red #E53935, CRITICAL dark red #C62828.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Dashboard framework for building UI. Provides st.session_state for state management, @st.cache_data for caching, st.pagination for pagination, st.download_button for file download, st.expander for collapsible sections, st.multiselect for multi-select filters, st.selectbox for single select filters, st.text_input for search input, st.checkbox for auto-refresh and follow mode toggles, st.rerun() for auto-refresh, st.empty() for dynamic updates, st.components.v1.html() for JavaScript-based scrolling.</package>
+        <package name="supabase" version=">=2.0.0">Supabase client for database queries (if logs are stored in database table). Provides table() method for querying logs table with filters, joins, sorting. Use get_client() from src.database.supabase_client to get singleton client instance. Note: Check if logs table exists in database schema. If logs are file-based, use file reading instead.</package>
+        <package name="json" version="built-in">JSON parsing library for parsing structured JSON logs from src/utils/logging.py JSONFormatter output. Use json.loads() to parse JSON log strings, json.dumps() for pretty-printing context JSON.</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Log source determination: Determine if logs are stored in database table or log files. Check src/utils/logging.py for log output destination. JSONFormatter writes logs to console via StreamHandler. If logs are redirected to files, read from log files. If logs are stored in database, query from logs table (if exists). If logs are file-based, implement file reading with efficient streaming/pagination for very large log files. If logs are database-stored, query from appropriate table with joins to roasters and scrape_runs tables for roaster names and run information.</constraint>
+    <constraint>Log format: Structured JSON logs from src/utils/logging.py JSONFormatter with fields: timestamp (ISO format with Z), level (DEBUG, INFO, WARNING, ERROR, CRITICAL), logger (module name), message (log message), roaster_id (optional context field), product_id (optional context field), run_id (optional context field), exception (exception info if present), extra_fields (additional fields). Parse JSON log strings using json.loads(). Handle malformed JSON gracefully (show error message, skip invalid logs).</constraint>
+    <constraint>FilterBar component: Use existing FilterBar component from dashboard/components/filter_bar.py (enhanced in Story 6.3). Support log-specific filters: log level (multi-select: DEBUG, INFO, WARNING, ERROR, CRITICAL with color-coded badges), roaster (searchable dropdown, debounced 300ms), run ID (searchable dropdown, debounced 300ms, list of recent run IDs), search (full-text search across log messages, debounced 300ms, highlights matching text). Store filters in st.session_state, persist in URL query parameters for shareable URLs.</constraint>
+    <constraint>Log viewer display: Monospace font ("SF Mono", "Monaco", "Consolas", monospace, UX Spec section 3.2) for log entries. Log entry format: [TIMESTAMP] [LEVEL] [MODULE] Message with context JSON below. Color coding by level: DEBUG gray #757575, INFO blue #1E88E5, WARNING amber #FB8C00, ERROR red #E53935, CRITICAL dark red #C62828. Timestamps: ISO format, clickable to filter by time. Context: Collapsible JSON context below each log entry (Show/Hide button). Log entries displayed in chronological order (newest first by default).</constraint>
+    <constraint>Auto-refresh: Toggle checkbox for auto-refresh (default: off). Configurable interval dropdown (5s, 10s, 30s options). Auto-refresh updates log viewer with new logs at specified interval. Use st.rerun() with time.sleep() or Streamlit's auto-refresh mechanism. Consider using st.empty() containers for dynamic updates. Loading indicator during refresh (spinner or "Refreshing..." message). Store auto-refresh state and interval in st.session_state.</constraint>
+    <constraint>Follow mode: Toggle checkbox for follow mode (default: off). When enabled, auto-scrolls to bottom for real-time viewing. Use JavaScript or Streamlit's scroll behavior to auto-scroll. Consider using st.components.v1.html() for JavaScript-based scrolling. Follow mode works with auto-refresh (scrolls to bottom after each refresh). Visual indicator when follow mode is active. Store follow mode state in st.session_state.</constraint>
+    <constraint>Search highlighting: Full-text search highlights matching text in log messages. Highlight color: Yellow background #FFF9C4 for matches. Search is case-insensitive (optional, configurable). Search works across message, module, and context fields. Search results show count (e.g., "Found 15 matches"). Implement text highlighting using HTML/CSS or Streamlit markdown with HTML.</constraint>
+    <constraint>Context display: Context JSON is collapsible (Show/Hide button). Context displayed in formatted JSON (pretty-printed, indented using json.dumps(indent=2)). Context includes: roaster_id, product_id, run_id, exception, extra_fields. Context links: Clickable roaster_id, product_id, run_id (links to respective pages). Context displayed in monospace font with syntax highlighting (optional). Use ExpandableTableRow component or similar for collapsible context display.</constraint>
+    <constraint>Export functionality: "Export" button (top right) downloads filtered logs as text file. Exports all filtered logs (not just current page). Preserves formatting (monospace, color coding as plain text annotations). Includes all log details: Timestamp, Level, Module, Message, Context JSON. Use st.download_button for file download. File format: .txt with UTF-8 encoding.</constraint>
+    <constraint>Clear functionality: "Clear" button clears displayed logs from viewer (doesn't delete from database/log files). Clears only the displayed logs, not the filter settings. Confirmation dialog before clearing (optional, UX Spec section 8.1). After clearing, viewer shows empty state message.</constraint>
+    <constraint>Loading states: Display "Loading logs..." message during initial fetch (UX Spec section 6.1). Display skeleton log viewer during data fetch (use render_skeleton_table from tables.py or custom skeleton). Display loading spinner during filter application. Display loading indicator during auto-refresh.</constraint>
+    <constraint>Empty states: Display "No logs match your filters" message with clear filters button (UX Spec section 6.3). "Clear Filters" button in empty state. Graceful handling when no logs exist. Empty state shown when filters return no results.</constraint>
+    <constraint>Responsive design: Test horizontal scroll on mobile (<768px) for log viewer (UX Spec section 7.2). Test filter bar wraps on mobile. Test log viewer adapts to screen size. Test controls (auto-refresh, follow mode, export, clear) accessible on mobile. Ensure all components work on different screen sizes (Mobile <768px, Tablet 768-1024px, Desktop >1024px).</constraint>
+    <constraint>Performance: Page load target <2 seconds (UX Spec section 11.2). Handle large log volumes efficiently (virtual scrolling or pagination if needed, UX Spec section 9.1). Caching: Cache filter options (roasters, run IDs) with @st.cache_data(ttl=300), stale-while-revalidate for log data with @st.cache_data(ttl=60) (60s TTL for real-time logs, UX Spec section 9.2). Efficient log parsing (streaming or pagination for very large log files).</constraint>
+    <constraint>Error handling: Wrap database queries (if logs are database-stored) or file reading (if logs are file-based) in try/except blocks, show user-friendly error messages with retry buttons. Error categories: Database connection errors (if database-stored), File reading errors (if file-based), Log parsing errors (malformed JSON), Query timeout errors. Use error boundary wrapper function from main app - wrap page functions in try/except blocks.</constraint>
+    <constraint>Logging: Use structured logging from src.utils.logging for page-level errors. Log format: Structured JSON logs with timestamp, level, module, message, context (tech spec section Logs Page).</constraint>
+    <constraint>Streamlit compatibility: Streamlit manages widget state automatically - don't manually manage session state for widgets. Use st.expander for collapsible sections (log context). Remove key parameter from st.expander() for compatibility with older Streamlit versions (use unique label approach instead).</constraint>
+    <constraint>Python path: Project root added to sys.path in streamlit_app.py - same pattern needed in logs.py for src module imports. Import pattern: Add project root to sys.path, then import from src.database.supabase_client, src.utils.logging.</constraint>
+    <constraint>Color coding: Log level colors: DEBUG gray #757575, INFO blue #1E88E5, WARNING amber #FB8C00, ERROR red #E53935, CRITICAL dark red #C62828. Use StatusBadge component or inline styles for log level display. Color coding helps users quickly identify log severity.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>get_client</name>
+      <kind>function</kind>
+      <signature>def get_client() -> Client</signature>
+      <path>src/database/supabase_client.py</path>
+      <description>Supabase client singleton get_client() function. Use for all database queries if logs are stored in database table. Client provides table() method for querying: client.table("logs").select(...).eq(...).execute(). Note: Check if logs table exists in database schema. If logs are file-based, use file reading instead.</description>
+    </interface>
+    <interface>
+      <name>FilterBar</name>
+      <kind>component function</kind>
+      <signature>def FilterBar(filters: List[Dict[str, Any]], onApply: Optional[Callable[[Dict[str, Any]], None]] = None, onReset: Optional[Callable[[], None]] = None) -> Dict[str, Any]</signature>
+      <path>dashboard/components/filter_bar.py</path>
+      <description>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider), Apply/Reset buttons, active filter count badge. Enhanced in Story 6.3 with date range selection (tuple of dates). Reuse for logs page with log-specific filters (log level multi-select, roaster searchable dropdown, run ID searchable dropdown, full-text search).</description>
+    </interface>
+    <interface>
+      <name>StatusBadge</name>
+      <kind>component function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+      <description>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for log level display with color coding (DEBUG gray, INFO blue, WARNING amber, ERROR red, CRITICAL dark red).</description>
+    </interface>
+    <interface>
+      <name>get_logger</name>
+      <kind>function</kind>
+      <signature>def get_logger(name: Optional[str] = None, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None) -> logging.Logger</signature>
+      <path>src/utils/logging.py</path>
+      <description>Get a logger instance with optional context fields. Use for page-level error logging. Import pattern: from src.utils.logging import get_logger. Logger provides error(), info(), warning() methods with structured JSON logging format: timestamp, level, module, message, context. Reference for log format structure when parsing logs.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Manual testing of logs page, filter bar, log viewer, auto-refresh, follow mode, search highlighting, export, clear, filter persistence, loading states, empty states, responsive design, and performance. Use structured logging from src.utils.logging for page-level errors. Test log parsing handles all log formats correctly (JSON strings, malformed JSON). Test log viewer displays logs correctly with color coding, timestamps, context. Test auto-refresh works correctly at specified intervals. Test follow mode works correctly (auto-scrolls to bottom). Test search highlighting works correctly. Test export generates correct text file. Test clear functionality works correctly. Test filter persistence (session state, URL parameters). Test loading states during data fetch. Test empty states when no logs match filters. Test page load performance (<2 seconds). Test responsive design on different screen sizes.</standards>
+    <locations>Manual testing only (no automated unit tests for this story). Test files location: tests/unit/ (for future component unit tests). Integration tests: tests/integration/ (for future integration tests).</locations>
+    <ideas>
+      <test ac="AC1">Test filter bar displays all filter types correctly (log level, roaster, run ID, search). Test filter bar Apply/Reset buttons work correctly. Test filter bar active filters count badge updates correctly. Test filter bar horizontal layout wraps on mobile.</test>
+      <test ac="AC2">Test log viewer displays logs correctly with monospace font. Test log entry format [TIMESTAMP] [LEVEL] [MODULE] Message with context JSON below. Test color coding by level (DEBUG gray, INFO blue, WARNING amber, ERROR red, CRITICAL dark red). Test timestamps are clickable (filter by time). Test context is collapsible (Show/Hide button). Test log entries displayed in chronological order (newest first by default). Test data fetched from structured JSON logs correctly.</test>
+      <test ac="AC3">Test auto-refresh toggle checkbox works correctly (default: off). Test interval dropdown works correctly (5s, 10s, 30s options). Test auto-refresh updates log viewer with new logs at specified interval. Test loading indicator during refresh (spinner or "Refreshing..." message).</test>
+      <test ac="AC4">Test follow mode toggle checkbox works correctly (default: off). Test follow mode auto-scrolls to bottom when enabled. Test follow mode works with auto-refresh (scrolls to bottom after each refresh). Test visual indicator when follow mode is active.</test>
+      <test ac="AC5">Test export functionality works correctly ("Export" button top right). Test text file exports all filtered logs with all log details. Test file format is .txt with UTF-8 encoding. Test formatting is preserved (monospace, color coding as plain text annotations).</test>
+      <test ac="AC6">Test clear functionality works correctly ("Clear" button clears displayed logs). Test clear doesn't delete from database/log files. Test clear only clears displayed logs, not filter settings. Test confirmation dialog before clearing (optional). Test empty state message after clearing.</test>
+      <test ac="AC7">Test filters persist in session state (st.session_state). Test filters persist in URL query parameters (shareable URLs). Test filters restore on page reload. Test auto-refresh interval and follow mode state persist in session state.</test>
+      <test ac="AC8">Test loading states display correctly ("Loading logs..." message during initial fetch, skeleton log viewer during data fetch, loading spinner during filter application, loading indicator during auto-refresh).</test>
+      <test ac="AC9">Test empty states display correctly ("No logs match your filters" message with clear filters button, "Clear Filters" button in empty state, graceful handling when no logs exist, empty state shown when filters return no results).</test>
+      <test ac="AC10">Test page load performance (<2 seconds). Test page handles large log volumes efficiently (virtual scrolling or pagination if needed). Test caching works correctly (cache filter options, @st.cache_data(ttl=60) for log data). Test efficient log parsing (streaming or pagination for very large log files).</test>
+      <test ac="AC11">Test responsive design works correctly (horizontal scroll on mobile for log viewer, filter bar wraps on mobile, log viewer adapts to screen size, controls accessible on mobile).</test>
+      <test ac="AC12">Test search highlighting works correctly (full-text search highlights matching text in log messages, highlight color Yellow background #FFF9C4 for matches, search is case-insensitive optional, search works across message module and context fields, search results show count).</test>
+      <test ac="AC13">Test log context is displayed clearly (context JSON is collapsible Show/Hide button, context displayed in formatted JSON pretty-printed indented, context includes roaster_id product_id run_id exception extra_fields, context links clickable roaster_id product_id run_id links to respective pages, context displayed in monospace font with syntax highlighting optional).</test>
+    </ideas>
+  </tests>
+</story-context>
+

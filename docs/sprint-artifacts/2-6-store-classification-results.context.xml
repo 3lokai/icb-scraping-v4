@@ -1,0 +1,145 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>2</epicId>
+    <storyId>2.6</storyId>
+    <title>Store Classification Results</title>
+    <status>done</status>
+    <generatedAt>2025-01-20</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/2-6-store-classification-results.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>classification results to be stored in the database</iWant>
+    <soThat>non-coffee products can be filtered and tracked</soThat>
+    <tasks>
+      <task id="1">Create classification storage module (AC: #1, #2)</task>
+      <task id="2">Implement statistics tracking (AC: #3)</task>
+      <task id="3">Implement structured logging (AC: #4)</task>
+      <task id="4">Implement error handling (AC: #5)</task>
+      <task id="5">Integrate with classification flow (AC: #1, #6)</task>
+      <task id="6">Add unit tests (AC: #1, #2, #3, #4, #5, #6)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <ac id="1">Given classification result is available (is_coffee boolean, confidence float, reason str), when I store the classification, then classification result is stored in product context/memory: {"is_coffee": is_coffee, "classification_confidence": confidence, "classified_at": timestamp, "reason": reason}, product context is maintained throughout the scraping pipeline for later use, classification will be applied when coffee record is created via rpc_upsert_coffee(p_is_coffee=is_coffee) (Story 4.2), classification happens BEFORE LLM extraction (Epic 3) to avoid processing non-coffee products</ac>
+    <ac id="2">Given a coffee record already exists in database (rare case), when I store classification result, then update existing coffee record via rpc_upsert_coffee() with p_is_coffee parameter, use upsert_coffee() wrapper from src/database/rpc_calls.py with p_is_coffee parameter (no separate UPDATE needed), migration 002: rpc_upsert_coffee supports p_is_coffee parameter - verify migration applied before using, if migration not applied: log warning and use direct table update as fallback (temporary solution), update is atomic (single RPC call)</ac>
+    <ac id="3">Given classification statistics tracking, when I store classification results, then track classification statistics per run: count coffee products: coffee_products += 1 if is_coffee = true, count non-coffee products: non_coffee_products += 1 if is_coffee = false, calculate classification accuracy (if applicable), update run statistics dict: {"coffee_products": count, "non_coffee_products": count, "classification_accuracy": accuracy}, statistics are aggregated across all products in the run, statistics are passed to rpc_scrape_run_finish() when run completes (Story 1.6)</ac>
+    <ac id="4">Given logging requirements, when I store classification results, then log classification storage: {"product_id": product_id, "platform_product_id": platform_product_id, "is_coffee": is_coffee, "confidence": confidence, "reason": reason}, use structured logging with get_logger(__name__) from src/utils/logging, include context fields when available (roaster_id, product_id, run_id), log at INFO level for successful storage, log at WARNING level if coffee record update fails</ac>
+    <ac id="5">Given error handling requirements, when storing classification results fails, then errors are handled gracefully (log error, continue processing), classification storage errors don't block product processing, if coffee record update fails: log error with context, continue to next product, if statistics update fails: log error, continue processing (statistics are aggregated, not critical), error messages include: product_id, error type, error message</ac>
+    <ac id="6">Given non-coffee products, when classification result is is_coffee = false, then product is marked correctly in product context: {"is_coffee": false}, non-coffee products are filtered out before LLM extraction (Story 2.7 handles filtering), classification statistics track non-coffee count correctly, non-coffee products are logged for tracking purposes</ac>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/epics.md" title="Epics Document" section="Story 2.6" snippet="Store Classification Results. Classification results stored in product context/memory for later use when creating coffee record (Story 4.2). If coffee record already exists (rare case), update via rpc_upsert_coffee() with p_is_coffee parameter. Migration 002: rpc_upsert_coffee supports p_is_coffee parameter." />
+      <doc path="docs/architecture.md" title="Architecture Document" section="RPC Functions" snippet="rpc_upsert_coffee now supports p_is_coffee parameter (migration 002). Parameter behavior: On INSERT, if NULL defaults to true; On UPDATE, if NULL keeps existing value. Backward compatible: Existing calls without p_is_coffee continue to work." />
+      <doc path="docs/architecture.md" title="Architecture Document" section="Coffee Classification" snippet="Classification happens BEFORE HTML fetching using API data only (name + description). Classification results stored in product context/memory. Classification will be applied when coffee record is created via rpc_upsert_coffee(p_is_coffee=is_coffee) in Story 4.2." />
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2 Architectural Briefing" section="Early Classification Strategy" snippet="Classification happens BEFORE HTML fetching using API data only. Classification result (is_coffee flag) stored in memory/context. HTML fetching checks is_coffee flag before proceeding. Classification results stored for later use when creating coffee record." />
+      <doc path="docs/sprint-artifacts/epic-2-architectural-briefing.md" title="Epic 2 Architectural Briefing" section="Story 2.6" snippet="Store Classification Results. Prerequisites: Story 2.3, Story 2.5. Stores classification results in database. Execution Order: #7 (after cache integration)." />
+      <doc path="docs/gap-analysis.md" title="Gap Analysis" section="Gap 1: is_coffee RPC Parameter Status" snippet="Migration 002 adds p_is_coffee parameter to rpc_upsert_coffee. Verify migration applied before using. If migration not applied: Use direct table update as fallback (temporary solution). Log which method was used for audit purposes." />
+      <doc path="docs/db/migrations/002_add_is_coffee_to_upsert_coffee.sql" title="Migration 002" section="Function Definition" snippet="CREATE OR REPLACE FUNCTION rpc_upsert_coffee(..., p_is_coffee boolean DEFAULT NULL). On INSERT: If p_is_coffee is NULL, defaults to true. On UPDATE: If p_is_coffee is NULL, keeps existing value (COALESCE(p_is_coffee, is_coffee))." />
+      <doc path="docs/db/rpc.md" title="RPC Functions Documentation" section="rpc_upsert_coffee" snippet="New Parameter: p_is_coffee (boolean, optional). Purpose: Set the is_coffee field during coffee creation/update for coffee classification. Behavior: On INSERT defaults to true if NULL, on UPDATE keeps existing value if NULL. Backward Compatible: Existing calls without p_is_coffee continue to work." />
+      <doc path="docs/sprint-artifacts/2-3-coffee-product-classification-early-api-data.md" title="Story 2.3" section="Dev Agent Record" snippet="Created classify_coffee_product() async function in src/extractors/llm_extractor.py. Returns classification result: {is_coffee: bool, confidence: float, reason: str}. Classification happens BEFORE HTML fetching using API data only." />
+      <doc path="docs/sprint-artifacts/2-5-coffee-product-classification-cache-integration.md" title="Story 2.5" section="Dev Agent Record" snippet="Enhanced classify_coffee_product() function with cache integration and database lookup. Database lookup pattern: Checks coffees table first by platform_product_id and roaster_id. Uses async/await pattern. Returns error dictionaries instead of raising exceptions. Uses structured logging." />
+      <doc path="docs/sprint-artifacts/2-7-filter-non-coffee-products.md" title="Story 2.7" section="Filtering" snippet="Filters non-coffee products (is_coffee = false) before LLM extraction. Uses classification results from Story 2.3/2.5. Product context maintained throughout pipeline." />
+      <doc path="docs/prd.md" title="PRD" section="User Story 2.3" snippet="Coffee Product Classification (Early Stage - API Data). Classification occurs immediately after product discovery, BEFORE HTML fetching. Uses product name and description from API response. Classification results stored in coffees.is_coffee field. Statistics track filtered products." />
+    </docs>
+    <code>
+      <artifact path="src/extractors/llm_extractor.py" kind="service" symbol="classify_coffee_product" lines="482-598" reason="Main classification function that returns classification result. This story should be called after classification completes. Result format: {is_coffee: bool, confidence: float, reason: str, success: bool, error: Optional[str]}." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="upsert_coffee" lines="171-330" reason="RPC wrapper function for rpc_upsert_coffee. Supports p_is_coffee parameter (migration 002). Use this wrapper for updating existing coffee records with classification results. Function signature: upsert_coffee(coffee_data: Dict) -> str. coffee_data dict should include p_is_coffee key." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" lines="27-78" reason="Supabase client singleton. Import as get_client from src.database.supabase_client. Use to query coffees table to check if coffee record exists (by platform_product_id and roaster_id)." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" lines="162-197" reason="Structured logging utility. Use get_logger(__name__) for module-level logger. Supports context fields (roaster_id, product_id, run_id) via extra parameter." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="finish_scrape_run" lines="92-169" reason="RPC wrapper for rpc_scrape_run_finish. Accepts stats dict parameter. Statistics dict should include coffee_products, non_coffee_products, classification_accuracy fields. Called when run completes to store run statistics." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" />
+        <package name="pytest" version=">=7.0.0" />
+        <package name="pytest-asyncio" version=">=0.21.0" />
+        <package name="pytest-mock" version=">=3.10.0" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Product context structure: Maintain product context dict throughout pipeline: {"classification": {"is_coffee": bool, "confidence": float, "classified_at": timestamp, "reason": str}, ...}. Context is maintained in memory during scraping run, used later in Story 4.2 when creating coffee record.</constraint>
+    <constraint>Migration 002 verification: Check if rpc_upsert_coffee supports p_is_coffee parameter before using. If migration not applied: Log warning and use direct table update as fallback (temporary solution). Log which method was used for audit purposes.</constraint>
+    <constraint>RPC wrapper pattern: Use upsert_coffee() wrapper from src/database/rpc_calls.py (Epic 1, Story 1.7) for consistency. Function accepts coffee_data dict with p_is_coffee key. No separate UPDATE needed - use RPC parameter.</constraint>
+    <constraint>Statistics tracking: Run statistics tracked per run, aggregated across all products, passed to rpc_scrape_run_finish() (Story 1.6). Statistics dict structure: {"coffee_products": int, "non_coffee_products": int, "classification_accuracy": float}. Statistics are aggregated in orchestrator, not in this module.</constraint>
+    <constraint>Error handling strategy: Classification storage errors should be handled gracefully (log error, continue processing) - storage is not blocking. Don't raise exceptions (follow existing error handling pattern from Story 2.5). Return success/error dict: {"success": bool, "error": Optional[str]}.</constraint>
+    <constraint>Classification flow: Classification happens BEFORE LLM extraction (Epic 3) to avoid processing non-coffee products. This story stores results after classification completes (Story 2.3, 2.5). Integration point: After classify_coffee_product() returns result.</constraint>
+    <constraint>Non-coffee products: Non-coffee products (is_coffee = false) are marked correctly in context, filtered out before LLM extraction (Story 2.7). Classification statistics track non-coffee count correctly.</constraint>
+    <constraint>Async pattern: Storage operations are async to match existing async/await pattern in classification function (Story 2.5). Use async def for all I/O operations (database queries, RPC calls).</constraint>
+    <constraint>Structured logging: Module-level logger pattern: _logger = get_logger(__name__). Log classification storage with context: {"product_id": product_id, "platform_product_id": platform_product_id, "is_coffee": is_coffee, "confidence": confidence, "reason": reason}. Include context fields: roaster_id, product_id, run_id (when available).</constraint>
+    <constraint>Database lookup pattern: Check if coffee record exists: Query coffees table by platform_product_id and roaster_id. Reuse pattern from Story 2.5 (_get_existing_classification function). If coffee record exists: Call upsert_coffee() with p_is_coffee parameter. If coffee record doesn't exist: Store in product context only (will be applied in Story 4.2).</constraint>
+    <constraint>Classification result format: Use same format as classify_coffee_product() returns: {"is_coffee": bool, "confidence": float, "reason": str, "success": bool, "error": Optional[str]}. Store in product context: {"classification": {"is_coffee": is_coffee, "classification_confidence": confidence, "classified_at": timestamp, "reason": reason}}.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="store_classification_result" kind="function signature" signature="async def store_classification_result(product_context: Dict, classification_result: Dict, roaster_id: str, run_id: str) -> Dict" path="src/extractors/classification_storage.py" />
+    <interface name="update_classification_statistics" kind="function signature" signature="def update_classification_statistics(stats: Dict, is_coffee: bool, confidence: float) -> Dict" path="src/extractors/classification_storage.py" />
+    <interface name="classify_coffee_product" kind="function signature" signature="async def classify_coffee_product(product_name: str, product_description: str, roaster_id: Optional[str] = None, product_id: Optional[str] = None, run_id: Optional[str] = None, platform_product_id: Optional[str] = None) -> Dict" path="src/extractors/llm_extractor.py" />
+    <interface name="upsert_coffee" kind="function signature" signature="def upsert_coffee(coffee_data: Dict) -> str" path="src/database/rpc_calls.py" />
+    <interface name="get_client" kind="function signature" signature="get_client() -> Client" path="src/database/supabase_client.py" />
+    <interface name="get_logger" kind="function signature" signature="get_logger(name: Optional[str] = None) -> logging.Logger" path="src/utils/logging.py" />
+    <interface name="finish_scrape_run" kind="function signature" signature="def finish_scrape_run(run_id: str, stats: Dict, status: str) -> None" path="src/database/rpc_calls.py" />
+  </interfaces>
+
+  <tests>
+    <standards>Test framework: pytest with pytest-asyncio for async tests. Test location: tests/unit/test_classification_storage.py (new test file). Use unittest.mock or pytest-mock to mock Supabase client and RPC calls. Test coverage: All acceptance criteria must have corresponding tests. Test naming: Descriptive test names following pytest conventions (test_store_classification_in_context, test_update_existing_coffee_record, etc.).</standards>
+    <locations>tests/unit/test_classification_storage.py</locations>
+    <ideas>
+      <test ac="1">Test storing classification in product context (new product): Mock classification result, verify product context is updated with classification data, verify context structure matches expected format</test>
+      <test ac="1">Test product context maintained throughout pipeline: Verify context persists after storage, verify context can be accessed later in pipeline</test>
+      <test ac="2">Test updating existing coffee record with p_is_coffee parameter: Mock coffee record exists in database, verify upsert_coffee() is called with p_is_coffee parameter, verify migration 002 verification logic</test>
+      <test ac="2">Test migration 002 fallback (migration not applied): Mock migration not applied, verify direct table update is used, verify warning is logged</test>
+      <test ac="3">Test statistics tracking (coffee products): Verify coffee_products counter increments when is_coffee = true, verify statistics dict structure</test>
+      <test ac="3">Test statistics tracking (non-coffee products): Verify non_coffee_products counter increments when is_coffee = false, verify statistics dict structure</test>
+      <test ac="3">Test statistics aggregation: Verify statistics are aggregated across multiple products, verify statistics passed to rpc_scrape_run_finish()</test>
+      <test ac="4">Test structured logging (successful storage): Verify log entry includes all required fields, verify log level is INFO, verify context fields included</test>
+      <test ac="4">Test structured logging (coffee record update fails): Verify log level is WARNING, verify error details included in log</test>
+      <test ac="5">Test error handling (coffee record update fails): Verify error is logged, verify processing continues, verify error dict returned</test>
+      <test ac="5">Test error handling (statistics update fails): Verify error is logged, verify processing continues, verify statistics are not critical</test>
+      <test ac="6">Test non-coffee product marking: Verify is_coffee = false is marked correctly in context, verify non-coffee products are logged</test>
+      <test ac="6">Test non-coffee statistics tracking: Verify non_coffee_products counter increments correctly for non-coffee products</test>
+    </ideas>
+  </tests>
+
+  <relatedStories>
+    <story id="2.3" title="Coffee Product Classification - Early (API Data)" status="done" relationship="prerequisite" reason="Provides classify_coffee_product() function that returns classification results. This story stores results after classification completes." />
+    <story id="2.5" title="Coffee Product Classification - Cache Integration" status="done" relationship="prerequisite" reason="Enhanced classification function with database lookup pattern. This story should reuse database lookup pattern for checking if coffee record exists." />
+    <story id="2.7" title="Filter Non-Coffee Products" status="done" relationship="dependent" reason="Uses classification results stored by this story to filter non-coffee products before LLM extraction." />
+    <story id="4.2" title="Coffee Record Creation" status="backlog" relationship="dependent" reason="Uses classification results from product context (stored by this story) when creating coffee record via rpc_upsert_coffee(p_is_coffee=is_coffee)." />
+    <story id="1.6" title="RPC Function Wrappers - Run Management" status="done" relationship="uses" reason="Provides finish_scrape_run() function that accepts stats dict. This story passes classification statistics to finish_scrape_run() when run completes." />
+    <story id="1.7" title="RPC Function Wrappers - Data Operations" status="done" relationship="uses" reason="Provides upsert_coffee() wrapper function. This story uses upsert_coffee() to update existing coffee records with p_is_coffee parameter." />
+  </relatedStories>
+
+  <patterns>
+    <pattern name="Product Context Structure" description="Maintain product context dict throughout scraping pipeline. Structure: {classification: {is_coffee: bool, confidence: float, classified_at: timestamp, reason: str}, ...}. Context is maintained in memory during run, used later when creating coffee record." />
+    <pattern name="Database Lookup Pattern" description="Check if coffee record exists: Query coffees table by platform_product_id and roaster_id. Reuse pattern from Story 2.5. If exists: Update via upsert_coffee() with p_is_coffee. If not exists: Store in product context only." />
+    <pattern name="Error Handling Pattern" description="Return error dictionaries instead of raising exceptions. Follow existing pattern from Story 2.5. Log errors with context, continue processing. Classification storage errors don't block product processing." />
+    <pattern name="Async/Await Pattern" description="All I/O operations (database queries, RPC calls) are async. Use async def for storage functions. Match existing async/await pattern in classification function (Story 2.5)." />
+    <pattern name="Structured Logging Pattern" description="Module-level logger: _logger = get_logger(__name__). Log with context fields: roaster_id, product_id, run_id. Use INFO level for successful storage, WARNING level for failures." />
+    <pattern name="Statistics Aggregation Pattern" description="Statistics tracked per run, aggregated across all products. Statistics dict structure: {coffee_products: int, non_coffee_products: int, classification_accuracy: float}. Statistics passed to finish_scrape_run() when run completes." />
+  </patterns>
+
+  <risks>
+    <risk level="medium" description="Migration 002 status unknown: Need to verify if migration 002 is applied before using p_is_coffee parameter. Fallback: Use direct table update if migration not applied." mitigation="Add migration verification logic. Log which method was used for audit purposes." />
+    <risk level="low" description="Product context persistence: Product context is maintained in memory during run. Need to ensure context is accessible throughout pipeline." mitigation="Use consistent context structure. Document context usage in integration points." />
+    <risk level="low" description="Statistics aggregation: Statistics are aggregated in orchestrator, not in this module. Need to ensure statistics are correctly passed to finish_scrape_run()." mitigation="Document statistics dict structure. Verify statistics are aggregated correctly in orchestrator." />
+  </risks>
+
+  <notes>
+    <note>This story creates a new module: src/extractors/classification_storage.py. No conflicts with existing code.</note>
+    <note>Classification storage happens after classification completes (Story 2.3, 2.5). Integration point: After classify_coffee_product() returns result.</note>
+    <note>Product context is maintained throughout scraping pipeline. Context is used in Story 4.2 when creating coffee record.</note>
+    <note>Migration 002 adds p_is_coffee parameter to rpc_upsert_coffee. Verify migration applied before using. Fallback: Direct table update if migration not applied.</note>
+    <note>Statistics are aggregated in orchestrator, not in this module. This module provides update_classification_statistics() helper function.</note>
+    <note>Error handling follows existing pattern from Story 2.5: Return error dictionaries, don't raise exceptions. Log errors with context, continue processing.</note>
+    <note>Non-coffee products (is_coffee = false) are marked correctly in context. Story 2.7 handles filtering before LLM extraction.</note>
+  </notes>
+</story-context>
+

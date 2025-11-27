@@ -1,0 +1,132 @@
+<story-context id="4-6-flavor-note-association" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>6</storyId>
+    <title>Flavor Note Association</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-6-flavor-note-association.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>flavor notes to be associated with coffee records</iWant>
+    <soThat>flavor profiles are stored correctly</soThat>
+    <tasks>
+      <task id="1">Create associate_flavor_notes method structure (AC: #1, #2, #7)</task>
+      <task id="2">Implement input validation (AC: #2)</task>
+      <task id="3">Implement flavor note normalization (AC: #3)</task>
+      <task id="4">Implement flavor note existence check and creation (AC: #4)</task>
+      <task id="5">Implement flavor note association (AC: #5)</task>
+      <task id="6">Implement edge case handling (AC: #6)</task>
+      <task id="7">Implement structured logging (AC: #7)</task>
+      <task id="8">Create comprehensive test suite (AC: #1, #2, #3, #4, #5, #6, #7)</task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given coffee_id and flavor notes from enrichments are available, when I associate flavor notes, then `src/orchestrator/run_manager.py` contains method `async def associate_flavor_notes(coffee_id: str, flavor_notes: List[str]) -> List[str]` that processes each flavor note, normalizes names, ensures flavor note exists via `rpc_upsert_flavor_note()`, associates with coffee via `rpc_upsert_coffee_flavor_note()`, and returns list of association_ids.</criterion>
+    <criterion id="AC2">Given flavor notes are available, when I validate inputs, then function validates coffee_id, flavor_notes type and content, handles empty lists gracefully, and logs validation errors with context.</criterion>
+    <criterion id="AC3">Given flavor notes are normalized, when I normalize flavor note names, then function converts to lowercase, trims whitespace, preserves original for p_label, uses normalized for p_key, and logs normalization.</criterion>
+    <criterion id="AC4">Given flavor notes are normalized, when I ensure flavor note exists, then function calls `rpc_upsert_flavor_note()` with p_key and p_label, validates flavor_note_id response, handles RPC failures gracefully, and logs creation/lookup.</criterion>
+    <criterion id="AC5">Given flavor note exists, when I associate flavor note with coffee, then function calls `rpc_upsert_coffee_flavor_note()` with p_coffee_id and p_flavor_note_id, validates association_id response, handles duplicates gracefully, and logs association.</criterion>
+    <criterion id="AC6">Given flavor note association encounters edge cases, when I handle edge cases, then function handles missing flavor notes, invalid flavor notes, RPC failures, missing coffee_id, empty lists, and duplicate associations gracefully without stopping processing.</criterion>
+    <criterion id="AC7">Given flavor note association completes, when I log association results, then function logs structured summary with counts, uses JSON logging format, includes context fields, and logs warnings/errors appropriately.</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-4.md" title="Epic 4 Technical Specification" section="Flavor Note Association Interface">
+        Defines the `associate_flavor_notes()` method interface with process flow: ensure flavor note exists via `rpc_upsert_flavor_note()`, then associate with coffee via `rpc_upsert_coffee_flavor_note()`. Notes that flavor notes are auto-created during Epic 3 P1 extraction.
+      </doc>
+      <doc path="docs/epics.md" title="Epic Stories" section="Story 4.6: Flavor Note Association">
+        User story definition with acceptance criteria requiring two-step process: create flavor note first, then associate with coffee. Prerequisites include Story 1.7 (RPC functions), Story 3.4 (enrichment application), and Story 4.2 (coffee record creation).
+      </doc>
+      <doc path="docs/sprint-artifacts/4-6-flavor-note-association.md" title="Story 4.6: Flavor Note Association" section="Technical Notes">
+        Detailed technical notes on RPC function signatures, normalization requirements, two-step process, duplicate handling, error handling strategy, and structured logging patterns. References learnings from Stories 4.5, 4.2, 3.4, and 1.7.
+      </doc>
+      <doc path="docs/sprint-artifacts/4-5-image-association.md" title="Story 4.5: Image Association" section="Dev Notes">
+        Reference implementation pattern for association methods in run_manager.py, including input validation, RPC call patterns, error handling, and structured logging. Story 4.6 should follow similar patterns.
+      </doc>
+      <doc path="docs/sprint-artifacts/4-2-coffee-record-creation.md" title="Story 4.2: Coffee Record Creation" section="Dev Notes">
+        Reference implementation for RPC function usage patterns, parameter naming (p_ prefix), response validation, and structured logging with context fields.
+      </doc>
+      <doc path="docs/sprint-artifacts/3-4-apply-enrichments-to-coffee-records.md" title="Story 3.4: Apply Enrichments" section="Flavor Note Pattern">
+        Existing flavor note association implementation in `_apply_flavor_notes()` method showing normalization pattern (lowercase, trim whitespace), two-step process, and error handling. Story 4.6 provides dedicated orchestrator method.
+      </doc>
+      <doc path="docs/sprint-artifacts/1-7-rpc-function-wrappers-data-operations.md" title="Story 1.7: RPC Function Wrappers" section="Flavor Note Functions">
+        RPC function definitions for `rpc_upsert_flavor_note()` and `rpc_upsert_coffee_flavor_note()` with parameter specifications, return types, and error handling.
+      </doc>
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/run_manager.py" kind="module" symbol="associate_images" lines="1207-1457" reason="Reference implementation for association method pattern in run_manager.py. Shows input validation, RPC call structure, error handling, and structured logging that Story 4.6 should follow." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="rpc_upsert_flavor_note" lines="842-936" reason="RPC wrapper function for creating/updating flavor note records. Takes key (normalized name) and label (original name), returns flavor_note_id (UUID string). Raises ValueError for invalid inputs, DatabaseError for RPC failures." />
+      <artifact path="src/database/rpc_calls.py" kind="function" symbol="rpc_upsert_coffee_flavor_note" lines="939-1022" reason="RPC wrapper function for associating flavor note with coffee. Takes coffee_id and flavor_note_id (both UUID strings), returns boolean success. Handles duplicate associations via ON CONFLICT clause in database." />
+      <artifact path="src/extractors/llm_extractor.py" kind="function" symbol="_apply_flavor_notes" lines="5237-5294" reason="Existing flavor note association implementation showing normalization pattern (lowercase, replace spaces/dashes with underscores), two-step process (create flavor note, then associate), and error handling (log warning, continue with next). Story 4.6 should follow similar pattern but in run_manager.py." />
+      <artifact path="src/utils/logging.py" kind="module" symbol="get_logger" lines="1-212" reason="Structured JSON logging utility. Provides get_logger() function for creating loggers with context fields (roaster_id, product_id, run_id). Uses JSONFormatter for structured output." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations (RPC calls)" />
+        <package name="asyncio" version="built-in" reason="Async/await support (Python 3.11+)" />
+        <package name="typing" version="built-in" reason="Type hints (Optional, Dict, List, Any)" />
+        <package name="pytest" version=">=7.0.0" reason="Unit and integration testing framework" />
+        <package name="pytest-asyncio" version=">=0.21.0" reason="Async test support for pytest" />
+        <package name="pytest-mock" version=">=3.10.0" reason="Mocking RPC calls and Supabase client in tests" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>RPC Function Pattern: Epic 4 uses RPC functions from Epic 1 for all database operations. `associate_flavor_notes()` must call `upsert_flavor_note()` and `upsert_coffee_flavor_note()` from `rpc_calls` module, not direct database calls.</constraint>
+    <constraint>Two-Step Process: Flavor note must exist before associating with coffee. Required sequence: (1) Call `rpc_upsert_flavor_note()` to ensure flavor note exists, (2) Call `rpc_upsert_coffee_flavor_note()` to associate with coffee.</constraint>
+    <constraint>Normalization: Normalize flavor note names (lowercase, trim leading/trailing whitespace) before lookup/creation. Use normalized name as `p_key` parameter, preserve original name as `p_label` parameter.</constraint>
+    <constraint>Duplicate Handling: RPC function `rpc_upsert_coffee_flavor_note()` handles duplicate associations gracefully via `ON CONFLICT` clause (no error raised, returns existing association_id). Implementation should not raise exceptions for duplicates.</constraint>
+    <constraint>Error Handling Strategy: Handle errors gracefully (log error, continue with next flavor note, don't stop processing on partial failures). Don't raise exceptions for RPC failures or missing optional data. Only raise ValueError for required field validation failures (coffee_id).</constraint>
+    <constraint>Structured Logging: Use JSON format logs with context fields (roaster_id, coffee_id, flavor_note_id, association_id) via `get_logger(__name__)` from `src.utils.logging`. Include structured logging throughout method.</constraint>
+    <constraint>Parameter Naming: All RPC parameters use `p_` prefix (p_coffee_id, p_flavor_note_id, p_key, p_label). Use same naming in method calls to RPC functions.</constraint>
+    <constraint>Response Validation: Validate RPC responses (flavor_note_id, association_id) are not None or empty. Raise error for invalid flavor_note_id (required), log warning for invalid association_id (optional, continue processing).</constraint>
+    <constraint>Type Hints: Use `typing` module for type hints (Dict, Optional, List, Any). Method signature: `async def associate_flavor_notes(coffee_id: str, flavor_notes: List[str]) -> List[str]`.</constraint>
+    <constraint>Async Pattern: Method must be async (async def) to support async/await pattern for database operations, consistent with other methods in run_manager.py.</constraint>
+    <constraint>File Location: Add method to existing file `src/orchestrator/run_manager.py` (file exists from Story 4.2). Place method after `associate_images()` method for consistency.</constraint>
+    <constraint>Import Pattern: Use absolute imports: `from src.database.rpc_calls import upsert_flavor_note, upsert_coffee_flavor_note`, `from src.utils.logging import get_logger`.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="rpc_upsert_flavor_note" kind="RPC function" signature="rpc_upsert_flavor_note(key: str, label: str, group_key: Optional[str] = None) -> str" path="src/database/rpc_calls.py">
+      Creates or updates flavor note record. Required: key (normalized name), label (original name). Optional: group_key. Returns flavor_note_id (UUID string). Raises ValueError for invalid inputs, DatabaseError for RPC failures.
+    </interface>
+    <interface name="rpc_upsert_coffee_flavor_note" kind="RPC function" signature="rpc_upsert_coffee_flavor_note(coffee_id: str, flavor_note_id: str) -> bool" path="src/database/rpc_calls.py">
+      Associates flavor note with coffee. Required: coffee_id (UUID string), flavor_note_id (UUID string). Returns boolean success. Handles duplicate associations gracefully via ON CONFLICT clause. Raises ValueError for invalid inputs, DatabaseError for RPC failures.
+    </interface>
+    <interface name="get_logger" kind="function" signature="get_logger(name: str, context: Optional[Dict[str, Any]] = None) -> logging.Logger" path="src/utils/logging.py">
+      Creates structured JSON logger with optional context fields (roaster_id, product_id, run_id). Returns logger instance with JSONFormatter for structured output.
+    </interface>
+    <interface name="associate_flavor_notes" kind="method" signature="async def associate_flavor_notes(coffee_id: str, flavor_notes: List[str]) -> List[str]" path="src/orchestrator/run_manager.py">
+      Main method to implement. Associates flavor notes with coffee record via two-step process: ensure flavor note exists, then associate with coffee. Returns list of association_ids.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Test framework: pytest (>=7.0.0) with pytest-asyncio (>=0.21.0) for async test support and pytest-mock (>=3.10.0) for mocking RPC calls and Supabase client. Test location: `tests/unit/test_run_manager_flavor_note_association.py`. Test naming: Descriptive test names following pytest conventions (test_*). Test coverage: Target 80%+ code coverage for `associate_flavor_notes()` method, focusing on critical paths (normalization, flavor note creation, association, duplicate handling) and edge cases (missing fields, invalid flavor notes, RPC failures, empty lists). Mocking: Use pytest-mock to mock RPC calls (`rpc_upsert_flavor_note`, `rpc_upsert_coffee_flavor_note`) and Supabase client to avoid dependencies. Async support: Use pytest-asyncio decorators (`@pytest.mark.asyncio`) for async test functions. Test structure: Organize tests by acceptance criteria (AC1-AC7) with descriptive test names indicating scenario and expected outcome.
+    </standards>
+    <locations>
+      <location>tests/unit/test_run_manager_flavor_note_association.py</location>
+      <location>tests/unit/</location>
+      <location>tests/</location>
+    </locations>
+    <ideas>
+      <test ac="AC1" idea="Test successful flavor note association: Mock RPC calls to return valid IDs, verify method processes all flavor notes, normalizes names, calls both RPC functions in correct order, and returns list of association_ids." />
+      <test ac="AC2" idea="Test input validation: Test missing coffee_id (raises ValueError), None flavor_notes (raises ValueError), invalid flavor_notes type (raises ValueError), empty flavor_notes list (returns empty list, logs info), invalid flavor note items (logs warning, skips)." />
+      <test ac="AC3" idea="Test flavor note normalization: Test lowercase conversion ('Chocolate' → 'chocolate'), whitespace trimming ('  chocolate  ' → 'chocolate'), preserve original name for p_label, use normalized for p_key, log normalization with context." />
+      <test ac="AC4" idea="Test flavor note existence check: Test successful creation (RPC returns flavor_note_id), existing flavor note (RPC returns existing ID), RPC call failure (logs error, continues with next), invalid flavor_note_id response (raises error)." />
+      <test ac="AC5" idea="Test flavor note association: Test successful association (RPC returns association_id), duplicate association (RPC handles gracefully, returns existing ID), RPC call failure (logs error, continues with next), invalid association_id response (logs warning, continues)." />
+      <test ac="AC6" idea="Test edge cases: Missing flavor notes (logs warning, skips), invalid flavor notes (logs warning, skips), RPC failure for creation (logs error, continues), RPC failure for association (logs error, continues), missing coffee_id (raises ValueError), empty list (returns empty list), duplicate associations (handled gracefully)." />
+      <test ac="AC7" idea="Test structured logging: Verify JSON format logs with context fields (coffee_id, flavor_notes_associated, flavor_notes_skipped, flavor_notes_failed), verify summary log includes all counts, verify warnings for skipped notes, verify errors for RPC failures." />
+      <test ac="Integration" idea="Integration test: End-to-end flavor note association with real Supabase database (requires e2e marker), test duplicate association handling, test normalization with various input formats, verify database records created correctly." />
+    </ideas>
+  </tests>
+</story-context>
+

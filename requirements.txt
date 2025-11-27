@@ -1,0 +1,21 @@
+# Core Dependencies
+supabase>=2.0.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+pydantic>=2.10.0
+
+# HTML Scraping
+crawl4ai>=0.3.0
+beautifulsoup4>=4.12.0
+
+# Scheduler
+apscheduler>=4.0.0
+
+# Dashboard
+streamlit>=1.28.0
+
+# Utilities
+pyyaml>=6.0.0
+imagekitio>=2.0.0
+httpx>=0.25.0
+

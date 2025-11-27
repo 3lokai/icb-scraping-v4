@@ -1,0 +1,248 @@
+<story-context id="1-2-base-adapter-interface" v="1.0">
+  <metadata>
+    <epicId>1</epicId>
+    <storyId>2</storyId>
+    <title>Base Adapter Interface</title>
+    <status>done</status>
+    <generatedAt>2024-12-19</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/1-2-base-adapter-interface.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer</asA>
+    <iWant>a base adapter interface that defines common platform adapter methods</iWant>
+    <soThat>all platform adapters follow a consistent interface</soThat>
+    <tasks>
+      <task id="1" description="Create base adapter interface">
+        <subtask>Create `src/adapters/base.py` file</subtask>
+        <subtask>Import required modules: `abc`, `dataclass`, `typing` (List, Dict, Optional)</subtask>
+        <subtask>Define `Product` dataclass with all required fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`</subtask>
+        <subtask>Create `BaseAdapter` abstract base class using `abc.ABC`</subtask>
+        <subtask>Define abstract method `discover_products(base_url: str, products_endpoint: str) -> List[Product]` with docstring</subtask>
+        <subtask>Define abstract method `get_product_html_url(product: Product, base_url: str) -> str` with docstring</subtask>
+        <subtask>Define abstract method `normalize_variant(variant_data: Dict) -> Dict` with docstring</subtask>
+        <subtask>Add proper type hints to all methods and dataclass fields</subtask>
+        <subtask>Verify `BaseAdapter()` instantiation raises `TypeError`</subtask>
+        <subtask>Verify incomplete subclass raises `TypeError` when instantiating</subtask>
+      </task>
+      <task id="2" description="Verify import and usage">
+        <subtask>Test import: `from src.adapters.base import BaseAdapter, Product`</subtask>
+        <subtask>Verify import works without errors</subtask>
+        <subtask>Verify Product dataclass can be instantiated with required fields</subtask>
+      </task>
+      <task id="3" description="Testing">
+        <subtask>Create test file `tests/unit/test_base_adapter.py` (structure only, full tests in future story)</subtask>
+        <subtask>Test that `BaseAdapter()` cannot be instantiated (raises TypeError)</subtask>
+        <subtask>Test that incomplete subclass raises TypeError</subtask>
+        <subtask>Test that Product dataclass can be created with all fields</subtask>
+      </task>
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="AC1">Given the project structure is set up, when I create the base adapter, then `src/adapters/base.py` contains: Abstract base class `BaseAdapter` using `abc.ABC`, Abstract method `discover_products(base_url: str, products_endpoint: str) -> List[Product]` that returns list of Product dataclasses, Abstract method `get_product_html_url(product: Product, base_url: str) -> str` that constructs product page URL, Abstract method `normalize_variant(variant_data: Dict) -> Dict` that normalizes platform-specific variant data, Product dataclass defined with fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`, Proper type hints using `typing` module, Docstrings for all methods explaining purpose and return types</criterion>
+    <criterion id="AC2">The base adapter can be imported: `from src.adapters.base import BaseAdapter`</criterion>
+    <criterion id="AC3">Attempting to instantiate `BaseAdapter()` directly raises `TypeError`</criterion>
+    <criterion id="AC4">Subclasses must implement all abstract methods or raise `TypeError`</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>ICB Scraping System v4 - Epic Breakdown</title>
+        <section>Epic 1: Foundation - Project Setup & Platform Adapters, Story 1.2</section>
+        <snippet>Story 1.2 defines the base adapter interface that establishes the contract for all platform adapters. Includes abstract base class `BaseAdapter` with methods `discover_products()`, `get_product_html_url()`, and `normalize_variant()`, plus `Product` dataclass with fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`. Ensures consistent interface across Shopify and WooCommerce adapters.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-1.md</path>
+        <title>Epic Technical Specification: Foundation - Project Setup & Platform Adapters</title>
+        <section>Base Adapter Interface, Data Models and Contracts</section>
+        <snippet>Defines the `BaseAdapter` abstract base class interface with abstract methods: `discover_products(base_url: str, products_endpoint: str) -> List[Product]`, `get_product_html_url(product: Product, base_url: str) -> str`, `normalize_variant(variant_data: Dict) -> Dict`. Specifies `Product` dataclass structure with fields: `platform_product_id` (str), `name` (str), `handle` (str), `description` (str), `variants` (List[Dict]), `images` (List[str]), `url` (str). Uses Python's `abc` module for abstract base classes to enforce interface contracts.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>Architecture</title>
+        <section>Adapter Pattern, Implementation Patterns, Naming Conventions</section>
+        <snippet>Establishes adapter pattern using Python's `abc` module for abstract base classes. Defines naming conventions: Classes use `PascalCase` (e.g., `BaseAdapter`), methods use `snake_case` (e.g., `discover_products`), files use `snake_case.py` (e.g., `base.py`). All methods must have type hints, return types explicitly declared. Uses `@dataclass` decorator for Product data structure. Abstract methods define the contract that all platform adapters must implement.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document (PRD)</title>
+        <section>Epic 1: Foundation - Platform Adapters & Database Integration</section>
+        <snippet>Establishes the business context for platform adapters, emphasizing automated product discovery from Shopify and WooCommerce platforms. Base adapter interface ensures consistent implementation across platforms, enabling easy addition of new platforms (Magento, BigCommerce) in future. Adapter pattern provides clear separation of concerns and testable isolation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/sprint-artifacts/1-1-project-setup-infrastructure.md</path>
+        <title>Story 1.1: Project Setup & Infrastructure</title>
+        <section>Dev Notes, Learnings</section>
+        <snippet>Establishes project structure with `src/adapters/` directory already created with `__init__.py` files. Provides structured JSON logging infrastructure at `src/utils/logging.py` using `get_logger()` function. Defines naming conventions: Classes `PascalCase`, methods `snake_case`, files `snake_case.py`. All code should include proper type hints using `typing` module. Package structure allows direct imports from `src.adapters.base`.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <note>This is a greenfield implementation. No existing code artifacts to reference. Story establishes the base adapter interface that will be implemented by Shopify and WooCommerce adapters in subsequent stories.</note>
+      <file>
+        <path>src/adapters/__init__.py</path>
+        <note>Already exists from Story 1.1. Can export BaseAdapter and Product after this story.</note>
+      </file>
+      <file>
+        <path>src/utils/logging.py</path>
+        <note>Already exists from Story 1.1. Provides `get_logger()` function for structured JSON logging.</note>
+      </file>
+    </code>
+    <dependencies>
+      <ecosystem name="python">
+        <package name="abc" version="built-in">Abstract base classes module (standard library)</package>
+        <package name="dataclasses" version="built-in">Dataclass decorator (standard library)</package>
+        <package name="typing" version="built-in">Type hints module (standard library)</package>
+      </ecosystem>
+      <note>This story only uses Python standard library. No external dependencies required.</note>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>
+      <type>Language Version</type>
+      <description>Python 3.11+ required for native async/await support (required for future stories, but not this one)</description>
+    </constraint>
+    <constraint>
+      <type>Package Structure</type>
+      <description>All directories must have `__init__.py` files to be proper Python packages. Directory `src/adapters/` already exists from Story 1.1.</description>
+    </constraint>
+    <constraint>
+      <type>Abstract Base Class</type>
+      <description>Must use Python's `abc.ABC` module for abstract base classes to enforce interface contracts. Abstract methods must be decorated with `@abstractmethod`.</description>
+    </constraint>
+    <constraint>
+      <type>Type Hints</type>
+      <description>All methods must include proper type hints using `typing` module. Return types must be explicitly declared. Dataclass fields must be typed.</description>
+    </constraint>
+    <constraint>
+      <type>Naming Conventions</type>
+      <description>Follow established patterns: Classes `PascalCase` (e.g., `BaseAdapter`), methods `snake_case` (e.g., `discover_products`), files `snake_case.py` (e.g., `base.py`)</description>
+    </constraint>
+    <constraint>
+      <type>Documentation</type>
+      <description>All methods must have docstrings explaining purpose and return types. Follow Python docstring conventions.</description>
+    </constraint>
+    <constraint>
+      <type>Abstract Class Instantiation</type>
+      <description>Abstract base class cannot be instantiated directly. Attempting `BaseAdapter()` must raise `TypeError`. Subclasses must implement all abstract methods or raise `TypeError` when instantiated.</description>
+    </constraint>
+    <constraint>
+      <type>Dataclass Design</type>
+      <description>Product dataclass should use `@dataclass` decorator. Fields are: `platform_product_id` (str), `name` (str), `handle` (str), `description` (str), `variants` (List[Dict]), `images` (List[str]), `url` (str). Can use `frozen=True` if immutability is desired, but not required for this story.</description>
+    </constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>BaseAdapter</name>
+      <description>Abstract base class defining the interface contract for all platform adapters (Shopify, WooCommerce, future platforms)</description>
+      <methods>
+        <method>
+          <name>discover_products</name>
+          <signature>discover_products(base_url: str, products_endpoint: str) -> List[Product]</signature>
+          <description>Abstract method that discovers all products from platform API. Returns list of Product dataclass instances. Must handle pagination in implementation (not abstract).</description>
+        </method>
+        <method>
+          <name>get_product_html_url</name>
+          <signature>get_product_html_url(product: Product, base_url: str) -> str</signature>
+          <description>Abstract method that constructs the product page URL from Product dataclass and base URL. Returns full URL string.</description>
+        </method>
+        <method>
+          <name>normalize_variant</name>
+          <signature>normalize_variant(variant_data: Dict) -> Dict</signature>
+          <description>Abstract method that normalizes platform-specific variant data to common format. Takes platform-specific variant dictionary, returns normalized variant dictionary.</description>
+        </method>
+      </methods>
+    </interface>
+    <interface>
+      <name>Product</name>
+      <description>Dataclass representing a product discovered from platform API. Used as return type for `discover_products()` and input for `get_product_html_url()`.</description>
+      <fields>
+        <field>
+          <name>platform_product_id</name>
+          <type>str</type>
+          <description>Platform-specific product ID (as string)</description>
+        </field>
+        <field>
+          <name>name</name>
+          <type>str</type>
+          <description>Product name</description>
+        </field>
+        <field>
+          <name>handle</name>
+          <type>str</type>
+          <description>URL slug/handle</description>
+        </field>
+        <field>
+          <name>description</name>
+          <type>str</type>
+          <description>Product description (HTML preserved)</description>
+        </field>
+        <field>
+          <name>variants</name>
+          <type>List[Dict]</type>
+          <description>Raw variant data from platform (list of dictionaries)</description>
+        </field>
+        <field>
+          <name>images</name>
+          <type>List[str]</type>
+          <description>Image URLs (list of strings)</description>
+        </field>
+        <field>
+          <name>url</name>
+          <type>str</type>
+          <description>Product page URL</description>
+        </field>
+      </fields>
+    </interface>
+    <note>No existing interfaces to reuse. Story establishes foundation interfaces for future platform adapters.</note>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework (will be added in future stories, but structure should support it). Unit tests in `tests/unit/` directory test individual functions and classes. Follow existing test patterns when available. For this story, create test file structure only - full test implementation can be deferred to future story if needed, but basic tests for abstract class behavior should be included.
+    </standards>
+    <locations>
+      <location>tests/unit/test_base_adapter.py</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Verify `src/adapters/base.py` file exists and contains `BaseAdapter` abstract base class</idea>
+      <idea ac="AC1">Verify `BaseAdapter` uses `abc.ABC` as base class</idea>
+      <idea ac="AC1">Verify `BaseAdapter` has abstract method `discover_products(base_url: str, products_endpoint: str) -> List[Product]` with proper type hints</idea>
+      <idea ac="AC1">Verify `BaseAdapter` has abstract method `get_product_html_url(product: Product, base_url: str) -> str` with proper type hints</idea>
+      <idea ac="AC1">Verify `BaseAdapter` has abstract method `normalize_variant(variant_data: Dict) -> Dict` with proper type hints</idea>
+      <idea ac="AC1">Verify `Product` dataclass is defined with all required fields: `platform_product_id`, `name`, `handle`, `description`, `variants`, `images`, `url`</idea>
+      <idea ac="AC1">Verify all methods have docstrings explaining purpose and return types</idea>
+      <idea ac="AC1">Verify all type hints are properly declared using `typing` module</idea>
+      <idea ac="AC2">Test import: `from src.adapters.base import BaseAdapter, Product` works without errors</idea>
+      <idea ac="AC2">Verify `Product` dataclass can be imported</idea>
+      <idea ac="AC2">Verify `BaseAdapter` can be imported</idea>
+      <idea ac="AC3">Test that `BaseAdapter()` cannot be instantiated (raises TypeError)</idea>
+      <idea ac="AC3">Verify abstract base class instantiation raises appropriate error</idea>
+      <idea ac="AC4">Test that incomplete subclass (missing abstract methods) raises TypeError when instantiating</idea>
+      <idea ac="AC4">Test that complete subclass (implements all abstract methods) can be instantiated</idea>
+      <idea ac="AC4">Verify Product dataclass can be created with all required fields</idea>
+      <idea ac="AC4">Test Product dataclass field types are correct</idea>
+    </ideas>
+  </tests>
+
+  <prerequisites>
+    <prerequisite>
+      <story>1-1-project-setup-infrastructure</story>
+      <status>review</status>
+      <description>Story 1.1 must be complete - provides project structure including `src/adapters/` directory with `__init__.py` file, logging infrastructure at `src/utils/logging.py`, and establishes naming conventions and code quality standards.</description>
+    </prerequisite>
+  </prerequisites>
+
+  <learnings>
+    <learning>
+      <fromStory>1-1-project-setup-infrastructure</fromStory>
+      <content>Project structure already created with `src/adapters/` directory and `__init__.py` files. Structured JSON logging available at `src/utils/logging.py` using `get_logger()` function. Naming conventions established: Classes `PascalCase`, methods `snake_case`, files `snake_case.py`. All code should include proper type hints using `typing` module. Package structure allows direct imports from `src.adapters.base`.</content>
+    </learning>
+  </learnings>
+</story-context>
+

@@ -1,0 +1,130 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>5</epicId>
+    <storyId>3</storyId>
+    <title>Price Cadence Optimization</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-22</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/5-3-price-cadence-optimization.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>price cadence runs to be optimized for speed</iWant>
+    <soThat>price checks complete quickly</soThat>
+    <tasks>
+      - Task 1: Verify and enhance price-only processing path (AC: #1, #2)
+      - Task 2: Enhance price change logging (AC: #4)
+      - Task 3: Add missing products tracking (AC: #3, #4)
+      - Task 4: Enhance statistics tracking (AC: #5)
+      - Task 5: Verify product lifecycle handling (AC: #3)
+      - Task 6: Performance optimization verification (AC: #5)
+      - Task 7: Create comprehensive test suite (AC: #1, #2, #3, #4, #5)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    1. AC1: Given price cadence run is triggered, when I run price cadence, then orchestrator skips expensive operations: Skips HTML fetching (no Crawl4ai calls), Skips classification (assumes all products are coffee), Skips LLM extraction (no field extraction), Skips image processing entirely (no ImageKit calls, no image association), Logs image skip: "Skipping image processing for price-only run"
+    2. AC2: Given price cadence run is triggered, when I run price cadence, then orchestrator only performs price-related operations: Discovers products from API (via adapter), Extracts price data from API response directly (no HTML scraping), Only updates prices for products that still exist (missing products are ignored, not marked discontinued), Updates price history via rpc_insert_price for existing products only, Updates variants.price_current automatically via database trigger
+    3. AC3: Given price cadence run is triggered, when I run price cadence, then orchestrator handles product lifecycle correctly: Product lifecycle changes (discontinued, new products) are NOT handled in price cadence, Missing products (not in API response) are ignored - prices only updated for existing products, Missing products are not marked as discontinued (only full cadence handles lifecycle)
+    4. AC4: Given price cadence run is triggered, when I run price cadence, then orchestrator logs price changes accurately: Logs price changes: {"variant_id": variant_id, "old_price": old_price, "new_price": new_price}, Compares new price with variants.price_current before updating, Logs missing products: {"missing_products": count} (for tracking, but not processed)
+    5. AC5: Given price cadence run is triggered, when I run price cadence, then orchestrator tracks statistics correctly: Run statistics reflect price-only processing (e.g., price_updates count), Statistics include: products_found, price_updates, missing_products, errors, Price cadence is much faster than full cadence (target: completes in &lt;2 hours for all roasters)
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-5.md" title="Epic 5 Tech Spec" section="Price Cadence Workflow" snippet="Price Cadence Workflow Sequence: Start Run → Get Product Source → Discover Products → For Each Product (skip HTML/classification/LLM/images, only update prices for existing products) → Finish Run. Critical Constraints: Missing Products ignored (not marked discontinued), Product Lifecycle handled in full cadence only, Performance Target: &lt;2 hours for all roasters, Image Processing skipped entirely." />
+      <doc path="docs/sprint-artifacts/5-3-price-cadence-optimization.md" title="Story 5.3 Draft" section="Technical Notes" snippet="Price Cadence Optimization: The orchestrator already has a _process_price_only method that implements most of the price-only logic. This story focuses on enhancing and verifying the optimization. Price Extraction: Prices are extracted from API response directly (no HTML scraping). Missing Products: Critical - missing products (not in API response) are ignored - prices only updated for existing products. Product Lifecycle: Discontinued/new products handled in full cadence only, not price cadence." />
+      <doc path="docs/epics.md" title="Epic 5: Orchestration &amp; Scheduling" section="Story 5.3" snippet="Price Cadence Optimization: Optimized path for price-only runs that skips HTML fetching, classification, LLM extraction, and image processing. Only updates prices for existing products. Missing products in price cadence are ignored (not marked discontinued) - lifecycle changes only in full cadence." />
+      <doc path="docs/architecture.md" title="Architecture" section="Performance Considerations" snippet="Price Cadence Performance: Target &lt;2 hours for all roasters (weekly cadence). Skip expensive operations (HTML fetching, classification, LLM extraction, image processing). Only update prices for existing products (missing products ignored). Optimization Strategies: Skip HTML fetching entirely (no Crawl4ai calls), Skip classification (assume all products are coffee), Skip LLM extraction (no field extraction), Skip image processing entirely (no ImageKit calls, no image association), Only process prices from API response for existing products." />
+      <doc path="docs/sprint-artifacts/5-2-apsscheduler-integration.md" title="Story 5.2" section="Dev Notes" snippet="Scheduler Integration: ScraperScheduler class available at src/scheduler/scraper_scheduler.py - triggers price cadence runs via price_cadence_job() method. Run Type Support: Scheduler calls orchestrator with run_type='price_cadence' for weekly price cadence runs. Error Handling Pattern: Errors in jobs should not crash the scheduler. Log errors and continue with next source." />
+    </docs>
+    <code>
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="_process_price_only" lines="663-813" reason="Price-only processing method that skips HTML fetching, classification, LLM extraction, and image processing. Only updates prices for existing products. Missing products are ignored (not marked discontinued). Currently implements basic price update logic - needs enhancement for price change logging and missing products tracking." />
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="ScrapingOrchestrator" lines="48-362" reason="Main orchestrator class that coordinates complete scraping workflow. Contains run_scrape method that handles both full cadence and price cadence runs. Calls _process_price_only for price_cadence run types." />
+      <artifact path="src/orchestrator/scraping_orchestrator.py" kind="service" symbol="run_scrape" lines="61-361" reason="Main orchestration method that manages complete scraping workflow. Validates run_type, starts run, gets product source, discovers products, and processes each product. For price_cadence runs, calls _process_price_only instead of _process_product." />
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="associate_images" lines="1214-1327" reason="Image association function that skips processing for price_cadence runs. Already logs 'Skipping image processing for price-only run' message when run_type is 'price_cadence'. Returns empty list for price cadence runs." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="insert_price" lines="581-689" reason="RPC function wrapper for inserting price history records. Takes price_data dictionary with variant_id, price, currency. Updates variants.price_current automatically via database trigger. Used in _process_price_only to update prices for existing variants." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" reason="Supabase client singleton. Returns configured Supabase client instance for database operations. Used in _process_price_only to query coffees and variants tables." />
+      <artifact path="src/adapters/base.py" kind="interface" symbol="BaseAdapter" lines="35-44" reason="Abstract base class for platform adapters. Defines discover_products method signature that all adapters must implement. Used in orchestrator to discover products from API." />
+      <artifact path="src/adapters/shopify.py" kind="service" symbol="ShopifyAdapter" lines="36-48" reason="Shopify adapter implementation. Instantiates ShopifyAdapter() for platform='shopify'. Implements discover_products method that returns List[Product] with price data in variants." />
+      <artifact path="src/adapters/woocommerce.py" kind="service" symbol="WooCommerceAdapter" lines="39-53" reason="WooCommerce adapter implementation. Instantiates WooCommerceAdapter() for platform='woocommerce'. Implements discover_products method that returns List[Product] with price data in variants." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="start_scrape_run" lines="21-90" reason="RPC function wrapper for starting scrape runs. Returns run_id (UUID string). Takes source_id parameter and optional run_type parameter. Used in orchestrator to create run record for price cadence runs." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="finish_scrape_run" lines="92-169" reason="RPC function wrapper for finishing scrape runs. Updates scrape_runs table with finished_at timestamp, stats_json, and status. Takes run_id, stats dictionary, and status string (ok/partial/fail). Used in orchestrator to finalize price cadence runs with statistics." />
+      <artifact path="src/utils/logging.py" kind="utility" symbol="get_logger" reason="Structured logging utility. Returns logger instance configured for JSON logging format. Use get_logger(__name__) for module-level loggers. Used throughout orchestrator for structured logging with context fields." />
+      <artifact path="src/scheduler/scraper_scheduler.py" kind="service" symbol="ScraperScheduler" reason="Scheduler class that triggers price cadence runs. Calls orchestrator with run_type='price_cadence' for weekly scheduled runs. Story 5.2 integration." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations (RPC calls, table queries)" />
+        <package name="asyncio" version="built-in" reason="Python standard library for async/await support" />
+        <package name="typing" version="built-in" reason="Python standard library for type hints" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Price cadence runs skip HTML fetching entirely (no Crawl4ai calls) - critical for performance</constraint>
+    <constraint>Price cadence runs skip classification (assumes all products are coffee) - optimization</constraint>
+    <constraint>Price cadence runs skip LLM extraction (no field extraction) - optimization</constraint>
+    <constraint>Price cadence runs skip image processing entirely (no ImageKit calls, no image association) - already implemented in associate_images function</constraint>
+    <constraint>Image skip logging: "Skipping image processing for price-only run" - already present in associate_images function</constraint>
+    <constraint>Missing products (not in API response) are ignored - prices only updated for existing products</constraint>
+    <constraint>Missing products are NOT marked as discontinued (only full cadence handles lifecycle)</constraint>
+    <constraint>Product lifecycle changes (discontinued, new products) are NOT handled in price cadence</constraint>
+    <constraint>Price extraction: Prices extracted from API response directly (no HTML scraping)</constraint>
+    <constraint>Price comparison: Compare new price with variants.price_current before updating</constraint>
+    <constraint>Price change logging: Log price changes: {"variant_id": variant_id, "old_price": old_price, "new_price": new_price} - only when price actually changes</constraint>
+    <constraint>Missing products tracking: Log missing products: {"missing_products": count} in run statistics</constraint>
+    <constraint>Statistics structure: {"products_found": count, "price_updates": count, "missing_products": count, "errors": count}</constraint>
+    <constraint>Performance target: Price cadence completes in &lt;2 hours for all roasters</constraint>
+    <constraint>Use structured JSON logging throughout with get_logger(__name__) from src.utils.logging</constraint>
+    <constraint>File location: src/orchestrator/scraping_orchestrator.py</constraint>
+    <constraint>Method to enhance: _process_price_only method (lines 663-813)</constraint>
+    <constraint>Error handling: Continue on partial failures, log errors, update stats. Don't stop processing for single product failures</constraint>
+    <constraint>Price updates: Only update prices for existing products (missing products ignored)</constraint>
+    <constraint>Price history: Updates via insert_price RPC function, which automatically updates variants.price_current via database trigger</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="_process_price_only" kind="method signature" signature="async def _process_price_only(self, product: Product, roaster_id: str, run_id: str, stats: Dict) -> None" path="src/orchestrator/scraping_orchestrator.py" />
+    <interface name="insert_price" kind="function signature" signature="def insert_price(price_data: Dict) -> str" path="src/database/rpc_calls.py" />
+    <interface name="get_client" kind="function signature" signature="def get_client() -> Client" path="src/database/supabase_client.py" />
+    <interface name="associate_images" kind="function signature" signature="async def associate_images(coffee_id: str, images: List[str], run_type: str) -> List[str]" path="src/orchestrator/run_manager.py" />
+    <interface name="get_logger" kind="function signature" signature="def get_logger(name: str) -> Logger" path="src/utils/logging.py" />
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest for testing with pytest-asyncio for async test support. Tests should be in tests/unit/test_price_cadence_optimization.py. Use mocking for RPC calls, database queries, and all dependencies. Follow existing test patterns: use pytest fixtures for sample data, use unittest.mock for mocking, use @pytest.mark.asyncio for async tests, test all acceptance criteria, test error scenarios, test statistics tracking, test price change logging, test missing products handling.
+    </standards>
+    <locations>
+      tests/unit/test_price_cadence_optimization.py
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test that HTML fetching is skipped: Verify no Crawl4ai calls are made in price cadence path</idea>
+      <idea ac="AC1">Test that classification is skipped: Verify no classify_coffee_product calls in price cadence path</idea>
+      <idea ac="AC1">Test that LLM extraction is skipped: Verify no extract_p0/p1/p2 calls in price cadence path</idea>
+      <idea ac="AC1">Test that image processing is skipped: Verify associate_images returns empty list for price_cadence, verify skip logging message</idea>
+      <idea ac="AC2">Test product discovery: Verify adapter.discover_products is called for price cadence</idea>
+      <idea ac="AC2">Test price extraction from API: Verify prices extracted from product variants (no HTML scraping)</idea>
+      <idea ac="AC2">Test existing products only: Verify prices only updated for products that exist in database</idea>
+      <idea ac="AC2">Test price history update: Verify insert_price is called for existing variants</idea>
+      <idea ac="AC2">Test price_current update: Verify variants.price_current is updated via database trigger (integration test)</idea>
+      <idea ac="AC3">Test missing products ignored: Verify missing products (not in database) are ignored, not marked discontinued</idea>
+      <idea ac="AC3">Test new products ignored: Verify new products (not in database) are ignored in price cadence</idea>
+      <idea ac="AC3">Test lifecycle not handled: Verify no discontinued marking or new product creation in price cadence</idea>
+      <idea ac="AC4">Test price change logging: Verify price changes logged with old_price and new_price when price changes</idea>
+      <idea ac="AC4">Test price comparison: Verify new price compared with variants.price_current before updating</idea>
+      <idea ac="AC4">Test missing products logging: Verify missing products count logged in statistics</idea>
+      <idea ac="AC4">Test no logging on no change: Verify price changes only logged when price actually changes</idea>
+      <idea ac="AC5">Test statistics tracking: Verify statistics include products_found, price_updates, missing_products, errors</idea>
+      <idea ac="AC5">Test price-only stats: Verify statistics reflect price-only processing (not full cadence stats)</idea>
+      <idea ac="AC5">Test performance target: Verify price cadence completes quickly (target &lt;2 hours for all roasters)</idea>
+      <idea ac="AC1,AC2,AC3,AC4,AC5">Test error handling: Verify errors don't stop processing, errors logged, error count incremented</idea>
+      <idea ac="AC1,AC2,AC3,AC4,AC5">Test comprehensive workflow: Test complete price cadence workflow from start to finish</idea>
+    </ideas>
+  </tests>
+</story-context>
+

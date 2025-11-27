@@ -1,0 +1,202 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>6</epicId>
+    <storyId>6</storyId>
+    <title>Manual Data Correction</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-27</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/6-6-manual-data-correction.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>product team member</asA>
+    <iWant>to manually correct product data</iWant>
+    <soThat>I can fix extraction errors</soThat>
+    <tasks>
+- Task 1: Implement roaster list table (AC: #1)
+- Task 2: Implement expandable roaster details (AC: #2)
+- Task 3: Implement product view (AC: #3)
+- Task 4: Implement EditFormModal component (AC: #4)
+- Task 5: Implement form validation (AC: #5)
+- Task 6: Implement preview changes functionality (AC: #6)
+- Task 7: Implement save functionality (AC: #7)
+- Task 8: Implement audit trail tracking (AC: #8)
+- Task 9: Implement undo functionality (AC: #9)
+- Task 10: Implement accessibility features (AC: #10)
+- Task 11: Implement responsive design (AC: #11)
+- Task 12: Implement pagination (AC: #12)
+- Task 13: Implement loading states (AC: #13)
+- Task 14: Implement empty states (AC: #14)
+- Task 15: Optimize performance (AC: #15)
+- Task 16: Test and verify manual data correction (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12, #13, #14, #15, #16)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. **AC1:** Given dashboard is running, when I view the roasters page, then `dashboard/pages/roasters.py` displays roaster list table (UX Spec section 4.3): Columns: Name, Platform (badge with color: Shopify `#1E88E5`, WooCommerce `#43A047`), Status (badge: Active `#43A047`, Inactive `#E0E0E0`), Products Count, Last Run (relative time: "2h ago"), Searchable by name (real-time filtering, debounced 300ms, UX Spec section 9.1), Filterable by Status (Active/Inactive) and Platform (Shopify/WooCommerce) using FilterBar component, Expandable rows for roaster details (using ExpandableTableRow component, UX Spec section 5.3), Table styling: Header semibold gray background `#F5F5F5`, alternating rows, hover highlight `#E3F2FD`, cell padding 12px vertical 16px horizontal, Sortable columns (click header to sort), Data fetched from `roasters` table joined with `product_sources` for platform info, Sorting: By name (alphabetical) by default
+
+2. **AC2:** Given dashboard is running, when I view the roasters page, then it supports expandable roaster details (using ExpandableTableRow component, UX Spec section 5.3): Chevron icon (▶ collapsed, ▼ expanded), smooth animation, Expanded section: Light gray background `#F5F5F5`, 24px padding, indented content, Details include: Configuration: Base URL, Products Endpoint (from `product_sources` table), Statistics: Last run (from `scrape_runs` table, joined), product counts (active/discontinued from `coffees` table), Actions: "View Products" button (navigates to product view), "Edit Config" button (opens config edit modal), "Trigger Run" button (calls `trigger_manual_run(roaster_id)` from Epic 5), Statistics calculated from database queries (not hardcoded)
+
+3. **AC3:** Given dashboard is running, when I click "View Products" for a roaster, then it displays product view (UX Spec section 4.3): Product list table with filters (Status: Active/Discontinued, Search: real-time filtering, debounced 300ms), Columns: Name, Variants (count), Price Range (min-max from variants), Status (badge), Last Updated (relative time), Click product row → Product Detail View (expandable or modal), Product Detail View shows: Coffee fields: name, description, roast_level, process, bean_species, status, tags, Variant list: weight_g, grind, price, in_stock for each variant, "Edit" button → Opens Edit Form Modal, Data fetched from `coffees` table joined with `variants` and `prices` tables, Filters persist in `st.session_state` (UX Spec section 10.1)
+
+4. **AC4:** Given dashboard is running, when I click "Edit" for a product, then it opens Edit Form Modal (using EditFormModal component, UX Spec section 5.5): Modal overlay: Dark background 50% opacity, centered modal (max-width 600px), Modal title: "Edit Product: [Product Name]", Form fields for coffee and variant data: Coffee fields: name (text input, required), description (textarea, optional), roast_level (select with enum options from database: light, medium, dark, etc.), process (select with enum options: washed, natural, honey, etc.), bean_species (select with enum options: arabica, robusta, blend, etc.), status (select: active, discontinued, draft), tags (multiselect, optional), Variant fields (for each variant): weight_g (number input, required, min 0), grind (select with enum options from database), price (number input, required, min 0, step 0.01), in_stock (checkbox), Field styling: Input height 40px, border `#E0E0E0`, border radius 4px, focus border `#1E88E5` with 2px outline, Form pre-populates with current product data from database, Username input field (required, text input) for audit trail (honor system for internal tool, UX Spec section 4.3)
+
+5. **AC5:** Given dashboard is running, when I edit product data, then form validation works correctly: Inline validation errors below fields (red text `#E53935`, UX Spec section 6.2), Field-level error messages (e.g., "Roast level is required", "Price must be greater than 0"), Enum validation: Validates enum values (roast_level, process, bean_species) against database enums, Data type validation: Validates numbers (weight_g, price), required fields, Client-side validation before API call (submit button disabled until form valid), Submit button shows "Save" (primary blue `#1E88E5`), disabled state (gray `#E0E0E0`) when invalid
+
+6. **AC6:** Given dashboard is running, when I edit product data, then preview changes functionality works: "Preview Changes" button (secondary, before Save button), Shows diff view (old vs new values) in collapsible section, Diff format: Field name, old value → new value (e.g., "roast_level: Medium → Dark"), Highlights changed fields (amber background `#FFF3E0`), Preview section: Light gray background `#F5F5F5`, 16px padding, monospace font for values, User can review changes before saving
+
+7. **AC7:** Given dashboard is running, when I save manual correction, then it updates database correctly: Updates coffee record via `rpc_upsert_coffee(coffee_data, roaster_id)` from Epic 1 (Story 1.7), Updates variant records via `rpc_upsert_variant(variant_data, coffee_id)` for each variant, Updates price via `rpc_insert_price(price_data, variant_id)` if price changed, Shows loading spinner on Save button during save operation, Form disabled during save (prevents double-submission), Success toast notification on save completion (UX Spec section 6.1): "Product updated successfully", Modal closes after successful save, Error handling: If RPC call fails, error message displayed in modal (red text `#E53935`), form remains open
+
+8. **AC8:** Given dashboard is running, when I save manual correction, then audit trail is tracked (REQUIRED, not optional): Reads current `coffees.notes_raw` JSON field (or initializes if null), Appends new correction object to `manual_corrections` array (preserves full history): Format: `{"manual_corrections": [{"timestamp": "ISO8601 timestamp (UTC)", "user": "username from form input", "changes": {"field_name": {"old": "previous_value", "new": "new_value"}}}]}`, Tracks all changed fields (coffee fields and variant fields), Updates `coffees.notes_raw` JSON field via `rpc_upsert_coffee` with updated `notes_raw`, Audit trail is mandatory - if save fails, audit trail update must also fail (transactional), Multiple corrections stored as array (preserves full history, not overwritten)
+
+9. **AC9:** Given dashboard is running, when I save manual correction, then undo functionality works (UX Spec section 6.4): "Undo" button appears for 5 seconds after successful save, Undo button: Secondary style, positioned below success toast or in modal (if still open), Clicking Undo restores previous values from audit trail, Undo calls `rpc_upsert_coffee` with previous values, Undo also updates audit trail (adds undo entry to `manual_corrections` array), Undo button disappears after 5 seconds or after undo is clicked, Timer countdown displayed on undo button (e.g., "Undo (4s)")
+
+10. **AC10:** Given dashboard is running, when I edit product data, then form is accessible (UX Spec section 8.1): Keyboard navigation: Tab order flows logically through form fields, Focus indicators: Visible focus outline (`#1E88E5` with 2px outline) on focused fields, Escape key: Closes modal (calls `onCancel` callback), Focus trap: Focus stays within modal when open (cannot tab outside modal), Focus returns to trigger element ("Edit" button) after modal closes, ARIA labels: All form fields have associated labels, Submit button: Accessible via keyboard (Enter key in form submits, Escape cancels)
+
+11. **AC11:** Given dashboard is running, when I edit product data, then form is responsive (UX Spec section 7.2): Full-width inputs on mobile (<768px), Larger touch targets: Minimum 44px height for buttons and inputs, Modal adapts to screen size: Max-width 600px on desktop, full-width on mobile, Form fields stack vertically on mobile, Buttons: Full-width on mobile, side-by-side on desktop, Table adapts to screen size: Horizontal scroll on mobile, card layout alternative
+
+12. **AC12:** Given dashboard is running, when I view the roasters page, then it implements pagination: 50 items per page for roaster list (UX Spec section 9.1), 50 items per page for product list, Use `st.pagination` or manual with session state, Store page number in `st.session_state`, Pagination works with filters (filters applied before pagination)
+
+13. **AC13:** Given dashboard is running, when I view the roasters page, then it handles loading states: Skeleton table during data fetch (UX Spec section 6.1), Loading spinner during filter application, Loading spinner during product data fetch, Loading spinner during save operation (on Save button)
+
+14. **AC14:** Given dashboard is running, when I view the roasters page, then it handles empty states: "No roasters found" message with filters hint (UX Spec section 6.3), "No products found" message with filters hint, "Clear Filters" button in empty state, Graceful handling when no roasters/products exist
+
+15. **AC15:** Given dashboard is running, when I view the roasters page, then it meets performance requirements: Page loads quickly (<3 seconds, UX Spec section 11.2), Handles large roaster/product lists efficiently (pagination, lazy loading), Caching: Cache filter options, stale-while-revalidate for roaster/product data (UX Spec section 9.2), Database queries optimized (use indexes, limit result sets)
+
+16. **AC16:** Given dashboard is running, when I edit product data, then conflict resolution works: Manual corrections persist across scraping runs (RPC updates database, changes are permanent), Future scraping runs should respect manual corrections (implementation in scraper logic, out of scope for this story), Manual corrections tracked in `coffees.notes_raw` for audit purposes, Note: Full conflict resolution (preventing scraper from overwriting manual corrections) is out of scope for this story, but audit trail enables future implementation
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-6.md" title="Epic 6 Technical Specification" section="Roasters Page (Manual Data Correction)">
+        Epic 6 Tech Spec section covering Manual Data Correction design, including roaster list table, product view, edit form modal, audit trail format, and database integration. Key sections: Roasters Page Design, Edit Form Modal Design, Audit Trail Format, Database Integration.
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="Dashboard Layer">
+        Architecture document covering dashboard structure, component patterns, RPC function integration, and Streamlit patterns. Key sections: Dashboard Layer, Component Layer, Integration Points (Epic 1, Epic 5), Data Models (Coffee Record Schema, RPC Functions).
+      </doc>
+      <doc path="docs/ux-design-specification.md" title="UX Design Specification" section="4.3 Roasters Page, 5.5 Edit Form Modal">
+        Complete UX design specification with component specs, layouts, accessibility, and responsive design. Key sections: 4.3 (Roasters Page), 5.5 (Edit Form Modal), 6.1 (Loading States), 6.2 (Error States), 6.4 (Confirmation Patterns), 7.2 (Responsive Design), 8.1 (Keyboard Navigation), 9.1 (Performance), 10.1 (Streamlit Considerations).
+      </doc>
+      <doc path="docs/epics.md" title="Epic Breakdown" section="Story 6.6: Manual Data Correction">
+        Epic breakdown document with Story 6.6 acceptance criteria, technical notes, dependencies, and prerequisites. Includes reference to RPC functions, EditFormModal component, form validation, preview changes, audit trail format, and undo functionality.
+      </doc>
+      <doc path="docs/sprint-artifacts/6-5-warning-tracking-page.md" title="Story 6.5: Warning Tracking Page" section="Implementation Patterns">
+        Reference implementation for similar dashboard page patterns including FilterBar usage, StatusBadge components, expandable rows, pagination, URL parameter persistence, and action buttons. Useful for consistent implementation patterns.
+      </doc>
+      <doc path="docs/sprint-artifacts/6-4-error-tracking-page.md" title="Story 6.4: Error Tracking Page" section="Implementation Patterns">
+        Reference implementation for error tracking page with similar patterns: FilterBar, expandable rows, URL parameter handling, pagination, and action buttons. Useful for consistent implementation patterns.
+      </doc>
+      <doc path="docs/sprint-artifacts/6-3-run-history-page.md" title="Story 6.3: Run History Page" section="Implementation Patterns">
+        Reference implementation for run history page with FilterBar, expandable rows, pagination, and filter persistence patterns. Useful for consistent implementation patterns.
+      </doc>
+      <doc path="docs/sprint-artifacts/5-4-manual-run-trigger.md" title="Story 5.4: Manual Run Trigger" section="trigger_manual_run Function">
+        Documentation for `trigger_manual_run(roaster_id)` function from Epic 5, used in roaster details "Trigger Run" button. Function signature, usage, and integration details.
+      </doc>
+      <doc path="docs/db/rpc.md" title="RPC Function Documentation" section="rpc_upsert_coffee, rpc_upsert_variant, rpc_insert_price">
+        Complete RPC function signatures and documentation for data operations. Key functions: rpc_upsert_coffee (with p_notes_raw for audit trail), rpc_upsert_variant, rpc_insert_price. Includes parameter details, return types, and conflict resolution.
+      </doc>
+    </docs>
+    <code>
+      <artifact path="dashboard/components/filter_bar.py" kind="component" symbol="FilterBar" reason="Reusable filter bar component for roaster list filters (Status, Platform). Used in warnings.py and errors.py as reference pattern." />
+      <artifact path="dashboard/components/status_badge.py" kind="component" symbol="StatusBadge" reason="Status badge component for Platform and Status display in roaster list table. Supports color coding and size variants." />
+      <artifact path="dashboard/components/tables.py" kind="component" symbol="ExpandableTableRow" reason="Expandable table row component for roaster details. Used in runs.py, errors.py, warnings.py as reference pattern." />
+      <artifact path="dashboard/components/forms.py" kind="component" symbol="EditFormModal" reason="Edit form modal component placeholder. Needs full implementation for Story 6.6 with field config, validation, preview changes, and audit trail integration." />
+      <artifact path="dashboard/components/metrics.py" kind="component" symbol="MetricCard" reason="Metric card component for displaying statistics in roaster details (product counts). Used in overview.py and warnings.py." />
+      <artifact path="dashboard/pages/warnings.py" kind="page" symbol="warnings page implementation" lines="1-1100" reason="Reference implementation for similar dashboard page patterns: FilterBar usage, StatusBadge, expandable rows, pagination (50 items per page), URL parameter persistence, session state management, loading states, empty states, action buttons." />
+      <artifact path="dashboard/pages/errors.py" kind="page" symbol="errors page implementation" reason="Reference implementation for similar patterns: FilterBar, expandable rows, URL parameter handling via st.query_params.update(), pagination, filter persistence." />
+      <artifact path="dashboard/pages/runs.py" kind="page" symbol="runs page implementation" reason="Reference implementation for similar patterns: FilterBar, expandable rows, pagination, filter persistence, table styling." />
+      <artifact path="dashboard/pages/roasters.py" kind="page" symbol="roasters page placeholder" lines="1-32" reason="Current placeholder implementation. Needs full implementation for Story 6.6: roaster list table, expandable details, product view, edit form modal." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="upsert_coffee" lines="171-330" reason="RPC wrapper function for updating coffee records. Required for saving manual corrections. Includes p_notes_raw parameter for audit trail (REQUIRED for Story 6.6)." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="upsert_variant" lines="335-461" reason="RPC wrapper function for updating variant records. Required for saving manual corrections. Handles conflict resolution and optional platform_variant_id." />
+      <artifact path="src/database/rpc_calls.py" kind="service" symbol="insert_price" reason="RPC wrapper function for inserting price records. Required for saving manual corrections when price changes. Updates variants.price_current via database trigger." />
+      <artifact path="src/database/supabase_client.py" kind="service" symbol="get_client" reason="Supabase client singleton for database queries. Required for fetching roasters, products, variants, and enum options from database." />
+      <artifact path="src/orchestrator/run_manager.py" kind="service" symbol="trigger_manual_run" lines="1808-1865" reason="Manual run trigger function from Epic 5. Used in roaster details 'Trigger Run' button. Async function that returns run_id immediately." />
+      <artifact path="dashboard/pages/overview.py" kind="page" symbol="trigger_manual_run_sync" lines="344-376" reason="Synchronous wrapper for trigger_manual_run used in Streamlit context. Reference pattern for calling async function from Streamlit page." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0" reason="Dashboard framework, components, session state, caching" />
+        <package name="supabase" version=">=2.0.0" reason="Database client for queries and RPC calls" />
+        <package name="pandas" version=">=2.0.0" reason="Data manipulation for tables and exports (optional)" />
+        <package name="python-dateutil" version=">=2.8.0" reason="Date parsing and formatting (if needed)" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use Streamlit components and patterns: st.session_state for state management, st.query_params for URL persistence, @st.cache_data for caching, st.form for forms</constraint>
+    <constraint>Follow established dashboard page patterns from warnings.py, errors.py, runs.py: FilterBar component, StatusBadge, ExpandableTableRow, pagination (50 items per page), URL parameter persistence, session state management</constraint>
+    <constraint>Use existing component library: FilterBar, StatusBadge, ExpandableTableRow, MetricCard from dashboard/components/. EditFormModal needs full implementation in forms.py</constraint>
+    <constraint>Follow UX Design Specification: Color palette (#1E88E5 primary blue, #43A047 success green, #E53935 error red, #FB8C00 warning amber), typography, spacing system (8px base unit), responsive breakpoints (mobile <768px, tablet 768-1024px, desktop >1024px)</constraint>
+    <constraint>Accessibility requirements: Keyboard navigation (Tab order, Escape key), focus indicators (#1E88E5 with 2px outline), focus trap in modals, ARIA labels, minimum 44px touch targets on mobile</constraint>
+    <constraint>Audit trail is REQUIRED (not optional): Always track manual corrections in coffees.notes_raw JSON field with format: {"manual_corrections": [{"timestamp": "ISO8601 UTC", "user": "username", "changes": {"field": {"old": "old_value", "new": "new_value"}}}]}</constraint>
+    <constraint>RPC function usage: Use rpc_upsert_coffee with p_notes_raw for audit trail, rpc_upsert_variant for variants, rpc_insert_price for price changes. All functions return UUID strings</constraint>
+    <constraint>Enum validation: Fetch enum options from database schema for roast_level, process, bean_species, grind. Validate against database enums, not hardcoded values</constraint>
+    <constraint>Performance requirements: Page load <3 seconds, caching with @st.cache_data(ttl=60) for filter options, stale-while-revalidate for data, pagination for large lists</constraint>
+    <constraint>Error handling: Inline validation errors (red #E53935), field-level error messages, client-side validation before API call, error messages in modal on RPC failure, form remains open on error</constraint>
+    <constraint>Loading states: Skeleton table during data fetch, loading spinner on Save button during save operation, form disabled during save</constraint>
+    <constraint>Empty states: "No roasters found" / "No products found" messages with filters hint, "Clear Filters" button in empty state</constraint>
+    <constraint>Undo functionality: Available for 5 seconds after save, timer countdown displayed, restores previous values from audit trail, updates audit trail with undo entry</constraint>
+    <constraint>Preview changes: Show diff view (old vs new values) before save, highlight changed fields (amber background #FFF3E0), collapsible section</constraint>
+    <constraint>Manual run trigger: Use trigger_manual_run(roaster_id) from src.orchestrator.run_manager. Call via synchronous wrapper pattern from Streamlit (see overview.py for reference)</constraint>
+    <constraint>Database queries: Join roasters with product_sources for platform info, join with scrape_runs for last run, join with coffees for product counts. Use Supabase query builder, not raw SQL</constraint>
+    <constraint>Form pre-population: Load current product data from database (coffees table joined with variants and prices) before opening modal</constraint>
+    <constraint>Username input: Required text input field for audit trail (honor system for internal tool, no authentication required per UX Spec section 4.3)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="rpc_upsert_coffee" kind="RPC function" signature="rpc_upsert_coffee(p_roaster_id: str, p_platform_product_id: str, p_name: str, p_slug: str, p_description_md: str, p_direct_buy_url: str, p_bean_species: species_enum, p_process: process_enum, p_roast_level: roast_level_enum, p_process_raw: str, p_roast_level_raw: str, p_roast_style_raw: str, ..., p_notes_raw: Optional[Json]) -> str" path="src/database/rpc_calls.py">
+      Updates or creates coffee record. Returns coffee_id (UUID string). p_notes_raw parameter REQUIRED for audit trail (Story 6.6). See docs/db/rpc.md for complete signature.
+    </interface>
+    <interface name="rpc_upsert_variant" kind="RPC function" signature="rpc_upsert_variant(p_coffee_id: str, p_sku: str, p_weight_g: int, p_platform_variant_id: Optional[str], p_grind: Optional[grind_enum], p_pack_count: Optional[int], p_compare_at_price: Optional[float], p_currency: Optional[str], p_in_stock: Optional[bool], ...) -> str" path="src/database/rpc_calls.py">
+      Updates or creates variant record. Returns variant_id (UUID string). Handles conflict resolution based on platform_variant_id presence. See docs/db/rpc.md for complete signature.
+    </interface>
+    <interface name="rpc_insert_price" kind="RPC function" signature="rpc_insert_price(p_variant_id: str, p_price: float, p_currency: str, p_compare_at_price: Optional[float], p_recorded_at: Optional[timestamp]) -> str" path="src/database/rpc_calls.py">
+      Inserts price record. Returns price_id (UUID string). Updates variants.price_current via database trigger automatically. See docs/db/rpc.md for complete signature.
+    </interface>
+    <interface name="trigger_manual_run" kind="async function" signature="async def trigger_manual_run(roaster_id: str, user_id: Optional[str] = None) -> str" path="src/orchestrator/run_manager.py">
+      Manually triggers scraping run for specific roaster. Returns run_id immediately (run executes asynchronously). Used in roaster details "Trigger Run" button. See Story 5.4 documentation.
+    </interface>
+    <interface name="FilterBar" kind="component" signature="FilterBar(filters: List[Dict], on_apply: Callable, on_reset: Callable, active_count: Optional[int] = None)" path="dashboard/components/filter_bar.py">
+      Reusable filter bar component. Accepts filter config array, apply/reset callbacks, active filter count. Used in warnings.py, errors.py, runs.py.
+    </interface>
+    <interface name="StatusBadge" kind="component" signature="StatusBadge(status: str, type: Optional[str] = None, size: Optional[str] = None)" path="dashboard/components/status_badge.py">
+      Status badge component with color coding. Supports status values (ok, partial, fail, active, inactive) and types (run, error, warning). Used throughout dashboard pages.
+    </interface>
+    <interface name="ExpandableTableRow" kind="component" signature="ExpandableTableRow(row_data: Dict, expanded: bool, on_toggle: Callable, details_component: Optional[Callable] = None)" path="dashboard/components/tables.py">
+      Expandable table row component. Accepts row data, expanded state, toggle callback, optional details component. Used in runs.py, errors.py, warnings.py.
+    </interface>
+    <interface name="EditFormModal" kind="component" signature="EditFormModal(title: str, fields: List[Dict], initial_values: Dict, onSubmit: Callable, onCancel: Callable, validation: Optional[Callable] = None)" path="dashboard/components/forms.py">
+      Edit form modal component (placeholder, needs full implementation). Accepts title, field config array, initial values, submit/cancel callbacks, optional validation function. See UX Spec section 5.5 for field config format.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Manual testing approach per story notes. No automated unit tests expected per story notes. Focus on manual testing of all acceptance criteria, form validation, RPC calls, audit trail tracking, undo functionality, accessibility features, responsive design, and performance requirements.
+    </standards>
+    <locations>
+      Manual testing: Test roaster list table, expandable roaster details, product view, edit form modal, form validation, preview changes, save functionality, audit trail, undo functionality, accessibility, responsive design, pagination, loading states, empty states, performance.
+    </locations>
+    <ideas>
+      <test ac="AC1">Test roaster list table displays correctly with all columns, searchable by name, filterable by Status and Platform, expandable rows, sortable columns, proper styling</test>
+      <test ac="AC2">Test expandable roaster details show configuration, statistics, and action buttons correctly. Test "Trigger Run" button calls trigger_manual_run</test>
+      <test ac="AC3">Test product view displays correctly with filters, columns, product detail view, and "Edit" button opens modal</test>
+      <test ac="AC4">Test Edit Form Modal opens with pre-populated fields, displays all coffee and variant fields correctly, modal styling matches UX Spec</test>
+      <test ac="AC5">Test form validation: required fields, enum validation against database enums, data type validation, inline error messages, submit button disabled until valid</test>
+      <test ac="AC6">Test preview changes shows correct diff (old vs new values), highlights changed fields, collapsible section works</test>
+      <test ac="AC7">Test save functionality: RPC calls update database correctly, loading spinner shows, success toast appears, modal closes, error handling works</test>
+      <test ac="AC8">Test audit trail: corrections tracked in coffees.notes_raw JSON field, format correct, multiple corrections preserved, transactional with save</test>
+      <test ac="AC9">Test undo functionality: button appears for 5 seconds, timer countdown works, undo restores previous values, undo entry added to audit trail</test>
+      <test ac="AC10">Test accessibility: keyboard navigation (Tab, Shift+Tab, Enter, Escape), focus indicators, focus trap in modal, ARIA labels</test>
+      <test ac="AC11">Test responsive design: full-width inputs on mobile, larger touch targets, modal adapts to screen size, form fields stack vertically, buttons full-width on mobile</test>
+      <test ac="AC12">Test pagination: 50 items per page for roaster list and product list, works with filters, page number stored in session state</test>
+      <test ac="AC13">Test loading states: skeleton table during data fetch, loading spinner during filter application, loading spinner during product fetch, loading spinner on Save button</test>
+      <test ac="AC14">Test empty states: "No roasters found" / "No products found" messages, "Clear Filters" button, graceful handling when no data exists</test>
+      <test ac="AC15">Test performance: page loads <3 seconds, handles large lists efficiently, caching works correctly, database queries optimized</test>
+      <test ac="AC16">Test conflict resolution: manual corrections persist across scraping runs, audit trail enables future implementation</test>
+    </ideas>
+  </tests>
+</story-context>
+

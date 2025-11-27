@@ -1,0 +1,240 @@
+<story-context id="8-1-audit-trail-viewing-reporting" v="1.0">
+  <metadata>
+    <epicId>8</epicId>
+    <storyId>1</storyId>
+    <title>Audit Trail Viewing & Reporting Page</title>
+    <status>drafted</status>
+    <generatedAt>2025-01-27</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/8-1-audit-trail-viewing-reporting.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>to view and report on audit trails of manual corrections</iWant>
+    <soThat>I can track who changed what data and when, ensuring data integrity and compliance</soThat>
+    <tasks>
+- Task 1: Create audit trail page structure (AC: #1, #8, #9, #10)
+- Task 2: Implement filter bar with FilterBar component (AC: #1)
+- Task 3: Implement audit trail data fetching and flattening (AC: #2)
+- Task 4: Implement audit trail table display (AC: #2)
+- Task 5: Implement expandable details with ExpandableTableRow component (AC: #3)
+- Task 6: Implement grouping functionality (AC: #4)
+- Task 7: Implement pagination (AC: #5)
+- Task 8: Implement CSV export functionality (AC: #6)
+- Task 9: Implement revert functionality (AC: #7)
+- Task 10: Add page to dashboard navigation (AC: #1)
+- Task 11: Test audit trail page end-to-end (AC: #1, #2, #3, #4, #5, #6, #7, #8, #9, #10)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+1. AC1: Filter bar with date range, user, roaster, coffee, field changed filters (using FilterBar component)
+2. AC2: Audit trail table with columns: Timestamp, User, Roaster, Coffee, Field Changed, Old Value → New Value, Actions
+3. AC3: Expandable row details showing full correction object, all fields changed, coffee ID, variant IDs, related corrections link, view coffee button, revert button
+4. AC4: Grouping functionality (User, Field, Roaster) with counts and collapsible groups
+5. AC5: Pagination with 50 items per page, works with grouping
+6. AC6: CSV export functionality for filtered audit entries
+7. AC7: Revert functionality that restores old value and adds revert entry to audit trail
+8. AC8: Filter persistence in session state and URL query parameters
+9. AC9: Loading states (skeleton table, loading spinner)
+10. AC10: Empty state message with "Clear Filters" button
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <artifact>
+        <path>docs/sprint-artifacts/tech-spec-epic-8.md</path>
+        <title>Epic 8 Technical Specification</title>
+        <section>Story 8.1 Acceptance Criteria, Audit Trail Entry Schema, Audit Trail Viewing Workflow, Data Models and Contracts</section>
+        <snippet>Epic 8 provides comprehensive audit trail viewing and reporting capabilities. Audit trail data stored in `coffees.notes_raw->>'manual_corrections'` JSON array. Each correction entry: `{"timestamp": "ISO8601", "user": "username", "changes": {"field": {"old": "old_value", "new": "new_value"}}}`. Flattening logic: Each correction entry becomes one table row.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/tech-spec-epic-6.md</path>
+        <title>Epic 6 Technical Specification</title>
+        <section>Component Library, Filter Patterns, Table Patterns, Session State Patterns</section>
+        <snippet>Epic 6 builds Streamlit-based monitoring dashboard with reusable components (FilterBar, ExpandableTableRow, StatusBadge). FilterBar supports multiple filter types (select, multiselect, date range, search, slider, searchable_select) with 300ms debouncing. ExpandableTableRow provides expandable/collapsible row details with smooth animations. StatusBadge provides color-coded status badges with semantic mappings.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/6-6-manual-data-correction.md</path>
+        <title>Story 6.6: Manual Data Correction</title>
+        <section>Audit Trail Storage, Component Usage Patterns, RPC Function Usage, Session State Patterns</section>
+        <snippet>Audit trail data stored in `coffees.notes_raw->>'manual_corrections'` JSON array. Each correction entry: `{"timestamp": "ISO8601", "user": "username", "changes": {"field": {"old": "old_value", "new": "new_value"}}}`. Use existing FilterBar, ExpandableTableRow, StatusBadge components from Epic 6. Use `rpc_upsert_coffee` from Epic 1 (Story 1.7) for revert operations. Use `st.session_state` for filter persistence, following patterns from runs.py and errors.py pages.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/sprint-artifacts/6-8-slack-alert-integration.md</path>
+        <title>Story 6.8: Slack Alert Integration</title>
+        <section>Error Handling Patterns, Logging Patterns, Integration Patterns</section>
+        <snippet>All alert calls wrapped in try/except blocks to ensure failures don't crash the system. Apply same pattern for revert operations. Use structured logging via `get_logger(__name__)` from `src.utils.logging` for all logging in audit trail page.</snippet>
+      </artifact>
+      <artifact>
+        <path>docs/epics.md</path>
+        <title>Epics Document</title>
+        <section>Story 8.1 Definition</section>
+        <snippet>Story 8.1: Audit Trail Viewing & Reporting Page. As a data team member, I want to view and report on audit trails of manual corrections, so that I can track who changed what data and when, ensuring data integrity and compliance.</snippet>
+      </artifact>
+    </docs>
+    <code>
+      <artifact>
+        <path>dashboard/components/filter_bar.py</path>
+        <kind>component</kind>
+        <symbol>FilterBar</symbol>
+        <lines>1-257</lines>
+        <reason>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider, searchable_select), Apply/Reset buttons, active filter count badge. Enhanced with date range selection (tuple of dates) and searchable_select with 300ms debouncing. Reuse for audit trail page with audit-specific filters (date range, user, roaster, coffee, field changed).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/tables.py</path>
+        <kind>component</kind>
+        <symbol>ExpandableTableRow, render_skeleton_table</symbol>
+        <lines>1-85</lines>
+        <reason>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced with styling (light gray background #F5F5F5, 24px padding). render_skeleton_table utility for loading states. Reuse for audit trail details with audit-specific content (full correction object, all fields changed, coffee ID, variant IDs, related corrections link, view coffee button, revert button).</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/components/status_badge.py</path>
+        <kind>component</kind>
+        <symbol>StatusBadge</symbol>
+        <lines>1-70</lines>
+        <reason>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for field changed display with color coding.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/runs.py</path>
+        <kind>page</kind>
+        <symbol>format_relative_time, format_datetime, session state patterns, table styling</symbol>
+        <lines>1-764</lines>
+        <reason>Runs page demonstrates table styling patterns (header background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal), session state management for filters and pagination, format_relative_time utility for timestamp display, ExpandableTableRow usage, FilterBar usage. Follow same patterns for audit trail page.</reason>
+      </artifact>
+      <artifact>
+        <path>dashboard/pages/errors.py</path>
+        <kind>page</kind>
+        <symbol>parse_validation_errors, filter patterns, grouping patterns, session state patterns</symbol>
+        <lines>1-1044</lines>
+        <reason>Errors page demonstrates JSON parsing patterns (parse_validation_errors function), filter patterns with FilterBar, grouping functionality, session state management, pagination patterns. Similar patterns needed for audit trail page (parse manual_corrections JSON array, filter by date/user/roaster/coffee/field, group by user/field/roaster).</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/rpc_calls.py</path>
+        <kind>service</kind>
+        <symbol>rpc_upsert_coffee</symbol>
+        <lines>174-330</lines>
+        <reason>RPC function wrapper for `rpc_upsert_coffee` used for revert operations. Function signature: `rpc_upsert_coffee(coffee_data, roaster_id)`. Accepts coffee_data dictionary with RPC parameter names (e.g., "p_roaster_id", "p_name", etc.). Required for revert functionality (AC7) to restore old values from audit trail entries.</reason>
+      </artifact>
+      <artifact>
+        <path>src/database/supabase_client.py</path>
+        <kind>service</kind>
+        <symbol>get_client</symbol>
+        <lines>1-98</lines>
+        <reason>Supabase client singleton for database queries. Use `get_client()` from `src.database.supabase_client` for all database queries in audit trail page. Returns singleton Supabase client instance with connection pooling.</reason>
+      </artifact>
+      <artifact>
+        <path>src/utils/logging.py</path>
+        <kind>utility</kind>
+        <symbol>get_logger</symbol>
+        <reason>Structured logging utility. Use `get_logger(__name__)` from `src.utils.logging` for all logging in audit trail page. Follows patterns from Story 6.8 (Slack Alert Integration).</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0">Dashboard framework (from Epic 6)</package>
+        <package name="supabase" version=">=2.0.0">Supabase client (from Epic 1)</package>
+        <package name="pandas" version=">=2.0.0">CSV generation (optional, can use built-in CSV module)</package>
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Use existing FilterBar, ExpandableTableRow, StatusBadge components from Epic 6 - do not recreate</constraint>
+    <constraint>Follow table styling patterns from runs.py (header background #F5F5F5, alternating rows, hover highlight #E3F2FD, cell padding 12px vertical 16px horizontal)</constraint>
+    <constraint>Use `st.session_state` for filter persistence, following patterns from runs.py and errors.py pages</constraint>
+    <constraint>Use `get_client()` from `src.database.supabase_client` for all database queries</constraint>
+    <constraint>Use `rpc_upsert_coffee` from `src.database.rpc_calls` for revert operations (Epic 1, Story 1.7)</constraint>
+    <constraint>Use structured logging via `get_logger(__name__)` from `src.utils.logging` for all logging</constraint>
+    <constraint>Wrap revert operations in try/except blocks to ensure failures don't crash the system (from Story 6.8)</constraint>
+    <constraint>Audit trail data format: `coffees.notes_raw->>'manual_corrections'` JSON array with structure: `[{"timestamp": "ISO8601", "user": "username", "changes": {"field": {"old": "old_value", "new": "new_value"}}}]`</constraint>
+    <constraint>Flattening logic: Each correction entry in `manual_corrections` array becomes one table row (if coffee has 3 corrections, show 3 rows)</constraint>
+    <constraint>Extract unique field names from `changes` object keys for filter dropdown</constraint>
+    <constraint>Extract unique users from `manual_corrections` array for filter dropdown</constraint>
+    <constraint>Performance: System handles ~200 roasters with 2000-3000 products efficiently (no special optimization required)</constraint>
+    <constraint>Pagination: 50 items per page, works with grouping (groups count as items)</constraint>
+    <constraint>CSV export: Include all columns (Timestamp, User, Roaster, Coffee, Field Changed, Old Value, New Value, Full Correction JSON)</constraint>
+    <constraint>Revert functionality: Restore old value from audit entry, call `rpc_upsert_coffee`, add revert entry to audit trail, show confirmation dialog, success toast notification</constraint>
+    <constraint>Filter persistence: Store filters in `st.session_state` and URL query parameters (shareable URLs)</constraint>
+    <constraint>Loading states: Skeleton table during data fetch, loading spinner during filter application</constraint>
+    <constraint>Empty states: "No audit entries found" message with filters hint, "Clear Filters" button</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>FilterBar</name>
+      <kind>component function</kind>
+      <signature>def FilterBar(filters: List[Dict[str, Any]], onApply: Optional[Callable[[Dict[str, Any]], None]] = None, onReset: Optional[Callable[[], None]] = None) -> Dict[str, Any]</signature>
+      <path>dashboard/components/filter_bar.py</path>
+      <description>FilterBar component with support for multiple filter types (select, multiselect, date range, search, slider, searchable_select), Apply/Reset buttons, active filter count badge. Enhanced with date range selection (tuple of dates) and searchable_select with 300ms debouncing. Reuse for audit trail page with audit-specific filters (date range, user searchable_select, roaster searchable_select, coffee search, field changed multiselect).</description>
+    </interface>
+    <interface>
+      <name>ExpandableTableRow</name>
+      <kind>component function</kind>
+      <signature>def ExpandableTableRow(row_data: Dict[str, Any], details_component: Optional[Callable[[Dict[str, Any]], None]] = None, is_expanded: bool = False) -> None</signature>
+      <path>dashboard/components/tables.py</path>
+      <description>ExpandableTableRow component with expandable/collapsible row details, smooth animations, custom detail content, table row styling. Enhanced with styling (light gray background #F5F5F5, 24px padding). Reuse for audit trail details with audit-specific content (full correction object, all fields changed, coffee ID, variant IDs, related corrections link, view coffee button, revert button).</description>
+    </interface>
+    <interface>
+      <name>StatusBadge</name>
+      <kind>component function</kind>
+      <signature>def StatusBadge(status: str, type: Optional[str] = None, size: str = "md") -> None</signature>
+      <path>dashboard/components/status_badge.py</path>
+      <description>StatusBadge component with color-coded status badges, multiple size variants, semantic status mappings. Use for field changed display with color coding.</description>
+    </interface>
+    <interface>
+      <name>rpc_upsert_coffee</name>
+      <kind>RPC function</kind>
+      <signature>def rpc_upsert_coffee(coffee_data: Dict[str, Any]) -> str</signature>
+      <path>src/database/rpc_calls.py</path>
+      <description>RPC function wrapper for `rpc_upsert_coffee` used for revert operations. Accepts coffee_data dictionary with RPC parameter names (e.g., "p_roaster_id", "p_name", etc.). Required for revert functionality (AC7) to restore old values from audit trail entries. Returns coffee_id (UUID string).</description>
+    </interface>
+    <interface>
+      <name>get_client</name>
+      <kind>function</kind>
+      <signature>def get_client() -> Client</signature>
+      <path>src/database/supabase_client.py</path>
+      <description>Supabase client singleton for database queries. Returns singleton Supabase client instance with connection pooling. Use for all database queries in audit trail page.</description>
+    </interface>
+    <interface>
+      <name>fetch_audit_trail</name>
+      <kind>function (to be implemented)</kind>
+      <signature>def fetch_audit_trail(filters: Dict[str, Any]) -> List[Dict[str, Any]]</signature>
+      <path>dashboard/pages/audit_trail.py</path>
+      <description>Fetch audit trail entries with filters. Queries `coffees` table where `notes_raw->>'manual_corrections' IS NOT NULL`. Applies filters (date range, user, roaster, coffee name, fields changed). Parses `notes_raw.manual_corrections` JSON array. Flattens corrections (each correction entry becomes one row). Joins with `roasters` table for roaster names. Returns sorted by timestamp (newest first).</description>
+    </interface>
+    <interface>
+      <name>export_audit_trail_csv</name>
+      <kind>function (to be implemented)</kind>
+      <signature>def export_audit_trail_csv(audit_entries: List[Dict[str, Any]]) -> bytes</signature>
+      <path>dashboard/pages/audit_trail.py</path>
+      <description>Generate CSV from filtered audit entries. CSV includes: Timestamp, User, Roaster, Coffee, Field Changed, Old Value, New Value, Full Correction JSON. Handles multiple fields changed per correction. Returns CSV content as bytes for download.</description>
+    </interface>
+    <interface>
+      <name>revert_correction</name>
+      <kind>function (to be implemented)</kind>
+      <signature>def revert_correction(correction: Dict[str, Any], username: str) -> bool</signature>
+      <path>dashboard/pages/audit_trail.py</path>
+      <description>Revert correction by restoring old value from audit entry. Calls `rpc_upsert_coffee` with old value. Adds revert entry to audit trail (new correction with old value restored). Shows confirmation dialog before revert. Shows success toast notification on revert completion. Returns True if successful, False otherwise.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Use pytest for unit tests. Follow existing test patterns from Epic 6 dashboard tests. Test files should be in `tests/unit/` for unit tests and `tests/integration/` for integration tests. Use structured logging for test output. Mock Supabase client for unit tests. Use real database for integration tests (with test data cleanup).</standards>
+    <locations>tests/unit/test_audit_trail.py, tests/integration/test_audit_trail_integration.py, tests/e2e/test_audit_trail_e2e.py</locations>
+    <ideas>
+      <test ac="AC1">Test filter bar displays with all filter types (date range, user searchable_select, roaster searchable_select, coffee search, field changed multiselect). Test filter extraction logic (users, fields) from corrections. Test Apply/Reset button handlers. Test active filter count badge.</test>
+      <test ac="AC2">Test audit trail table displays filtered results with correct columns (Timestamp, User, Roaster, Coffee, Field Changed, Old Value → New Value, Actions). Test table styling (header background #F5F5F5, alternating rows, hover highlight #E3F2FD). Test sortable columns. Test data fetching and flattening logic (each correction becomes one row).</test>
+      <test ac="AC3">Test expandable row shows full correction details (full correction object, all fields changed, coffee ID, variant IDs, related corrections link, view coffee button, revert button). Test ExpandableTableRow component integration.</test>
+      <test ac="AC4">Test grouping functionality (User, Field, Roaster) with counts and collapsible groups. Test expand/collapse all toggle. Test group headers show correction count.</test>
+      <test ac="AC5">Test pagination with 50 items per page. Test pagination works with grouping (groups count as items). Test page number stored in session state.</test>
+      <test ac="AC6">Test CSV export generates correct file with all columns (Timestamp, User, Roaster, Coffee, Field Changed, Old Value, New Value, Full Correction JSON). Test CSV handles multiple fields changed per correction.</test>
+      <test ac="AC7">Test revert functionality restores old value and adds revert entry to audit trail. Test confirmation dialog before revert. Test success toast notification on revert completion. Test error handling if revert fails.</test>
+      <test ac="AC8">Test filter persistence in session state and URL query parameters. Test filters restore on page reload. Test shareable URLs.</test>
+      <test ac="AC9">Test loading states (skeleton table during data fetch, loading spinner during filter application).</test>
+      <test ac="AC10">Test empty state displays when no audit entries found. Test "Clear Filters" button in empty state. Test graceful handling when no corrections exist.</test>
+    </ideas>
+  </tests>
+</story-context>
+

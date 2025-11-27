@@ -1,0 +1,141 @@
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context/template" v="1.0">
+  <metadata>
+    <epicId>3</epicId>
+    <storyId>4</storyId>
+    <title>Apply Enrichments to Coffee Records</title>
+    <status>done</status>
+    <generatedAt>2025-01-XX</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/3-4-apply-enrichments-to-coffee-records.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>data team member</asA>
+    <iWant>LLM-extracted enrichments to be applied to coffee records</iWant>
+    <soThat>extracted data is stored in the database</soThat>
+    <tasks>
+      - Task 1: Create enrichment application method structure (AC: #1)
+      - Task 2: Implement P0 field application (AC: #2)
+      - Task 3: Implement P1 field application (AC: #3)
+      - Task 4: Implement P2 field application (AC: #4)
+      - Task 5: Implement enrichment data validation (AC: #5)
+      - Task 6: Implement error handling (AC: #6)
+      - Task 7: Implement structured logging (AC: #7)
+      - Task 8: Implement input validation (AC: #8)
+      - Task 9: Create helper methods for RPC calls
+      - Task 10: Create comprehensive test suite (AC: #1-8)
+      - Task 11: Update documentation (AC: #1-8)
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    1. AC1: Given enrichments are stored in `enrichments` table, when I apply enrichments to a coffee record, then `src/extractors/llm_extractor.py` contains `async apply_enrichments(coffee_id: str, artifact_id: str) -> Dict[str, Any]` method that queries enrichments table, parses llm_result JSON, identifies enrichment type, applies data to coffee record, updates applied flag, returns application results.
+
+    2. AC2: Given P0 field enrichments are found, when I apply P0 fields, then extracts roast_level, process, bean_species from llm_result JSON, validates enum values against database enums, calls rpc_upsert_coffee() with P0 field parameters, only updates fields that are not None, logs P0 field application, updates enrichments.applied = True.
+
+    3. AC3: Given P1 field enrichments are found, when I apply P1 fields, then extracts flavor_notes, regions, tags, roast_style from llm_result JSON, for flavor_notes normalizes and calls rpc_upsert_flavor_note() then rpc_upsert_coffee_flavor_note(), for regions extracts first region and calls rpc_upsert_coffee() with p_region, for tags calls rpc_upsert_coffee() with p_tags, for roast_style calls rpc_upsert_coffee() with p_roast_style_raw, updates enrichments.applied = True.
+
+    4. AC4: Given P2 field enrichments are found, when I apply P2 fields, then extracts crop_year, harvest_window, sensory_params, brew_methods, estates, altitude from llm_result JSON, for altitude calls rpc_upsert_coffee() with p_altitude, for sensory_params converts 0.0-1.0 to 0-10 scale and maps to p_acidity, p_body, p_sweetness, for crop_year, harvest_window, estates, brew_methods stores in p_notes_raw JSON, updates enrichments.applied = True.
+
+    5. AC5: Given enrichment data validation is required, when I validate enrichment data before applying, then validates enum values against database enums, validates data types, validates sensory params structure, logs warnings for invalid data, returns validation results, handles None values gracefully.
+
+    6. AC6: Given errors occur during enrichment application, when I handle errors, then logs errors with context, continues processing other enrichments if one fails, tracks errors in return dictionary, handles RPC function errors gracefully, handles database errors gracefully, handles JSON parse errors gracefully.
+
+    7. AC7: Given enrichment application completes, when I log application results, then logs summary with counts, uses structured logging with get_logger(__name__), includes context fields when available, logs per-field-type application results, logs flavor note associations separately, logs validation warnings if any.
+
+    8. AC8: Given enrichment application is called, when I validate inputs, then validates coffee_id exists in coffees table, validates artifact_id exists in scrape_artifacts table, validates enrichments exist for artifact_id, handles None values gracefully, documents that function should be called after coffee record is created.
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc path="docs/sprint-artifacts/tech-spec-epic-3.md" title="Epic 3 Technical Specification" section="Enrichment Application Flow">
+        Epic 3 provides fallback LLM extraction to fill gaps in structured data extraction. Story 3.4 applies stored enrichments to coffee records via RPC functions. Enrichments are stored with applied=False initially, applied in Epic 4 via apply_enrichments() method.
+      </doc>
+      <doc path="docs/epics.md" title="Epic Breakdown" section="Epic 3: LLM-Based Data Extraction">
+        Epic 3 covers LLM-based data extraction (FR6). Story 3.4 applies enrichments to coffee records after coffee record is created (Epic 4). Link enrichments to coffee via artifact_id → scrape_artifacts → product URL → coffee record.
+      </doc>
+      <doc path="docs/architecture.md" title="System Architecture" section="LLM Integration">
+        Architecture follows layered, adapter-based pattern. LLM extraction layer uses DeepSeek API for P0/P1/P2 field extraction. Enrichments stored in enrichments table, applied to coffee records via RPC functions.
+      </doc>
+      <doc path="docs/db/tables.md" title="Database Tables" section="enrichments table">
+        Enrichments table stores extraction results with artifact_id, enrichment_id, field (p0_fields, p1_fields, p2_fields), llm_result JSON, confidence_score, applied boolean flag. Links to scrape_artifacts via artifact_id.
+      </doc>
+      <doc path="docs/db/tables.md" title="Database Tables" section="coffees table">
+        Coffees table stores coffee product information. Fields include roast_level, process, bean_species, tags, roast_style_raw, altitude, sensory parameters (acidity, body, sweetness), notes_raw JSON for P2 metadata storage.
+      </doc>
+      <doc path="docs/sprint-artifacts/3-4-apply-enrichments-to-coffee-records.md" title="Story 3.4" section="Technical Notes">
+        Enrichment application flow: Query enrichments table, group by field type, apply P0 → P1 → P2 in order, update applied flag. Field mappings: P0 fields map directly to RPC parameters, P1 flavor_notes require rpc_upsert_flavor_note() first, P2 metadata stored in p_notes_raw JSON.
+      </doc>
+    </docs>
+    <code>
+      <file path="src/extractors/llm_extractor.py" kind="extractor" symbol="apply_enrichments" reason="Main method to implement for applying enrichments to coffee records. Should query enrichments table, parse llm_result JSON, apply fields via RPC functions, update applied flag." />
+      <file path="src/database/rpc_calls.py" kind="rpc_wrapper" symbol="upsert_coffee" lines="171-256" reason="RPC function wrapper for updating coffee records. Accepts p_roast_level, p_process, p_bean_species, p_tags, p_roast_style_raw, p_region, p_altitude, p_acidity, p_body, p_sweetness, p_notes_raw parameters." />
+      <file path="src/database/rpc_calls.py" kind="rpc_wrapper" symbol="rpc_upsert_flavor_note" lines="842-933" reason="RPC function wrapper for creating/updating flavor note definitions. Required before associating flavor notes with coffee. Returns flavor_note_id." />
+      <file path="src/database/supabase_client.py" kind="database_client" symbol="get_client" reason="Supabase client singleton for direct database operations. Used to query enrichments table and update applied flag." />
+      <file path="src/utils/logging.py" kind="utility" symbol="get_logger" reason="Structured logging utility. Use get_logger(__name__) for JSON logging with context fields." />
+      <file path="src/extractors/llm_extractor.py" kind="extractor" symbol="_store_enrichment" lines="1358-1418" reason="Existing enrichment storage method from Story 3.1. Reuse pattern for updating enrichments.applied flag." />
+      <file path="src/extractors/llm_extractor.py" kind="extractor" symbol="_validate_enum" lines="1297-1355" reason="Enum validation helper method. Validates extracted values against database enums (roast_level_enum, process_enum, species_enum)." />
+    </code>
+    <dependencies>
+      <python>
+        <package name="supabase" version=">=2.0.0" reason="Supabase Python client for database operations (enrichments table queries, RPC calls)" />
+        <package name="requests" version=">=2.31.0" reason="HTTP client (not directly used in this story, but part of core dependencies)" />
+        <package name="pydantic" version=">=2.10.0" reason="Data validation (optional, for type safety in enrichment data validation)" />
+        <package name="python-dotenv" version=">=1.0.0" reason="Environment variable management" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint>Enrichment application must be called after coffee record is created (Epic 4 Story 4.2). Coffee record must exist before applying enrichments (needs coffee_id).</constraint>
+    <constraint>Use direct Supabase client calls to update enrichments.applied = True (not RPC function, by design).</constraint>
+    <constraint>Follow async/await pattern for database operations (consistent with Epic 2 and Stories 3.1, 3.2, 3.3).</constraint>
+    <constraint>Enrichment application failures are non-critical (data already stored in enrichments table). Continue processing other enrichments if one fails.</constraint>
+    <constraint>Validate enum values before applying (roast_level_enum, process_enum, species_enum). Log warnings for invalid values, don't fail application.</constraint>
+    <constraint>Flavor notes must exist before association. Call rpc_upsert_flavor_note() first, then rpc_upsert_coffee_flavor_note().</constraint>
+    <constraint>Sensory params conversion: P2 extraction uses 0.0-1.0 scale, RPC function expects 0-10 scale. Multiply by 10 (e.g., 0.7 * 10 = 7).</constraint>
+    <constraint>P2 metadata (crop_year, harvest_window, estates, brew_methods) stored in p_notes_raw JSON if not directly supported by RPC function. Query existing p_notes_raw, merge with new P2 metadata, update.</constraint>
+    <constraint>Use structured logging with get_logger(__name__) from src.utils.logging. Include context fields (coffee_id, artifact_id, roaster_id, run_id) when available.</constraint>
+    <constraint>Return error dictionary (never raise exceptions) for error handling. Allows callers to decide handling strategy.</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface name="apply_enrichments" kind="async function" signature="async apply_enrichments(coffee_id: str, artifact_id: str) -> Dict[str, Any]" path="src/extractors/llm_extractor.py">
+      Main method for applying enrichments to coffee records. Queries enrichments table for artifact_id where applied=False, applies P0/P1/P2 fields via RPC functions, updates applied flag, returns application results.
+    </interface>
+    <interface name="upsert_coffee" kind="RPC function wrapper" signature="upsert_coffee(coffee_data: Dict) -> str" path="src/database/rpc_calls.py">
+      RPC function wrapper for updating coffee records. Accepts p_roast_level, p_process, p_bean_species, p_tags, p_roast_style_raw, p_region, p_altitude, p_acidity, p_body, p_sweetness, p_notes_raw parameters. Returns coffee_id.
+    </interface>
+    <interface name="rpc_upsert_flavor_note" kind="RPC function wrapper" signature="rpc_upsert_flavor_note(key: str, label: str, group_key: Optional[str] = None) -> str" path="src/database/rpc_calls.py">
+      RPC function wrapper for creating/updating flavor note definitions. Returns flavor_note_id. Must be called before associating flavor notes with coffee.
+    </interface>
+    <interface name="rpc_upsert_coffee_flavor_note" kind="RPC function" signature="rpc_upsert_coffee_flavor_note(coffee_id: str, flavor_note_id: str) -> None" path="src/database/rpc_calls.py">
+      RPC function for associating flavor notes with coffee. Requires flavor_note_id from rpc_upsert_flavor_note() first.
+    </interface>
+    <interface name="get_client" kind="function" signature="get_client() -> Client" path="src/database/supabase_client.py">
+      Supabase client singleton for direct database operations. Used to query enrichments table and update applied flag.
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>
+      Use pytest framework with pytest-asyncio for async test support. Test location: tests/unit/test_llm_extractor_apply_enrichments.py. Use unittest.mock or pytest-mock to mock Supabase client and RPC function calls. Target 80%+ code coverage for apply_enrichments() method and helper functions. Follow existing test patterns from Stories 3.1, 3.2, 3.3 (test_llm_extractor_p0.py, test_llm_extractor_p1.py, test_llm_extractor_p2.py).
+    </standards>
+    <locations>
+      <location>tests/unit/test_llm_extractor_apply_enrichments.py</location>
+      <location>tests/unit/</location>
+    </locations>
+    <ideas>
+      <idea ac="AC1">Test enrichment query (found, not found, multiple enrichments per artifact, applied=False filter). Test enrichment grouping by field type (p0_fields, p1_fields, p2_fields). Test applied flag update after successful application.</idea>
+      <idea ac="AC2">Test P0 field application (roast_level, process, bean_species). Test enum validation (valid values, invalid values, None values). Test RPC call with correct parameters. Test that only non-None fields are updated.</idea>
+      <idea ac="AC3">Test P1 field application (flavor_notes, regions, tags, roast_style). Test flavor note creation and association (rpc_upsert_flavor_note + rpc_upsert_coffee_flavor_note). Test region extraction (first region only). Test tags array handling. Test roast_style_raw parameter.</idea>
+      <idea ac="AC4">Test P2 field application (altitude, sensory_params, crop_year, harvest_window, estates, brew_methods). Test sensory params conversion (0.0-1.0 to 0-10 scale). Test p_notes_raw JSON storage and merging. Test altitude parameter.</idea>
+      <idea ac="AC5">Test enrichment data validation (enum values, data types, sensory params structure). Test validation warnings logging. Test None value handling (skip None fields). Test validation results return structure.</idea>
+      <idea ac="AC6">Test error handling (RPC function errors, database errors, JSON parse errors). Test that errors don't stop processing other enrichments. Test error tracking in return dictionary. Test error logging with context.</idea>
+      <idea ac="AC7">Test structured logging (summary with counts, per-field-type results, flavor note associations, validation warnings). Test context fields inclusion (coffee_id, artifact_id, roaster_id, run_id).</idea>
+      <idea ac="AC8">Test input validation (coffee_id exists, artifact_id exists, enrichments exist). Test early return if no enrichments found. Test None value handling. Test warning logging for invalid inputs.</idea>
+      <idea ac="Integration">Test end-to-end enrichment application flow (query → parse → apply → update flag). Test multiple enrichments per artifact (P0, P1, P2 applied in order). Test partial failures (some enrichments succeed, some fail).</idea>
+    </ideas>
+  </tests>
+</story-context>
+
